@@ -1,0 +1,48 @@
+{%- comment -%}
+  All collections (/collections) — OWNER: agent 2. EME tiles: 3:4 image on #efefef, title under.
+{%- endcomment -%}
+{{ 'product-listing.css' | asset_url | stylesheet_tag }}
+{% block 'container', tag: 'div' %}
+  <div class="bo-listing bo-collections full-width">
+    <div class="bo-listing__titlebar">
+      <h1 class="bo-heading bo-listing__title">{{ 'collections.title' | t }}</h1>
+    </div>
+    {%- paginate collections by 48 -%}
+      <ul class="bo-collections__grid" role="list">
+        {%- for collection in collections -%}
+          {%- assign tile_image = collection.featured_image | default: collection.products.first.featured_image -%}
+          <li>
+            <a class="bo-collections__tile" href="{{ collection.url }}">
+              <span class="bo-collections__media">
+                {%- if tile_image != blank -%}
+                  {%- liquid
+                    assign tile_loading = 'lazy'
+                    if forloop.index <= 4
+                      assign tile_loading = 'eager'
+                    endif
+                  -%}
+                  {% render 'image',
+                    image: tile_image,
+                    bare: true,
+                    width: 900,
+                    widths: '240, 360, 480, 640, 900',
+                    sizes: '(min-width: 750px) calc((100vw - 68px) / 4), calc((100vw - 44px) / 2)',
+                    loading: tile_loading,
+                    alt: ''
+                  %}
+                {%- endif -%}
+              </span>
+              <span class="bo-collections__title">{{ collection.title | escape }}</span>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if paginate.pages > 1 -%}
+        <nav class="bo-listing__pager" aria-label="{{ 'bo_listing.pagination_label' | t }}">
+          {%- if paginate.previous -%}<a class="bo-listing__prev" href="{{ paginate.previous.url }}" rel="prev">{{ 'bo_listing.previous' | t }}</a>{%- endif -%}
+          {%- if paginate.next -%}<a class="bo-listing__more" href="{{ paginate.next.url }}" rel="next">{{ 'bo_listing.next' | t }}</a>{%- endif -%}
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+{% endblock %}

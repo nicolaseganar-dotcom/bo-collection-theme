@@ -1,0 +1,93 @@
+{%- doc -%}
+  Formats a price the BO way. In Chile (CLP) prices print as `$12.990` (dot thousands, no
+  decimals); other markets use the shop money format. With `compare_at_price` greater than
+  `price`, it prints the sale price (colour `--bo-sale`) followed by the struck-through
+  compare-at price (`--bo-compare`), with visually hidden labels for screen readers.
+
+  @param {number} price - Price in cents (defaults to 0)
+  @param {number} [compare_at_price] - Compare-at price in cents; only used when greater than price
+  @param {string} [type] - 'regular' (default, HTML), 'plain' (text for attributes/JSON) or 'per_item' (unit price)
+  @param {boolean} [with_currency] - Append the currency code (plain type); other types follow the theme setting
+  @param {string} [class] - Extra class for the wrapper (regular type only)
+
+  @example
+  {% render 'format-price', price: variant.price %}
+  {% render 'format-price', price: variant.price, compare_at_price: variant.compare_at_price %}
+  {% render 'format-price', price: variant.price, type: 'plain' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign price_type = type | default: 'regular'
+  assign show_currency = settings.currency_code_enabled
+  if price_type == 'plain'
+    assign show_currency = with_currency
+  endif
+
+  assign currency_code = cart.currency.iso_code | default: localization.country.currency.iso_code
+  assign is_clp = false
+  if currency_code == 'CLP'
+    assign is_clp = true
+  endif
+
+  assign on_sale = false
+  if compare_at_price and price_type == 'regular'
+    assign price_number = price | default: 0
+    if compare_at_price > price_number
+      assign on_sale = true
+    endif
+  endif
+
+  assign amounts = 'current'
+  if on_sale
+    assign amounts = 'current,compare'
+  endif
+  assign amounts = amounts | split: ','
+
+  assign formatted_current = ''
+  assign formatted_compare = ''
+
+  for amount in amounts
+    if amount == 'current'
+      assign value = price | default: 0
+    else
+      assign value = compare_at_price
+    endif
+
+    if is_clp
+      assign formatted = value | money_without_trailing_zeros | strip_html | replace: ',', '.'
+      if show_currency
+        unless formatted contains 'CLP'
+          assign formatted = formatted | append: ' CLP'
+        endunless
+      endif
+    elsif show_currency
+      assign formatted = value | money_with_currency | strip_html
+    else
+      assign formatted = value | money | strip_html
+    endif
+
+    if amount == 'current'
+      assign formatted_current = formatted | strip
+    else
+      assign formatted_compare = formatted | strip
+    endif
+  endfor
+-%}
+
+{%- case price_type -%}
+  {%- when 'plain' -%}
+    {{- formatted_current -}}
+  {%- when 'per_item' -%}
+    <bdi>{{ formatted_current }}</bdi>{{ 'content.quantity_per_item' | t }}
+  {%- else -%}
+    {%- if on_sale -%}
+      <span class="bo-price bo-price--sale {{ class }}">
+        <span class="visually-hidden">{{ 'content.price_sale' | t }}</span>
+        <bdi class="bo-price__current">{{ formatted_current }}</bdi>
+        <span class="visually-hidden">{{ 'content.price_regular' | t }}</span>
+        <s class="bo-price__compare"><bdi>{{ formatted_compare }}</bdi></s>
+      </span>
+    {%- else -%}
+      <bdi class="bo-price {{ class }}">{{ formatted_current }}</bdi>
+    {%- endif -%}
+{%- endcase -%}

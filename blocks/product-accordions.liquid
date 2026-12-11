@@ -1,0 +1,76 @@
+{% doc %}
+  Three accordions: product details (description without the size table), care guide and
+  shipping & returns (with the shipping / refund policy links). Settings: pdp_open_first_accordion,
+  pdp_details_heading, pdp_use_product_description, pdp_details_text, pdp_care_heading,
+  pdp_care_text, pdp_shipping_heading, pdp_shipping_text.
+
+  @param {product} product - Product shown on the page.
+  @param {string} [guide_table] - Size table cut out of the description (removed from details).
+
+  @example
+  {% block 'product-accordions', product: product, guide_table: guide_table %}{% endblock %}
+{% enddoc %}
+<div class="bo-pdp__accordions" {{ block.shopify_attributes }}>
+  <details
+    id="BoProductDetails"
+    class="bo-pdp__accordion"
+    data-product-details
+    {% if settings.pdp_open_first_accordion %}
+      open
+    {% endif %}
+  >
+    <summary>
+      <span>{{ settings.pdp_details_heading | escape }}</span>
+      <span class="bo-pdp__accordion-icon" aria-hidden="true"></span>
+    </summary>
+    <div class="bo-pdp__accordion-body rte">
+      {%- if settings.pdp_use_product_description -%}
+        {%- if guide_table != blank -%}
+          {%- # The catalogue's descriptions title the table with this exact heading (data, not UI copy). -%}
+          {%- assign guide_heading = '<h3>Guía de tallas</h3>' -%}
+          {{ product.description | remove_first: guide_table | remove_first: guide_heading }}
+        {%- else -%}
+          {{ product.description }}
+        {%- endif -%}
+      {%- else -%}
+        {{ settings.pdp_details_text }}
+      {%- endif -%}
+    </div>
+  </details>
+
+  <details class="bo-pdp__accordion">
+    <summary>
+      <span>{{ settings.pdp_care_heading | escape }}</span>
+      <span class="bo-pdp__accordion-icon" aria-hidden="true"></span>
+    </summary>
+    <div class="bo-pdp__accordion-body rte">{{ settings.pdp_care_text }}</div>
+  </details>
+
+  <details class="bo-pdp__accordion">
+    <summary>
+      <span>{{ settings.pdp_shipping_heading | escape }}</span>
+      <span class="bo-pdp__accordion-icon" aria-hidden="true"></span>
+    </summary>
+    <div class="bo-pdp__accordion-body rte">
+      {%- assign shipping_plain = settings.pdp_shipping_text | strip_html | strip | downcase -%}
+      {%- if shipping_plain contains 'los tiempos de entrega y condiciones de cambio se muestran al finalizar la compra' or shipping_plain == blank -%}
+        <p>{{ 'bo_pdp.shipping.cost_at_checkout' | t }}</p>
+        <p>{{ 'bo_pdp.shipping.returns_policies' | t }}</p>
+      {%- else -%}
+        {{ settings.pdp_shipping_text }}
+      {%- endif -%}
+      {%- for policy in shop.policies -%}
+        {%- if policy.url contains '/policies/shipping-policy' or policy.url contains '/policies/refund-policy' -%}
+          <p><a href="{{ policy.url }}">{{ policy.title | escape }}</a></p>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </details>
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.accordions",
+  "settings": []
+}
+{% endschema %}

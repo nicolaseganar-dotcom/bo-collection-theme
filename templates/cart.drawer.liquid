@@ -1,0 +1,15 @@
+{% layout none %}
+{%- comment -%}
+  Fragment: GET {{ routes.cart_url }}?view=drawer (OWNER: agent 1, cart drawer).
+  Root carries data-bo-fragment="cart-drawer"; assets/cart-drawer.js morphs it into the drawer
+  shell (snippets/cart-drawer-dialog.liquid) with @bo/fragments. Lines carry data-bo-key so
+  focus and scroll survive the morph.
+{%- endcomment -%}
+<div
+  class="bo-cart__stack"
+  data-bo-fragment="cart-drawer"
+  data-item-count="{{ cart.item_count }}"
+  data-total="{{ cart.total_price }}"
+>
+  {%- render 'cart-drawer-content' -%}
+</div>

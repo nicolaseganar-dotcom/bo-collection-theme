@@ -1,0 +1,30 @@
+{% doc %}
+  Collection description under the listing, only on the unfiltered, unsorted first page (as on
+  Horizon). OWNER: agent 2. Styles: assets/product-listing.css.
+
+  @param {object} description_collection - The collection to describe
+  @param {number} description_page - Current page of the product grid
+
+  @example
+  {% render 'collection-description', description_collection: collection, description_page: paginate.current_page %}
+{% enddoc %}
+{%- liquid
+  assign show_description = false
+  if description_collection.description != blank and description_page == 1 and current_tags == blank
+    assign show_description = true
+    if description_collection.sort_by != blank and description_collection.sort_by != description_collection.default_sort_by
+      assign show_description = false
+    endif
+    for filter in description_collection.filters
+      if filter.active_values.size > 0 or filter.min_value.value != nil or filter.max_value.value != nil
+        assign show_description = false
+        break
+      endif
+    endfor
+  endif
+-%}
+{%- if show_description -%}
+  <div class="bo-collection-description full-width">
+    <div class="rte bo-collection-description__body">{{ description_collection.description }}</div>
+  </div>
+{%- endif -%}

@@ -1,0 +1,196 @@
+{%- comment -%}
+  "Sobre nosotros" (OWNER: agent 4). Port of Horizon sections/eme-sobre-nosotros.liquid: a
+  horizontal, natively scrolled story of 11 chapters on a beige intro band, with parallax on
+  the moving pieces, a spinning badge, a shop-name watermark and a lazy YouTube film.
+  Wheel / drag / arrow keys / Home-End scroll the rail (@bo/pages, `data-bo-page="about"`);
+  the page scroll is released at both ends. Copy: theme settings `pages_about_*`.
+  Images: the source theme's reference photos (ovixia CDN, same URLs and intrinsic sizes);
+  replace them by uploading to Files and swapping the URLs below.
+{%- endcomment -%}
+{%- liquid
+  assign about_heading = settings.pages_about_heading | default: page.title | default: shop.name
+  assign cdn = 'https://scdn.ovixia.app/images/lpw2y03u/production/'
+  assign chapters = 'opening,origins,travel,creative,values,campaign,community,portrait,future,closing_detail,closing_full' | split: ','
+  assign gaps = '0,268,200,100,100,100,100,100,100,100,100' | split: ','
+-%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{%- capture ref_opening -%}72566364ab38008165131b681d436a37295f0f17-1360x1764.jpg|1360|1764|(min-width: 1025px) 300px, 220px|1000{%- endcapture -%}
+{%- capture ref_origins_1 -%}fb73ac218121028b1210bfac0f4857115de7eb80-1718x1149.jpg|1718|1149|400px|1000{%- endcapture -%}
+{%- capture ref_origins_2 -%}6d5f3ed7d175472bb15a23f8ed16664576211bb4-3504x1542.jpg|3504|1542|900px|1800{%- endcapture -%}
+{%- capture ref_travel -%}9e062693a34a41fd0c9746fd355dcd7fd0eda3a4-3724x5112.png|3724|5112|(min-width: 1025px) 340px, 310px|1000{%- endcapture -%}
+{%- capture ref_creative_1 -%}88761eabde562826115da2ddc7c07f138777db3d-3224x3136.jpg|3224|3136|650px|1400{%- endcapture -%}
+{%- capture ref_creative_2 -%}91d4d6e2d302ecea34e1ddb90f25871a2bd7f049-648x399.gif|648|399|388px|648|gif{%- endcapture -%}
+{%- capture ref_values -%}c510de74c89f9094391fff6798ed8275396f723e-3981x4926.png|3981|4926|(min-width: 1025px) 440px, 313px|1000{%- endcapture -%}
+{%- capture ref_campaign_1 -%}517ac8a9a1c6846d8c0f7251d6cefa8a45dbc01c-6734x4753.png|6734|4753|1189px|2400{%- endcapture -%}
+{%- capture ref_campaign_3 -%}708ae0dc16dd38a6cd414916fc9339054fb4c4e8-2200x2200.png|2200|2200|250px|600{%- endcapture -%}
+{%- capture ref_community_1 -%}8f162333d2b78cd5c55e9f8295bcc072efbdb4ed-1684x1189.jpg|1684|1189|620px|1400{%- endcapture -%}
+{%- capture ref_community_2 -%}dafc607e17b92578ada85af3ae44cadde8ca83f7-1153x1319.jpg|1153|1319|240px|600{%- endcapture -%}
+{%- capture ref_portrait -%}680be95ca847cf49c41dede5701aeb257d99ca61-3136x3136.jpg|3136|3136|(min-width: 1025px) 672px, 544px|1400{%- endcapture -%}
+{%- capture ref_closing_detail -%}69ba0d6f65aeb0ca79fc82481cb7b2a00663a245-1362x1538.jpg|1362|1538|(min-width: 1025px) 340px, 310px|1000{%- endcapture -%}
+{%- capture ref_closing_full -%}d5971369561992fc6ca8faf499cc310c47a21858-3234x2582.jpg|3234|2582|(min-width: 1025px) 672px, 544px|1400{%- endcapture -%}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <div
+    class="bo-page-about full-width"
+    id="BoAboutStory"
+    data-bo-page="about"
+    data-bo-module="@bo/pages"
+    data-bo-load="eager"
+    data-autoplay="true"
+    tabindex="0"
+    role="region"
+    aria-labelledby="BoAboutHeading"
+    aria-roledescription="{{ 'bo_pages.about.rail' | t | escape }}"
+  >
+    <h1 id="BoAboutHeading" class="visually-hidden">{{ about_heading | escape }}</h1>
+    <div class="bo-page-about__stage">
+      <div class="bo-page-about__viewport" data-bo-about-viewport>
+        <div class="bo-page-about__track">
+          <div class="bo-page-about__intro" aria-hidden="true"></div>
+          {%- for chapter in chapters -%}
+            {%- liquid
+              assign gap = gaps[forloop.index0]
+              assign refs = ''
+              case chapter
+                when 'opening'
+                  assign refs = ref_opening
+                when 'origins'
+                  assign refs = ref_origins_1 | append: '#' | append: ref_origins_2
+                when 'travel'
+                  assign refs = ref_travel
+                when 'creative'
+                  assign refs = ref_creative_1 | append: '#' | append: ref_creative_2
+                when 'values'
+                  assign refs = ref_values
+                when 'campaign'
+                  assign refs = ref_campaign_1 | append: '#' | append: ref_campaign_3
+                when 'community'
+                  assign refs = ref_community_1 | append: '#' | append: ref_community_2
+                when 'portrait'
+                  assign refs = ref_portrait
+                when 'closing_detail'
+                  assign refs = ref_closing_detail
+                when 'closing_full'
+                  assign refs = ref_closing_full
+              endcase
+              assign ref_list = refs | split: '#'
+              assign media_one = ''
+              assign media_two = ''
+            -%}
+            {%- for ref in ref_list -%}
+              {%- liquid
+                assign parts = ref | split: '|'
+                assign src = cdn | append: parts[0]
+                assign loading = 'lazy'
+                assign priority = 'auto'
+                if forloop.parentloop.index < 3
+                  assign loading = 'eager'
+                endif
+                if chapter == 'opening'
+                  assign priority = 'high'
+                endif
+              -%}
+              {%- capture img -%}
+                <img
+                  class="bo-page-about__img"
+                  src="{{ src }}?w={{ parts[4] }}&amp;auto=format"
+                  {% unless parts[5] == 'gif' %}
+                    srcset="{{ src }}?w=320&amp;auto=format 320w, {{ src }}?w=480&amp;auto=format 480w, {{ src }}?w=640&amp;auto=format 640w, {{ src }}?w=1000&amp;auto=format 1000w, {{ src }}?w=1400&amp;auto=format 1400w, {{ src }}?w=2400&amp;auto=format 2400w"
+                  {% endunless %}
+                  sizes="{{ parts[3] }}"
+                  alt="{{ about_heading | escape }}"
+                  width="{{ parts[1] }}"
+                  height="{{ parts[2] }}"
+                  loading="{{ loading }}"
+                  fetchpriority="{{ priority }}"
+                  decoding="async"
+                  draggable="false"
+                >
+              {%- endcapture -%}
+              {%- if forloop.first -%}
+                {%- assign media_one = img -%}
+              {%- else -%}
+                {%- assign media_two = img -%}
+              {%- endif -%}
+            {%- endfor -%}
+
+            <article class="bo-page-about__panel bo-page-about__panel--{{ chapter }}" data-chapter style="--about-gap: {{ gap }}px;">
+              {%- case chapter -%}
+                {%- when 'opening' -%}
+                  <div class="bo-page-about__opening">
+                    <div class="bo-page-about__media bo-page-about__opening-photo">{{ media_one }}</div>
+                    <div class="bo-page-about__copy bo-page-about__opening-copy">
+                      {%- if settings.pages_about_opening_heading != blank -%}<h2>{{ settings.pages_about_opening_heading | escape }}</h2>{%- endif -%}
+                      {{ settings.pages_about_opening_body }}
+                    </div>
+                  </div>
+                {%- when 'origins' -%}
+                  <div class="bo-page-about__origins-top">
+                    <div class="bo-page-about__origins-moving" data-parallax-factor="0.5" data-entrance-parallax>
+                      <div class="bo-page-about__media bo-page-about__origins-small">{{ media_one }}</div>
+                      <div class="bo-page-about__copy bo-page-about__origins-copy">{{ settings.pages_about_origins_body }}</div>
+                    </div>
+                  </div>
+                  <div class="bo-page-about__media bo-page-about__origins-wide">{{ media_two }}</div>
+                {%- when 'travel', 'closing_detail' -%}
+                  <div class="bo-page-about__media bo-page-about__bottom-photo">{{ media_one }}</div>
+                {%- when 'creative' -%}
+                  <div class="bo-page-about__creative">
+                    <div class="bo-page-about__media bo-page-about__creative-photo">{{ media_one }}</div>
+                    <div class="bo-page-about__creative-right">
+                      <div class="bo-page-about__copy">
+                        {%- if settings.pages_about_creative_heading != blank -%}<h2>{{ settings.pages_about_creative_heading | escape }}</h2>{%- endif -%}
+                        {{ settings.pages_about_creative_body }}
+                      </div>
+                      <div class="bo-page-about__media bo-page-about__gif" data-parallax-factor="0.5">{{ media_two }}</div>
+                    </div>
+                  </div>
+                {%- when 'values' -%}
+                  <div class="bo-page-about__media bo-page-about__values-photo">{{ media_one }}</div>
+                  <div class="bo-page-about__copy bo-page-about__values-copy">{{ settings.pages_about_values_body }}</div>
+                {%- when 'campaign' -%}
+                  <div class="bo-page-about__media bo-page-about__cover">{{ media_one }}</div>
+                  <div class="bo-page-about__media bo-page-about__badge" data-parallax-factor="1" data-scroll-motion="rotate">{{ media_two }}</div>
+                {%- when 'community' -%}
+                  <div class="bo-page-about__community">
+                    <div class="bo-page-about__copy bo-page-about__community-copy">{{ settings.pages_about_community_body }}</div>
+                    <div class="bo-page-about__media bo-page-about__community-photo">{{ media_one }}</div>
+                  </div>
+                  <div class="bo-page-about__media bo-page-about__community-small">{{ media_two }}</div>
+                {%- when 'portrait', 'closing_full' -%}
+                  <div class="bo-page-about__media bo-page-about__cover">{{ media_one }}</div>
+                {%- when 'future' -%}
+                  <div class="bo-page-about__video">
+                    {%- if settings.pages_about_video_id != blank -%}
+                      <iframe
+                        class="bo-page-about__frame"
+                        data-video-src="https://www.youtube-nocookie.com/embed/{{ settings.pages_about_video_id | escape }}?controls=1&amp;playsinline=1&amp;mute=1&amp;loop=1&amp;playlist={{ settings.pages_about_video_id | escape }}&amp;enablejsapi=1"
+                        title="{{ settings.pages_about_video_title | escape }}"
+                        loading="lazy"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen
+                      ></iframe>
+                      <noscript>
+                        <a class="bo-page-about__video-fallback" href="https://www.youtube.com/watch?v={{ settings.pages_about_video_id | escape }}" target="_blank" rel="noopener">{{ settings.pages_about_video_title | escape }}</a>
+                      </noscript>
+                    {%- endif -%}
+                  </div>
+                  <div class="bo-page-about__copy bo-page-about__future-copy">
+                    {%- if settings.pages_about_future_heading != blank -%}<h2>{{ settings.pages_about_future_heading | escape }}</h2>{%- endif -%}
+                    {{ settings.pages_about_future_body }}
+                  </div>
+              {%- endcase -%}
+            </article>
+          {%- endfor -%}
+        </div>
+      </div>
+      <div class="bo-page-about__watermark" aria-hidden="true"><span>{{ shop.name | escape }}</span></div>
+      <div class="bo-page-about__controls">
+        <button type="button" data-story-prev aria-label="{{ 'bo_pages.about.previous' | t | escape }}"><span aria-hidden="true">←</span></button>
+        <button type="button" data-story-next aria-label="{{ 'bo_pages.about.next' | t | escape }}"><span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </div>
+{% endblock %}

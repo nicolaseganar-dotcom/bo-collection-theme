@@ -1,0 +1,150 @@
+{% doc %}
+  "Envío express · Solo RM" badge plus the Christmas order cut-off line, for the product page.
+  Port of Horizon snippets/bo-express-badge.liquid (same eligibility rules: Chile only,
+  bo_express_rm_enabled, available, not a preorder by modality/metafield/title/template/tags,
+  at least one shipped variant with tracked stock > 0; the canonical product is checked too).
+  Cut-off phases come from the theme settings bo_xmas_cutoff_regiones / bo_xmas_cutoff_rm
+  (2026-12-19 and 2026-12-22 23:59 -03:00): before the regions cut-off both dates show, until
+  the RM cut-off only RM shows (hidden when the visitor chose "Otra región"), then nothing.
+  The wrapper is hidden while the current selection has no stocked variant; @bo/product toggles
+  it when the selection changes.
+
+  @param {product} product - Product shown on the page.
+  @param {variant} variant - Selected (or first available) variant.
+
+  @example
+  {% block 'product-express', product: product, variant: selected_variant %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign eligible = false
+  if settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' and product.available
+    assign preorder = false
+    assign canonical = product.metafields.bo_catalog.canonical_product.value
+    for level in (1..2)
+      assign source = product
+      if level == 2
+        if canonical == blank or canonical.id == product.id
+          break
+        endif
+        assign source = canonical
+      endif
+      assign title_key = source.title | handleize
+      assign template_key = source.template_suffix | handleize
+      assign modality = source.metafields.bo_filters.modalidad_compra.value.system.handle
+      assign preorder_note = source.metafields.custom.preventa.value
+      if modality == 'preventa' or preorder_note != blank or title_key contains 'preventa' or title_key contains 'pre-order' or title_key contains 'preorder' or template_key contains 'preventa'
+        assign preorder = true
+        break
+      endif
+      for tag in source.tags
+        assign key = tag | handleize
+        if key contains 'preventa' or key contains 'pre-order' or key contains 'preorder'
+          assign preorder = true
+          break
+        endif
+      endfor
+      if preorder
+        break
+      endif
+    endfor
+    unless preorder
+      for purchasable_variant in product.variants
+        if purchasable_variant.available and purchasable_variant.requires_shipping and purchasable_variant.inventory_management != blank and purchasable_variant.inventory_quantity > 0
+          assign eligible = true
+          break
+        endif
+      endfor
+    endunless
+  endif
+
+  if eligible
+    # A size must be chosen first when there is no ?variant= and several sizes.
+    assign size_pending = false
+    if product.selected_variant == blank and product.available
+      for product_option in product.options_with_values
+        assign option_name = product_option.name | downcase
+        if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida'
+          if product_option.values.size > 1
+            assign size_pending = true
+          endif
+        endif
+      endfor
+    endif
+    # Stock for the current selection (ignoring the size when it is still pending).
+    assign express_in_stock = false
+    if size_pending
+      for candidate in product.variants
+        unless candidate.available and candidate.requires_shipping and candidate.inventory_management != blank and candidate.inventory_quantity > 0
+          continue
+        endunless
+        assign matches_selection = true
+        for product_option in product.options_with_values
+          assign option_index = forloop.index0
+          assign option_name = product_option.name | downcase
+          if product_option.values.size > 1
+            if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida'
+              continue
+            endif
+          endif
+          if variant.options[option_index] != candidate.options[option_index]
+            assign matches_selection = false
+            break
+          endif
+        endfor
+        if matches_selection
+          assign express_in_stock = true
+          break
+        endif
+      endfor
+    elsif variant.available and variant.requires_shipping and variant.inventory_management != blank and variant.inventory_quantity > 0
+      assign express_in_stock = true
+    endif
+
+    # Christmas cut-off phase ('all' → both dates, 'rm' → RM only).
+    assign xmas_phase = ''
+    if settings.bo_xmas_enabled and settings.bo_xmas_cutoff_rm != blank and settings.bo_xmas_cutoff_regiones != blank
+      assign xmas_now = 'now' | date: '%s' | plus: 0
+      assign xmas_regions_end = settings.bo_xmas_cutoff_regiones | date: '%s' | plus: 0
+      assign xmas_rm_end = settings.bo_xmas_cutoff_rm | date: '%s' | plus: 0
+      if xmas_now <= xmas_regions_end
+        assign xmas_phase = 'all'
+      elsif xmas_now <= xmas_rm_end
+        assign xmas_phase = 'rm'
+      endif
+      assign xmas_rm_day = settings.bo_xmas_cutoff_rm | date: '%d/%m'
+      assign xmas_regions_day = settings.bo_xmas_cutoff_regiones | date: '%d/%m'
+    endif
+  endif
+-%}
+{%- if eligible -%}
+  <span
+    class="bo-pdp__express"
+    data-bo-pdp-express
+    {% unless express_in_stock %}
+      hidden
+    {% endunless %}
+    {{ block.shopify_attributes }}
+  >
+    <span class="bo-express-badge" data-bo-express-badge>
+      {{- 'bo-express-truck.svg' | inline_asset_content -}}
+      {{ 'bo_pdp.express.badge' | t }}
+    </span>
+    {%- if xmas_phase != blank -%}
+      <span class="bo-xmas-cutoff" data-bo-xmas-cutoff="{{ xmas_phase }}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 9.5h17v4h-17zM5 13.5h14v7H5zM12 9.5v11M12 9.5C10.5 6 7 5.5 7 7.5s3.5 2 5 2c1.5 0 5 0 5-2s-3.5-1.5-5 2"/></svg>
+        {%- if xmas_phase == 'all' -%}
+          <span>{{ 'bo_pdp.express.xmas_all_html' | t: rm: xmas_rm_day, regions: xmas_regions_day }}</span>
+        {%- else -%}
+          <span>{{ 'bo_pdp.express.xmas_rm_html' | t: rm: xmas_rm_day }}</span>
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </span>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.express",
+  "settings": []
+}
+{% endschema %}

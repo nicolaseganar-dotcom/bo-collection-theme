@@ -1,0 +1,54 @@
+{%- comment -%}
+  Gift card (OWNER: agent 4). Standalone page (no theme layout, as Shopify requires for
+  gift cards): BO typography, logo, balance in CLP format, dashed code box, Apple Wallet.
+{%- endcomment -%}
+{% layout none %}
+
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% render 'importmap' %}
+    {% render 'css-variables' %}
+    {{ 'critical.css' | asset_url | stylesheet_tag: preload: true }}
+    {{ 'base.css' | asset_url | stylesheet_tag }}
+    {{ 'pages.css' | asset_url | stylesheet_tag }}
+    {% render 'meta-tags' %}
+    {{ content_for_header }}
+  </head>
+
+  <body class="template-gift-card">
+    <main id="MainContent" class="bo-gift-card">
+      {%- if settings.logo -%}
+        {%- render 'image', image: settings.logo, widths: '160, 240, 320', width: 320, sizes: '160px', alt: shop.name, bare: true, loading: 'eager' -%}
+      {%- else -%}
+        <p class="bo-page__title">{{ shop.name | escape }}</p>
+      {%- endif -%}
+
+      <h1 class="bo-gift-card__balance">{% render 'format-price', price: gift_card.balance, type: 'plain' %}</h1>
+      {%- if gift_card.enabled == false or gift_card.expired -%}
+        <p class="bo-form-message" role="status">{{ 'gift_card.expired' | t }}</p>
+      {%- endif -%}
+      {%- if gift_card.expires_on -%}
+        {%- assign expires_on = gift_card.expires_on | date: format: 'date' -%}
+        <p class="bo-blog__meta">{{ 'gift_card.expires_on' | t: expires_on: expires_on }}</p>
+      {%- endif -%}
+
+      <p class="bo-blog__excerpt">{{ 'gift_card.use_at_checkout' | t }}</p>
+      <p class="bo-gift-card__code">{{ gift_card.code | format_code }}</p>
+
+      {%- if gift_card.pass_url -%}
+        <a href="{{ gift_card.pass_url }}">
+          <img
+            src="{{ 'gift-card/add-to-apple-wallet.svg' | shopify_asset_url }}"
+            alt="{{ 'gift_card.add_to_apple_wallet' | t }}"
+            width="200"
+            height="60"
+          >
+        </a>
+      {%- endif -%}
+      <a class="bo-page-button" href="{{ shop.url }}">{{ 'actions.continue_shopping' | t }}</a>
+    </main>
+  </body>
+</html>

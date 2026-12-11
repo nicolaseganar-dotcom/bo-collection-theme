@@ -1,0 +1,15 @@
+{%- comment -%}
+  Default page (OWNER: agent 4). Port of Horizon sections/main-page.liquid with its BO content
+  scale: h1 22/24 700, body 14/20, h2 16/20 700, h3–h6 14/18 700; 672px reading column.
+  Suffix 'store-locator' (assigned in the admin; the source theme had no such template, so it rendered the default page).
+{%- endcomment -%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <article class="bo-page">
+    <h1 class="bo-page__title">{{ page.title | escape }}</h1>
+    <div class="bo-page__content bo-rte">
+      {{ page.content }}
+    </div>
+  </article>
+{% endblock %}

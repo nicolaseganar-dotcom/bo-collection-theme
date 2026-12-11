@@ -1,0 +1,52 @@
+{%- comment -%}
+  Article (OWNER: agent 4). Same reading column and content scale as the default page.
+{%- endcomment -%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <article class="bo-page">
+    {%- if article.image -%}
+      <div class="bo-article__image">
+        {%- render 'image', image: article.image, widths: '540, 720, 1000, 1344', width: 1344, sizes: '(min-width: 750px) 672px, 100vw', loading: 'eager', fetchpriority: 'high', bare: true -%}
+      </div>
+    {%- endif -%}
+    <h1 class="bo-page__title">{{ article.title | escape }}</h1>
+    {%- assign date = article.published_at | time_tag: format: 'date' -%}
+    <p class="bo-blog__meta">{{ 'blog.article_metadata_html' | t: date: date, author: article.author }}</p>
+    <div class="bo-page__content bo-rte">{{ article.content }}</div>
+
+    {%- if blog.comments_enabled? -%}
+      <section class="bo-article__comments" id="comments" aria-labelledby="BoArticleComments">
+        <h2 id="BoArticleComments" class="bo-blog__title">{{ 'blog.article_comments' | t }}</h2>
+        {%- paginate article.comments by 10 -%}
+          {%- for comment in article.comments -%}
+            <div class="bo-article__comment">
+              <p><strong>{{ comment.author | escape }}</strong> · <span class="bo-blog__meta">{{ comment.created_at | time_tag: format: 'date' }}</span></p>
+              <div class="bo-rte">{{ comment.content }}</div>
+            </div>
+          {%- endfor -%}
+          {%- if paginate.pages > 1 -%}
+            <nav class="bo-pagination" aria-label="{{ 'bo_pages.pagination' | t | escape }}">{{ paginate | default_pagination: anchor: 'comments' }}</nav>
+          {%- endif -%}
+        {%- endpaginate -%}
+
+        {%- form 'new_comment', article -%}
+          <h3>{{ 'blog.comment_form_title' | t }}</h3>
+          {%- if form.errors -%}
+            <div class="bo-form-message" role="alert">{{ form.errors | default_errors }}</div>
+          {%- endif -%}
+          {%- if form.posted_successfully? -%}
+            <p class="bo-form-message" role="status">{{ 'bo_pages.comment_posted' | t }}</p>
+          {%- endif -%}
+          <label class="visually-hidden" for="BoCommentAuthor">{{ 'blog.comment_form_name' | t }}</label>
+          <input id="BoCommentAuthor" type="text" name="comment[author]" value="{{ form.author | escape }}" placeholder="{{ 'blog.comment_form_name' | t | escape }}" autocomplete="name" required>
+          <label class="visually-hidden" for="BoCommentEmail">{{ 'blog.comment_form_email' | t }}</label>
+          <input id="BoCommentEmail" type="email" name="comment[email]" value="{{ form.email | escape }}" placeholder="{{ 'blog.comment_form_email' | t | escape }}" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+          <label class="visually-hidden" for="BoCommentBody">{{ 'blog.comment_form_body' | t }}</label>
+          <textarea id="BoCommentBody" name="comment[body]" rows="5" placeholder="{{ 'blog.comment_form_body' | t | escape }}" required>{{ form.body | escape }}</textarea>
+          <button type="submit" class="bo-page-button">{{ 'blog.comment_form_submit' | t }}</button>
+        {%- endform -%}
+      </section>
+    {%- endif -%}
+  </article>
+{% endblock %}

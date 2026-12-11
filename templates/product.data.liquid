@@ -1,0 +1,9 @@
+{% layout none %}
+{%- comment -%}
+  Fragment: GET <product url>?view=data&option_values=<ids> (OWNER: agent 3, PDP variant swap).
+  Used by @bo/product only for products with 250+ variants, where the page cannot embed every
+  variant: returns the product JSON (blocks/product-data.liquid) for the selected option values.
+{%- endcomment -%}
+<div data-bo-fragment="pdp-data">
+  {% block 'product-data', product: product %}{% endblock %}
+</div>

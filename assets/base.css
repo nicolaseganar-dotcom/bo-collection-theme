@@ -1,0 +1,168 @@
+/*
+ * BO base.css — non-critical shared components, loaded without blocking render.
+ * Owner: foundation. Contains the dialog / drawer / bottom-sheet primitives used by
+ * assets/bo-dialog.js, plus small shared helpers. Nothing visible at first paint may depend
+ * on this file (dialogs are closed until JS opens them).
+ */
+
+/* ---------- Dialog primitives (bo-dialog.js) ---------- */
+.bo-dialog {
+  --bo-dialog-motion: 280ms;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.bo-dialog:not([open]) {
+  display: none;
+}
+
+.bo-dialog::backdrop {
+  background: rgb(233 233 233 / 0%);
+  transition: background-color var(--bo-dialog-motion) ease;
+}
+
+.bo-dialog[data-state='open']::backdrop {
+  background: rgb(233 233 233 / 60%);
+}
+
+/* The visible panel inside a dialog */
+.bo-dialog__panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  overflow: hidden;
+  outline: none;
+  transition: transform var(--bo-dialog-motion) var(--bo-ease), opacity var(--bo-dialog-motion) ease;
+  will-change: transform;
+}
+
+/* Scrollable region inside a panel: never chains scroll to the page. */
+.bo-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Drawer from the inline-end edge (cart, wishlist) */
+.bo-dialog--drawer .bo-dialog__panel {
+  inset-block: max(var(--bo-drawer-inset, 16px), env(safe-area-inset-top)) max(var(--bo-drawer-inset, 16px), env(safe-area-inset-bottom));
+  inset-inline-end: var(--bo-drawer-inset, 16px);
+  width: min(440px, calc(100% - 2 * var(--bo-drawer-inset, 16px)));
+  border-radius: var(--bo-radius-panel);
+  transform: translateX(calc(100% + 32px));
+}
+
+.bo-dialog--drawer[data-state='open'] .bo-dialog__panel {
+  transform: none;
+}
+
+@media (max-width: 749px) {
+  .bo-dialog--drawer {
+    --bo-drawer-inset: 8px;
+  }
+}
+
+/* Drawer from the inline-start edge (mobile menu) */
+.bo-dialog--drawer-start .bo-dialog__panel {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(420px, 100%);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  transform: translateX(-100%);
+}
+
+.bo-dialog--drawer-start[data-state='open'] .bo-dialog__panel {
+  transform: none;
+}
+
+/* Bottom sheet (mobile quick add, filters, size guide) */
+.bo-dialog--sheet .bo-dialog__panel {
+  inset-inline: 0;
+  inset-block-end: 0;
+  max-height: calc(100dvh - max(48px, env(safe-area-inset-top) + 24px));
+  border-radius: 8px 8px 0 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  touch-action: pan-y;
+}
+
+.bo-dialog--sheet[data-state='open'] .bo-dialog__panel {
+  transform: translateY(var(--bo-sheet-drag, 0px));
+}
+
+.bo-dialog--sheet[data-dragging] .bo-dialog__panel {
+  transition: none;
+}
+
+.bo-dialog__handle {
+  display: block;
+  width: 100%;
+  height: 24px;
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.bo-dialog__handle::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 18%);
+}
+
+/* Centered modal (size guide on desktop, newsletter) */
+.bo-dialog--modal .bo-dialog__panel {
+  inset: 50% auto auto 50%;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100dvh - 64px);
+  border-radius: var(--bo-radius-panel);
+  transform: translate(-50%, -46%);
+  opacity: 0;
+}
+
+.bo-dialog--modal[data-state='open'] .bo-dialog__panel {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-dialog,
+  .bo-dialog__panel,
+  .bo-dialog::backdrop {
+    --bo-dialog-motion: 0ms;
+    transition: none;
+  }
+}
+
+/* ---------- Live region used by modules to announce results ---------- */
+.bo-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Region busy state (bo-fragments.js) ---------- */
+[aria-busy='true'][data-bo-fragment] {
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}

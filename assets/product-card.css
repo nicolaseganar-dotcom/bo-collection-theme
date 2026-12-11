@@ -1,0 +1,586 @@
+/*
+ * product-card.css — OWNER: agent 2. BO / EME product card (snippets/product-card.liquid),
+ * the shared card grid and the quick-add size sheet (built by assets/product-card.js).
+ * Linked by every template/block that renders cards. Tokens: snippets/css-variables.liquid.
+ */
+
+/* ---------- Grid ---------- */
+.bo-card-grid {
+  --bo-cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--bo-cols), minmax(0, 1fr));
+  gap: var(--bo-gap-y) var(--bo-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-card-grid > li {
+  min-width: 0;
+}
+
+@media (max-width: 749px) {
+  .bo-card-grid {
+    --bo-cols: 2;
+    row-gap: 20px;
+  }
+}
+
+/* ---------- Card ---------- */
+.bo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container: bo-card / inline-size;
+  color: var(--bo-ink);
+}
+
+.bo-card__media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--bo-radius);
+  background: var(--bo-tile);
+  isolation: isolate;
+}
+
+.bo-card__image-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.bo-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bo-card__placeholder {
+  fill: rgb(0 0 0 / 25%);
+}
+
+.bo-card__img--alt,
+.bo-card__img--product {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bo-card:hover .bo-card__img--alt {
+    display: block;
+  }
+
+  [data-image-mode='product'] .bo-card:hover .bo-card__img--alt:not(.bo-card__img--product) {
+    display: none;
+  }
+}
+
+/* Product-photo mode: only cards with a real flat shot change; the rest keep the model photo. */
+[data-image-mode='product'] .bo-card__img--product {
+  display: block;
+}
+
+.bo-card--soldout .bo-card__img {
+  opacity: 0.55;
+}
+
+/* ---------- Badges + wishlist ---------- */
+.bo-card__badges {
+  position: absolute;
+  z-index: 2;
+  inset: 8px 48px auto 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.bo-card__badge {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: var(--bo-radius);
+  background: rgb(255 255 255 / 90%);
+  color: var(--bo-ink);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bo-card__badge--sale {
+  color: var(--bo-sale);
+}
+
+.bo-card__wishlist {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--bo-radius);
+  background: var(--color-background);
+  color: var(--bo-ink);
+}
+
+/* 44px hit area around the 28px button. */
+.bo-card__wishlist::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.bo-card__wishlist[aria-pressed='true'] {
+  --bo-wl-fill: currentcolor;
+}
+
+/* ---------- Quick add (desktop: sizes on hover) ---------- */
+.bo-card__quick {
+  position: absolute;
+  z-index: 3;
+  inset: auto 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: var(--bo-radius);
+  background: rgb(255 255 255 / 94%);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+
+.bo-card__quick-label {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bo-card__sizes {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bo-card__size {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: var(--bo-radius);
+  background: transparent;
+  color: var(--bo-ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .bo-card__size:hover:not(:disabled) {
+    background: rgb(0 0 0 / 6%);
+  }
+}
+
+.bo-card__size:disabled {
+  color: rgb(0 0 0 / 30%);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.bo-card__size--single {
+  flex: 1;
+  text-transform: uppercase;
+}
+
+.bo-card__size[aria-busy='true'] {
+  opacity: 0.4;
+}
+
+.bo-card__plus {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 8px;
+  display: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  background: var(--color-background);
+  color: var(--bo-ink);
+}
+
+.bo-card__plus::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bo-card:hover .bo-card__quick,
+  .bo-card__quick:focus-within {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  /* The size strip is mouse-only; keyboard users get the "+" size sheet. */
+  .bo-card__plus {
+    display: grid;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .bo-card__plus:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .bo-card__quick {
+    display: none;
+  }
+
+  .bo-card__plus {
+    display: grid;
+  }
+}
+
+@media (min-width: 750px) {
+  [data-density-d='6'] .bo-card__quick-label {
+    display: none;
+  }
+
+  [data-density-d='6'] .bo-card__quick {
+    padding: 4px;
+  }
+}
+
+/* ---------- Info ---------- */
+.bo-card__info {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.bo-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-body--family);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The title + price row opens the product (a bigger target than the one-line title). */
+.bo-card__title a::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0 -4px;
+}
+
+.bo-card__price {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bo-card__compare {
+  color: var(--bo-compare);
+}
+
+.bo-card__price--sale .bo-card__current {
+  color: var(--bo-sale);
+}
+
+/* ---------- Colour dots ---------- */
+.bo-card__dots {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  min-height: 10px;
+  list-style: none;
+}
+
+.bo-card__dots--links li {
+  display: flex;
+}
+
+.bo-card__dot {
+  position: relative;
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot-image, none) center / cover, var(--dot, #ccc);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.bo-card__dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.bo-card__dot--active {
+  box-shadow: 0 0 0 1px var(--color-background), 0 0 0 2px var(--bo-ink);
+}
+
+.bo-card__dot-more {
+  font-size: 10px;
+  line-height: 10px;
+  font-weight: 700;
+  color: rgb(0 0 0 / 50%);
+}
+
+.bo-card :is(a, button):focus-visible {
+  outline: 2px solid var(--bo-ink);
+  outline-offset: 2px;
+}
+
+.bo-card__wishlist:focus-visible,
+.bo-card__plus:focus-visible {
+  outline-offset: 1px;
+}
+
+/* Narrow cards (tablet 4-up, 6-up, phone 3-up): title on its own line, price underneath. */
+@container bo-card (max-width: 239px) {
+  .bo-card__info {
+    display: block;
+  }
+
+  .bo-card__price {
+    margin-top: 2px;
+  }
+}
+
+/* Very narrow cards (phone 3-up): smaller "+" so it doesn't cover the garment; hit area stays 44px. */
+@container bo-card (max-width: 140px) {
+  .bo-card__plus {
+    bottom: 6px;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+  }
+
+  .bo-card__plus svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .bo-card__plus::after {
+    inset: -10px;
+  }
+}
+
+@media (max-width: 749px) {
+  .bo-card__info {
+    display: block;
+  }
+
+  .bo-card__title {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .bo-card__price {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .bo-card__badges {
+    top: 6px;
+    left: 6px;
+  }
+
+  .bo-card__wishlist {
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .bo-card__wishlist::after {
+    inset: -6px -6px -14px -14px;
+  }
+
+  .bo-card__dots {
+    gap: 8px;
+  }
+
+  .bo-card__dot::after {
+    inset: -17px -4px;
+  }
+
+  [data-density-m='3'] .bo-card__badges,
+  [data-density-m='3'] .bo-card__wishlist {
+    display: none;
+  }
+
+  [data-density-m='3'] .bo-card__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* Dense desktop grid (6 per row): names get two lines and the price sits underneath. */
+@media (min-width: 750px) {
+  [data-density-d='6'] .bo-card__info {
+    display: block;
+  }
+
+  [data-density-d='6'] .bo-card__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
+
+  [data-density-d='6'] .bo-card__price {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+
+/* ---------- Quick-add size sheet (@bo/dialog bottom sheet; centred modal on desktop) ---------- */
+.bo-card-sheet .bo-dialog__panel {
+  max-height: 80dvh;
+  padding-inline: var(--bo-gutter);
+}
+
+.bo-card-sheet .bo-dialog__body {
+  padding-bottom: 4px;
+}
+
+@media (min-width: 750px) {
+  .bo-card-sheet .bo-dialog__panel {
+    inset: 50% auto auto 50%;
+    width: min(480px, calc(100% - 32px));
+    padding-block: 16px;
+    border-radius: 8px;
+    transform: translate(-50%, -46%);
+    opacity: 0;
+  }
+
+  .bo-card-sheet[data-state='open'] .bo-dialog__panel {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+
+  .bo-card-sheet .bo-dialog__handle {
+    display: none;
+  }
+}
+
+.bo-card-sheet__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bo-card-sheet__title {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.bo-card-sheet__price {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.bo-card-sheet__price.bo-card__price {
+  display: flex;
+}
+
+.bo-card-sheet__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px 0 0;
+}
+
+.bo-card-sheet__label {
+  margin: 20px 0 8px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bo-card-sheet__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bo-card-sheet__sizes .bo-card__size {
+  min-width: 44px;
+  height: 44px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+.bo-card-sheet__status {
+  min-height: 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bo-card-sheet__link {
+  display: inline-block;
+  padding-block: 14px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

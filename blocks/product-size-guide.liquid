@@ -1,0 +1,39 @@
+{% doc %}
+  Size guide: the measurements section (table / verified chart / image / sizes) plus the
+  modal it moves into when JS runs. Without JS the section stays inline and the
+  "Guía de tallas" pill is a plain anchor (#BoProductMeasurements).
+
+  @param {boolean} [has_size_option] - The product has a size option (enables the modal).
+  @param {string} content - The measurements section (snippets/product-measurements.liquid) rendered by the template.
+
+  @example
+  {% block 'product-size-guide', has_size_option: true %}{% render 'product-measurements', product: product, title: 'Guía de tallas' %}{% endblock %}
+{% enddoc %}
+<div class="bo-pdp__size-guide" {{ block.shopify_attributes }}>
+  {{- content -}}
+  {%- if has_size_option -%}
+    <dialog
+      id="BoSizeGuide"
+      class="bo-pdp__guide-modal"
+      data-pdp-guide-dialog
+      aria-labelledby="BoMeasurementsHeading"
+    >
+      <button
+        type="button"
+        class="bo-pdp__guide-modal-close"
+        data-pdp-guide-close
+        aria-label="{{ 'bo_conversion.size_guide.close' | t | escape }}"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
+      <div class="bo-pdp__guide-modal-inner" data-pdp-guide-content></div>
+    </dialog>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.size_guide",
+  "settings": []
+}
+{% endschema %}

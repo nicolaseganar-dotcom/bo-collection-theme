@@ -1,0 +1,489 @@
+{% doc %}
+  BO / EME product card used by every product grid (home, collection, search, sale catalogue,
+  search overlay, recommendations). OWNER: agent 2.
+  Styles: assets/product-card.css (link it once per page, or pass `css: true` on the first card).
+  Behaviour: @bo/product-card (assets/product-card.js), self-armed: each card loads it on first
+  interaction and the first card's i18n script loads it at idle. Listeners are delegated on
+  document, so appended cards need no re-init (emit `bo:cards:added` after inserting).
+
+  Images: the "model" photo comes from the product metafield custom.card_<context> (falls back to
+  custom.card_general), the hover photo is the featured image. Without card metafields the first
+  and second product images are used. The flat "product" photo (custom.card_product or the first
+  image whose alt says "extendid…") is shown when the grid is in product-photo mode.
+
+  @param {product} card_product - Product to render
+  @param {string} [context] - Card image context: 'general' (default), 'mujer' or 'hombre'
+  @param {variant} [card_variant] - Variant whose price / image / link the card shows
+  @param {number} [index] - 1-based position in the grid (default 99)
+  @param {number} [eager_count] - Leading cards that load eagerly; the first gets fetchpriority high (default 0)
+  @param {string} [sizes] - `sizes` attribute for the card images
+  @param {boolean} [show_badges] - Status, NUEVO and discount badges (default true)
+  @param {boolean} [quick_add] - Size quick add (default true)
+  @param {boolean} [wishlist] - Wishlist bookmark (default true)
+  @param {string} [heading_tag] - Title tag, 'h2' or 'h3' (default 'h3')
+  @param {string} [id_suffix] - Token that keeps element ids unique across grids on one page
+  @param {boolean} [css] - Also print the product-card.css <link> (use on the first card of a fragment)
+
+  @example
+  {% render 'product-card', card_product: product, context: 'mujer', index: forloop.index, eager_count: 4 %}
+{% enddoc %}
+{%- liquid
+  assign ctx = context | default: 'general'
+  assign card_index = index | default: 99
+  assign eager_limit = eager_count | default: 0
+  assign img_sizes = sizes | default: '(min-width: 750px) calc((100vw - 68px) / 4), calc((100vw - 44px) / 2)'
+  assign title_tag = heading_tag | default: 'h3'
+  assign show_badge_flag = true
+  if show_badges == false
+    assign show_badge_flag = false
+  endif
+  assign quick_add_flag = true
+  if quick_add == false
+    assign quick_add_flag = false
+  endif
+  assign wishlist_flag = true
+  if wishlist == false
+    assign wishlist_flag = false
+  endif
+  assign new_window = settings.listing_card_new_days | default: 0
+
+  assign price_variant = card_variant | default: card_product.selected_or_first_available_variant
+  assign card_url = card_product.url
+  if card_variant != blank
+    assign card_url = card_variant.url
+  endif
+
+  # ---------- images ----------
+  assign meta_model = card_product.metafields.custom.card_general.value
+  if ctx == 'mujer'
+    assign meta_model = card_product.metafields.custom.card_mujer.value | default: meta_model
+  elsif ctx == 'hombre'
+    assign meta_model = card_product.metafields.custom.card_hombre.value | default: meta_model
+  endif
+  assign meta_model = meta_model.preview_image | default: meta_model
+
+  assign featured = card_product.featured_media.preview_image | default: card_product.featured_image
+  if card_variant.featured_image != blank
+    assign featured = card_variant.featured_image
+  endif
+
+  if meta_model != blank and card_variant.featured_image == blank
+    assign primary_image = meta_model
+    assign alt_image = featured
+  else
+    assign primary_image = featured
+    assign alt_image = blank
+    for media in card_product.media
+      if media.media_type == 'image' and media.preview_image.src != primary_image.src
+        assign alt_image = media.preview_image
+        break
+      endif
+    endfor
+  endif
+  if alt_image.src == primary_image.src
+    assign alt_image = blank
+  endif
+
+  # Flat garment shot for the "product photos" view.
+  assign product_image = card_product.metafields.custom.card_product.value
+  assign product_image = product_image.preview_image | default: product_image
+  if product_image == blank and card_variant.featured_image == blank
+    for media in card_product.media
+      if media.media_type != 'image'
+        continue
+      endif
+      assign media_alt = media.alt | downcase
+      if media_alt contains 'extendid' and media_alt contains 'delanter'
+        assign product_image = media.preview_image
+        break
+      endif
+    endfor
+    if product_image == blank
+      for media in card_product.media
+        if media.media_type != 'image'
+          continue
+        endif
+        assign media_alt = media.alt | downcase
+        if media_alt contains 'extendid'
+          assign product_image = media.preview_image
+          break
+        endif
+      endfor
+    endif
+  endif
+  if product_image.src == primary_image.src
+    assign product_image = blank
+  endif
+  assign product_is_alt = false
+  assign alt_class = 'bo-card__img bo-card__img--alt'
+  if product_image != blank and product_image.src == alt_image.src
+    assign product_is_alt = true
+    assign alt_class = alt_class | append: ' bo-card__img--product'
+  endif
+
+  assign img_loading = 'lazy'
+  assign img_priority = 'auto'
+  if card_index <= eager_limit
+    assign img_loading = 'eager'
+    if card_index == 1
+      assign img_priority = 'high'
+    endif
+  endif
+  assign image_widths = '200, 300, 400, 540, 720, 900'
+
+  # ---------- options ----------
+  assign color_index = -1
+  assign size_index = -1
+  assign color_option = blank
+  for option in card_product.options_with_values
+    assign option_key = option.name | downcase | strip
+    if color_index < 0
+      if option_key contains 'color' or option_key contains 'colour' or option_key == 'tono'
+        assign color_index = forloop.index0
+        assign color_option = option
+        continue
+      endif
+    endif
+    if size_index < 0
+      if option_key contains 'talla' or option_key contains 'size' or option_key contains 'talle' or option_key contains 'medida' or option_key contains 'tamaño' or option_key contains 'tamano'
+        assign size_index = forloop.index0
+      endif
+    endif
+  endfor
+  if size_index < 0 and card_product.has_only_default_variant == false
+    for option in card_product.options_with_values
+      if forloop.index0 != color_index
+        assign size_index = forloop.index0
+      endif
+    endfor
+  endif
+  assign selected_color = ''
+  if color_index >= 0
+    assign selected_color = price_variant.options[color_index]
+  endif
+
+  # ---------- price ----------
+  assign on_sale = false
+  assign discount_pct = 0
+  if price_variant.compare_at_price > price_variant.price
+    assign on_sale = true
+    assign discount_pct = price_variant.compare_at_price | minus: price_variant.price | times: 100.0 | divided_by: price_variant.compare_at_price | round
+  endif
+  capture price_text
+    render 'format-price', price: price_variant.price, type: 'plain'
+  endcapture
+  assign price_text = price_text | strip
+  assign compare_text = ''
+  if on_sale
+    capture compare_text
+      render 'format-price', price: price_variant.compare_at_price, type: 'plain'
+    endcapture
+    assign compare_text = compare_text | strip
+  endif
+  assign from_price = false
+  if card_variant == blank and card_product.price_varies
+    # "Desde": sale styling, compare-at and % come from the product's minimum prices only.
+    assign from_price = true
+    capture price_text
+      render 'format-price', price: card_product.price_min, type: 'plain'
+    endcapture
+    assign price_text = price_text | strip
+    assign on_sale = false
+    assign discount_pct = 0
+    assign compare_text = ''
+    if card_product.compare_at_price_min > card_product.price_min
+      assign on_sale = true
+      assign discount_pct = card_product.compare_at_price_min | minus: card_product.price_min | times: 100.0 | divided_by: card_product.compare_at_price_min | round
+      capture compare_text
+        render 'format-price', price: card_product.compare_at_price_min, type: 'plain'
+      endcapture
+      assign compare_text = compare_text | strip
+    endif
+  endif
+  assign shown_price = price_text
+  if from_price
+    assign shown_price = 'bo_card.price_from' | t: price: price_text
+  endif
+
+  # ---------- badges ----------
+  assign status_badge = ''
+  assign discount_badge = ''
+  if show_badge_flag
+    capture status_badge
+      render 'badge-status', badge_product: card_product
+    endcapture
+    assign status_badge = status_badge | strip_html | strip
+    if status_badge == blank and card_product.available
+      assign is_new = false
+      for tag in card_product.tags
+        assign tag_key = tag | handleize
+        if tag_key == 'nuevo' or tag_key == 'new' or tag_key == 'new-in' or tag_key == 'novedad'
+          assign is_new = true
+          break
+        endif
+      endfor
+      if is_new == false and new_window > 0
+        assign created_epoch = card_product.created_at | date: '%s' | plus: 0
+        assign now_epoch = 'now' | date: '%s' | plus: 0
+        assign age_days = now_epoch | minus: created_epoch | divided_by: 86400
+        if age_days < new_window
+          assign is_new = true
+        endif
+      endif
+      if is_new
+        assign status_badge = 'bo_conversion.card_new_in' | t
+      endif
+    endif
+    if settings.listing_card_discount_badge and on_sale and card_product.available and discount_pct > 0
+      assign discount_badge = 'bo_card.discount_off' | t: percent: discount_pct
+    endif
+  endif
+
+  assign title_id = 'BoCardTitle-' | append: id_suffix | append: '-' | append: card_product.id | append: '-' | append: card_index
+  assign add_label = 'bo_card.add_product' | t: title: card_product.title
+-%}
+{%- if css -%}
+  {{ 'product-card.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+{%- if card_index == 1 -%}
+  {%- comment -%} UI strings for @bo/product-card, once per grid. {%- endcomment -%}
+  <script type="application/json" data-bo-card-i18n data-bo-module="@bo/product-card" data-bo-load="idle">
+    {
+      "save": {{ 'bo_card.save' | t: title: '[title]' | json }},
+      "unsave": {{ 'bo_card.unsave' | t: title: '[title]' | json }},
+      "choose": {{ 'bo_conversion.choose_size' | t | json }},
+      "view": {{ 'bo_conversion.collection_view_product' | t | json }},
+      "close": {{ 'actions.close' | t | json }},
+      "error": {{ 'bo_card.add_error' | t | json }},
+      "added": {{ 'bo_ui.cart_added' | t | json }},
+      "regular": {{ 'content.price_regular' | t | json }},
+      "sale": {{ 'content.price_sale' | t | json }}
+    }
+  </script>
+{%- endif -%}
+<article
+  class="bo-card{% unless card_product.available %} bo-card--soldout{% endunless %}"
+  data-bo-card
+  data-bo-module="@bo/product-card"
+  data-bo-load="interaction"
+  data-bo-key="card-{{ card_product.id }}"
+  data-product-id="{{ card_product.id }}"
+  data-product-url="{{ card_url | escape }}"
+  {% if selected_color != blank %}
+    data-color="{{ selected_color | escape }}"
+  {% endif %}
+  aria-labelledby="{{ title_id }}"
+>
+  <div class="bo-card__media">
+    <a class="bo-card__image-link" href="{{ card_url | escape }}" tabindex="-1" aria-hidden="true" data-bo-card-link>
+      {%- if primary_image != blank -%}
+        {% render 'image',
+          image: primary_image,
+          bare: true,
+          class: 'bo-card__img bo-card__img--primary',
+          width: 900,
+          widths: image_widths,
+          sizes: img_sizes,
+          loading: img_loading,
+          fetchpriority: img_priority,
+          alt: card_product.title
+        %}
+        {%- if alt_image != blank -%}
+          {% render 'image',
+            image: alt_image,
+            bare: true,
+            class: alt_class,
+            width: 900,
+            widths: image_widths,
+            sizes: img_sizes,
+            alt: ''
+          %}
+        {%- endif -%}
+        {%- if product_image != blank and product_is_alt == false -%}
+          {% render 'image',
+            image: product_image,
+            bare: true,
+            class: 'bo-card__img bo-card__img--product',
+            width: 900,
+            widths: image_widths,
+            sizes: img_sizes,
+            alt: ''
+          %}
+        {%- endif -%}
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag: 'bo-card__img bo-card__placeholder' }}
+      {%- endif -%}
+    </a>
+
+    {%- if status_badge != blank or discount_badge != blank -%}
+      <div class="bo-card__badges">
+        {%- if status_badge != blank -%}
+          <span class="bo-card__badge">{{ status_badge | escape }}</span>
+        {%- endif -%}
+        {%- if discount_badge != blank -%}
+          <span class="bo-card__badge bo-card__badge--sale">{{ discount_badge | escape }}</span>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if wishlist_flag -%}
+      <button
+        type="button"
+        class="bo-card__wishlist"
+        data-bo-card-wishlist
+        data-product-handle="{{ card_product.handle | escape }}"
+        data-product-title="{{ card_product.title | escape }}"
+        data-product-url="{{ card_product.url | escape }}"
+        data-product-image="{% if primary_image != blank %}{{ primary_image | image_url: width: 360 }}{% endif %}"
+        data-product-price="{{ price_text | escape }}"
+        aria-pressed="false"
+        aria-label="{{ 'bo_card.save' | t: title: card_product.title }}"
+      >
+        <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false"><path d="M1 1h10v11.6L6 9.4l-5 3.2z" fill="var(--bo-wl-fill, none)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </button>
+    {%- endif -%}
+
+    {%- if quick_add_flag and card_product.available -%}
+      <div class="bo-card__quick" data-bo-card-quick role="group" aria-label="{{ add_label }}">
+        {%- if card_product.has_only_default_variant or size_index < 0 -%}
+          <button
+            type="button"
+            class="bo-card__size bo-card__size--single"
+            data-bo-card-add="{{ price_variant.id }}"
+            {% unless price_variant.available %}
+              disabled
+            {% endunless %}
+          >
+            {{ 'bo_card.add' | t }}
+          </button>
+        {%- else -%}
+          <span class="bo-card__quick-label" aria-hidden="true">{{ 'bo_card.add' | t }}</span>
+          <div class="bo-card__sizes">
+            {%- for variant in card_product.variants -%}
+              {%- liquid
+                assign v_color = ''
+                if color_index >= 0
+                  assign v_color = variant.options[color_index]
+                endif
+                assign v_size = variant.options[size_index]
+              -%}
+              <button
+                type="button"
+                class="bo-card__size"
+                data-bo-card-add="{{ variant.id }}"
+                {% if color_index >= 0 %}
+                  data-color="{{ v_color | escape }}"
+                {% endif %}
+                aria-label="{{ 'bo_card.add_size' | t: size: v_size }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} ({{ 'products.product.sold_out' | t | downcase }}){% endunless %}"
+                {% unless variant.available %}
+                  disabled
+                {% endunless %}
+                {% if v_color != selected_color %}
+                  hidden
+                {% endif %}
+              >
+                {{- v_size | escape -}}
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+      <button type="button" class="bo-card__plus" data-bo-card-plus aria-haspopup="dialog" aria-label="{{ add_label }}">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M6 0v12M0 6h12" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    {%- endif -%}
+  </div>
+
+  <div class="bo-card__info">
+    <{{ title_tag }} class="bo-card__title" id="{{ title_id }}">
+      <a href="{{ card_url | escape }}" data-bo-card-link>{{ card_product.title | escape }}</a>
+    </{{ title_tag }}>
+    <p class="bo-card__price{% if on_sale %} bo-card__price--sale{% endif %}" data-bo-card-price>
+      {%- if on_sale -%}
+        <s class="bo-card__compare"><span class="visually-hidden">{{ 'content.price_regular' | t }} </span>{{ compare_text }}</s>
+        <span class="bo-card__current"><span class="visually-hidden">{{ 'content.price_sale' | t }} </span>{{ shown_price }}</span>
+      {%- else -%}
+        <span class="bo-card__current">{{ shown_price }}</span>
+      {%- endif -%}
+    </p>
+  </div>
+
+  {%- liquid
+    assign siblings = blank
+    if color_option == blank or color_option.values.size < 2
+      assign siblings = card_product.metafields.custom.grupo_de_productos.value.productos.value
+    endif
+  -%}
+  {%- if color_option != blank and color_option.values.size > 1 -%}
+    <div class="bo-card__dots" role="group" aria-label="{{ 'bo_card.colors' | t }}">
+      {%- for value in color_option.values limit: 6 -%}
+        {%- liquid
+          assign dot_variant = blank
+          for variant in card_product.variants
+            if variant.options[color_index] == value
+              if dot_variant == blank or variant.available and dot_variant.available == false
+                assign dot_variant = variant
+              endif
+              if dot_variant.available and dot_variant.featured_image != blank
+                break
+              endif
+            endif
+          endfor
+          assign dot_image = dot_variant.featured_image
+          assign dot_hex = value.swatch.color
+        -%}
+        <button
+          type="button"
+          class="bo-card__dot{% if value == selected_color %} bo-card__dot--active{% endif %}"
+          data-bo-card-color="{{ value | escape }}"
+          data-variant-url="{{ dot_variant.url | escape }}"
+          {% if dot_image != blank %}
+            data-srcset="{{ dot_image | image_url: width: 200 }} 200w, {{ dot_image | image_url: width: 300 }} 300w, {{ dot_image | image_url: width: 400 }} 400w, {{ dot_image | image_url: width: 540 }} 540w, {{ dot_image | image_url: width: 720 }} 720w, {{ dot_image | image_url: width: 900 }} 900w"
+            data-src="{{ dot_image | image_url: width: 540 }}"
+          {% endif %}
+          data-price="{% render 'format-price', price: dot_variant.price, type: 'plain' %}"
+          {% if dot_variant.compare_at_price > dot_variant.price %}
+            data-compare="{% render 'format-price', price: dot_variant.compare_at_price, type: 'plain' %}"
+          {% endif %}
+          aria-pressed="{% if value == selected_color %}true{% else %}false{% endif %}"
+          aria-label="{{ value | escape }}"
+          title="{{ value | escape }}"
+          style="--dot: {% if dot_hex != blank %}{{ dot_hex }}{% else %}{% render 'color-value', name: value %}{% endif %};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 40 }});{% endif %}"
+        ></button>
+      {%- endfor -%}
+      {%- if color_option.values.size > 6 -%}
+        <a class="bo-card__dot-more" href="{{ card_url | escape }}" aria-label="{{ 'bo_card.view_all_colors' | t: count: color_option.values.size }}">+{{ color_option.values.size | minus: 6 }}</a>
+      {%- endif -%}
+    </div>
+  {%- elsif siblings != blank and siblings.size > 1 -%}
+    <ul class="bo-card__dots bo-card__dots--links" role="list" aria-label="{{ 'bo_card.colors' | t }}">
+      {%- for sibling in siblings limit: 6 -%}
+        {%- liquid
+          assign sibling_color = ''
+          for option in sibling.options_with_values
+            assign option_key = option.name | downcase
+            if option_key contains 'color' or option_key contains 'colour'
+              assign sibling_color = option.selected_value | default: option.values.first
+              break
+            endif
+          endfor
+          if sibling_color == blank
+            assign sibling_color = sibling.title
+          endif
+        -%}
+        <li>
+          <a
+            class="bo-card__dot{% if sibling.id == card_product.id %} bo-card__dot--active{% endif %}"
+            href="{{ sibling.url | escape }}"
+            {% if sibling.id == card_product.id %}
+              aria-current="true"
+            {% endif %}
+            aria-label="{{ sibling.title | escape }}"
+            title="{{ sibling.title | escape }}"
+            style="--dot: {% render 'color-value', name: sibling_color %};"
+          ></a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+</article>

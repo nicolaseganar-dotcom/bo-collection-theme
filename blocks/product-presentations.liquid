@@ -1,0 +1,42 @@
+{% doc %}
+  Links between the men's and women's presentations of one canonical garment
+  ("Ver en Hombre" / "Ver en Mujer"). Rendered only when both presentations exist, are
+  different products, and the current product is one of them (or their canonical original).
+
+  @param {product} product - Product shown on the page.
+  @param {product} [men] - Men's presentation (resolved by the template).
+  @param {product} [women] - Women's presentation (resolved by the template).
+  @param {product} [original] - Canonical product (bo_catalog.canonical_product or the product).
+
+  @example
+  {% block 'product-presentations', product: product, men: men, women: women, original: original %}{% endblock %}
+{% enddoc %}
+{%- if men.url != blank and women.url != blank and men.id != women.id -%}
+  {%- if product.id == original.id or product.id == men.id or product.id == women.id -%}
+    <nav
+      class="bo-pdp__presentations"
+      aria-label="{{ 'bo_conversion.product_presentations' | t | escape }}"
+      {{ block.shopify_attributes }}
+    >
+      {%- unless product.id == men.id -%}
+        <a class="bo-pdp__presentation-link" href="{{ men.url | escape }}">
+          {{ 'bo_conversion.view_men_presentation' | t | escape }}
+          <span aria-hidden="true">→</span>
+        </a>
+      {%- endunless -%}
+      {%- unless product.id == women.id -%}
+        <a class="bo-pdp__presentation-link" href="{{ women.url | escape }}">
+          {{ 'bo_conversion.view_women_presentation' | t | escape }}
+          <span aria-hidden="true">→</span>
+        </a>
+      {%- endunless -%}
+    </nav>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.presentations",
+  "settings": []
+}
+{% endschema %}

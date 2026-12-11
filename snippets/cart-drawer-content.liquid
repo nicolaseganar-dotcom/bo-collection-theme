@@ -1,0 +1,195 @@
+{% doc %}
+  Body of the cart drawer: head, delivery estimate + RM free-shipping progress, lines (or the
+  empty state), the recommendations rail and the sticky total / checkout card. Rendered by the
+  `cart-drawer` fragment (templates/cart.drawer.liquid); assets/cart-drawer.js morphs it in
+  after every cart change.
+
+  @example
+  {% render 'cart-drawer-content' %}
+{% enddoc %}
+{%- liquid
+  assign free_threshold = settings.bo_free_shipping_rm_threshold | default: 0 | times: 100
+  assign free_progress = 0
+  if free_threshold > 0
+    assign free_progress = cart.total_price | times: 100 | divided_by: free_threshold
+    if free_progress > 100
+      assign free_progress = 100
+    endif
+  endif
+  assign has_preorder = false
+-%}
+<div class="bo-cart__card bo-cart__main">
+  <div class="bo-cart__head">
+    <h2 id="CartDrawerTitle">{{ 'bo_cart.title' | t }}</h2>
+    <span class="visually-hidden">{{ 'bo_cart.items_count' | t: count: cart.item_count }}</span>
+    <button type="button" class="bo-cart__close" data-bo-dialog-close aria-label="{{ 'bo_header.cart_drawer.close' | t | escape }}">
+      {%- render 'header-icon', icon: 'close' -%}
+    </button>
+  </div>
+
+  {%- if cart.item_count > 0 -%}
+    <div class="bo-cart__delivery">
+      {%- render 'delivery-region', context: 'cart' -%}
+      {%- if free_threshold > 0 and cart.currency.iso_code == shop.currency -%}
+        <div
+          class="bo-cart__free"
+          role="progressbar"
+          aria-label="{{ 'bo_header.cart_drawer.free_progress' | t | escape }}"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="{{ free_progress }}"
+          style="--bo-free-progress: {{ free_progress }}%;"
+        >
+          <span></span>
+        </div>
+      {%- endif -%}
+    </div>
+
+    <ul class="bo-cart__items" role="list" aria-label="{{ 'bo_cart.products_label' | t | escape }}">
+      {%- for item in cart.items -%}
+        {%- liquid
+          assign title_lc = item.product.title | downcase
+          assign tags_lc = item.product.tags | join: ',' | downcase
+          assign is_preorder = false
+          if title_lc contains 'preventa' or title_lc contains 'preorder' or title_lc contains 'pre-order' or tags_lc contains 'preventa' or tags_lc contains 'preorder' or tags_lc contains 'pre-order'
+            assign is_preorder = true
+          elsif item.properties._bo_preorder == 'true'
+            assign is_preorder = true
+          endif
+          if is_preorder
+            assign has_preorder = true
+          endif
+          assign increment = item.variant.quantity_rule.increment | default: 1
+          assign max = item.variant.quantity_rule.max
+          assign more = item.quantity | plus: increment
+          assign item_title = item.product.title | default: item.title
+          assign compare_line = item.variant.compare_at_price | default: 0 | times: item.quantity
+          if item.original_line_price > compare_line
+            assign compare_line = item.original_line_price
+          endif
+        -%}
+        <li class="bo-cart__item" data-bo-key="{{ item.key }}" data-variant-id="{{ item.variant_id }}" data-quantity="{{ item.quantity }}">
+          <a class="bo-cart__item-image" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+            {%- if item.image != blank -%}
+              {{- item.image | image_url: width: 420 | image_tag: widths: '112, 140, 224, 280, 420', sizes: '(min-width: 750px) 140px, 112px', loading: 'lazy', alt: '' -}}
+            {%- endif -%}
+          </a>
+          <div class="bo-cart__item-info">
+            <div class="bo-cart__item-top">
+              <a class="bo-cart__item-title" href="{{ item.url }}">{{ item_title | escape }}</a>
+              <button
+                type="button"
+                class="bo-cart__remove"
+                data-cart-line="{{ item.key }}"
+                data-cart-quantity="0"
+                aria-label="{{ 'bo_header.cart_drawer.remove_label' | t: title: item_title | escape }}"
+              >
+                {{- 'bo_header.cart_drawer.remove' | t -}}
+              </button>
+            </div>
+            {%- render 'format-price', price: item.final_line_price, compare_at_price: compare_line, class: 'bo-cart__item-price' -%}
+            {%- unless item.product.has_only_default_variant -%}
+              {%- for option in item.options_with_values -%}
+                <span class="bo-cart__item-variant">{{ option.name | escape }} {{ option.value | escape }}</span>
+              {%- endfor -%}
+            {%- endunless -%}
+            {%- if is_preorder -%}
+              <span class="bo-cart__item-property bo-cart__item-preorder">{{ 'bo_conversion.preorder_cart_label' | t }}</span>
+            {%- endif -%}
+            {%- for property in item.properties -%}
+              {%- assign first_char = property.first | slice: 0 -%}
+              {%- if property.last != blank and first_char != '_' -%}
+                <span class="bo-cart__item-property">{{ property.first | escape }}: {{ property.last | escape }}</span>
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if item.selling_plan_allocation -%}
+              <span class="bo-cart__item-property">{{ item.selling_plan_allocation.selling_plan.name | escape }}</span>
+            {%- endif -%}
+            {%- for discount in item.line_level_discount_allocations -%}
+              <span class="bo-cart__item-property">{{ discount.discount_application.title | escape }} (−{% render 'format-price', price: discount.amount, type: 'plain' %})</span>
+            {%- endfor -%}
+            <div class="bo-cart__qty">
+              <button
+                type="button"
+                data-cart-line="{{ item.key }}"
+                data-cart-step="-1"
+                aria-label="{{ 'bo_header.cart_drawer.decrease' | t: title: item_title | escape }}"
+              >
+                −
+              </button>
+              <input
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="{{ increment }}"
+                {% if max %}
+                  max="{{ max }}"
+                {% endif %}
+                value="{{ item.quantity }}"
+                name="updates[]"
+                id="CartDrawerQty-{{ forloop.index }}"
+                data-cart-line="{{ item.key }}"
+                data-cart-input
+                aria-label="{{ 'bo_header.cart_drawer.quantity' | t | escape }}: {{ item_title | escape }}"
+              >
+              <button
+                type="button"
+                data-cart-line="{{ item.key }}"
+                data-cart-step="1"
+                aria-label="{{ 'bo_header.cart_drawer.increase' | t: title: item_title | escape }}"
+                {% if max and more > max %}
+                  disabled
+                {% endif %}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- else -%}
+    <div class="bo-cart__empty">
+      <p class="bo-cart__empty-title">{{ 'bo_conversion.cart_empty_heading' | t }}</p>
+      <p>{{ 'bo_header.cart_drawer.empty_text' | t }}</p>
+      {%- if settings.header_cart_empty_menu.links != blank -%}
+        <nav class="bo-cart__quick-links" aria-label="{{ 'bo_header.categories' | t | escape }}">
+          {%- for link in settings.header_cart_empty_menu.links limit: 8 -%}
+            <a href="{{ link.url }}">{{ link.title | escape }}</a>
+          {%- endfor -%}
+        </nav>
+      {%- else -%}
+        <a class="bo-cart__continue" href="{{ settings.empty_cart_button_link | default: routes.all_products_collection_url }}">
+          {{- 'actions.continue_shopping' | t -}}
+        </a>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{%- render 'cart-drawer-recommendations' -%}
+
+{%- if cart.item_count > 0 -%}
+  <div class="bo-cart__card bo-cart__footer">
+    <p class="bo-cart__total">
+      <span>{{ 'bo_header.cart_drawer.total' | t }}</span>
+      <strong>{% render 'format-price', price: cart.total_price, type: 'plain' %}</strong>
+    </p>
+    {%- for discount in cart.cart_level_discount_applications -%}
+      <p class="bo-cart__discount">
+        <span>{{ 'bo_header.cart_drawer.discount' | t }}: {{ discount.title | escape }}</span>
+        <span>−{% render 'format-price', price: discount.total_allocated_amount, type: 'plain' %}</span>
+      </p>
+    {%- endfor -%}
+    {%- if has_preorder -%}
+      <p class="bo-cart__preorder">{{ 'bo_conversion.preorder_cart_notice' | t }}</p>
+    {%- endif -%}
+    <form action="{{ routes.cart_url }}" method="post" class="bo-cart__checkout-form">
+      <button type="submit" name="checkout" class="bo-cart__checkout">{{ 'bo_header.cart_drawer.checkout' | t }}</button>
+    </form>
+    <p class="bo-cart__taxes">{{ 'bo_header.cart_drawer.taxes' | t }}</p>
+    {%- if settings.header_cart_trust_text != blank -%}
+      <p class="bo-cart__trust">{{ settings.header_cart_trust_text | escape }}</p>
+    {%- endif -%}
+  </div>
+{%- endif -%}

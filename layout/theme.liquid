@@ -1,0 +1,132 @@
+<!doctype html>
+<html
+  lang="{{ request.locale.iso_code | default: 'es' }}"
+  dir="{{ request.locale.direction | default: 'ltr' }}"
+  {% if request.design_mode %}
+    class="shopify-design-mode"
+  {% endif %}
+>
+  <head>
+    {%- render 'meta-tags' -%}
+
+    {%- comment -%} Import map first: it must precede every module script. {%- endcomment -%}
+    {%- render 'importmap' -%}
+
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
+    {%- endif -%}
+
+    {%- # Fonts: preload only the faces used at first paint (body 500 + bold 700). -%}
+    {%- unless settings.type_body_font.system? -%}
+      <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+      {{ settings.type_body_font | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+      {{ settings.type_body_font | font_modify: 'weight', 'bold' | font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+    {%- endunless -%}
+
+    {%- render 'css-variables' -%}
+
+    {%- # Critical CSS is inlined (inline_asset_content refuses files of 15 KB or more). -%}
+    <style data-bo-critical>{{ 'critical.css' | inline_asset_content }}</style>
+    {{ 'header.css' | asset_url | stylesheet_tag }}
+    <link rel="stylesheet" href="{{ 'base.css' | asset_url }}" media="print" onload="this.media='all'">
+    <noscript>{{ 'base.css' | asset_url | stylesheet_tag }}</noscript>
+
+    {%- if localization.country.iso_code == 'CL' -%}
+      <style>
+        html[data-bo-delivery-zone='regions'] [data-bo-express-badge] {
+          display: none !important;
+        }
+      </style>
+      <script>
+        try {
+          if (sessionStorage.getItem('bo:delivery:region:v1') === 'regions') {
+            document.documentElement.dataset.boDeliveryZone = 'regions';
+          }
+        } catch (error) {}
+      </script>
+    {%- endif -%}
+
+    {%- liquid
+      assign free_shipping_rm = settings.bo_free_shipping_rm_threshold | default: 0 | times: 100
+      assign xmas_enabled = settings.bo_xmas_enabled
+      if settings.bo_xmas_cutoff_rm == blank or settings.bo_xmas_cutoff_regiones == blank
+        assign xmas_enabled = false
+      endif
+    -%}
+    <script type="application/json" id="bo-config">
+      {
+        "routes": {
+          "root": {{ routes.root_url | json }},
+          "cart": {{ routes.cart_url | json }},
+          "cart_add": {{ routes.cart_add_url | json }},
+          "cart_change": {{ routes.cart_change_url | json }},
+          "cart_update": {{ routes.cart_update_url | json }},
+          "search": {{ routes.search_url | json }},
+          "predictive_search": {{ routes.predictive_search_url | json }},
+          "all_products": {{ routes.all_products_collection_url | json }},
+          "product_recommendations": {{ routes.product_recommendations_url | json }}
+        },
+        "locale": {{ request.locale.iso_code | json }},
+        "country": {{ localization.country.iso_code | json }},
+        "currency": {{ cart.currency.iso_code | json }},
+        "designMode": {{ request.design_mode | json }},
+        "pageType": {{ request.page_type | json }},
+        "settings": {
+          "autoOpenCart": {{ settings.auto_open_cart | json }},
+          "expressRm": {{ settings.bo_express_rm_enabled | json }},
+          "freeShippingRm": {{ free_shipping_rm | json }},
+          "xmas": {
+            "enabled": {{ xmas_enabled | json }},
+            "rm": {{ settings.bo_xmas_cutoff_rm | json }},
+            "regiones": {{ settings.bo_xmas_cutoff_regiones | json }}
+          }
+        },
+        "strings": {
+          "cart_add_error": {{ 'bo_ui.cart_add_error' | t | json }},
+          "cart_update_error": {{ 'bo_ui.cart_update_error' | t | json }},
+          "cart_uncertain": {{ 'bo_ui.cart_uncertain' | t | json }},
+          "cart_updating": {{ 'bo_ui.cart_updating' | t | json }},
+          "cart_added": {{ 'bo_ui.cart_added' | t | json }},
+          "network_error": {{ 'bo_ui.network_error' | t | json }},
+          "wishlist_full": {{ 'bo_ui.wishlist_full' | t | json }},
+          "wishlist_saved": {{ 'bo_ui.wishlist_saved' | t | json }},
+          "wishlist_removed": {{ 'bo_ui.wishlist_removed' | t | json }},
+          "wishlist_restored": {{ 'bo_ui.wishlist_restored' | t | json }},
+          "wishlist_session_only": {{ 'bo_ui.wishlist_session_only' | t | json }},
+          "no_image": {{ 'bo_ui.no_image' | t | json }},
+          "close": {{ 'accessibility.close' | t | json }},
+          "loading": {{ 'accessibility.loading' | t | json }},
+          "adding_to_cart": {{ 'products.product.adding_to_cart' | t | json }},
+          "sold_out": {{ 'products.product.sold_out' | t | json }},
+          "unavailable": {{ 'products.product.unavailable' | t | json }}
+        }
+      }
+    </script>
+
+    <link rel="modulepreload" href="{{ 'bo-loader.js' | asset_url }}">
+    <script type="module">
+      import { boot } from '@bo/loader';
+      boot();
+    </script>
+
+    {{ content_for_header }}
+  </head>
+
+  <body data-template="{{ template.name }}{% if template.suffix %}.{{ template.suffix }}{% endif %}">
+    <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_text' | t }}</a>
+
+    {% block 'container', tag: 'div', classes: 'bo-header-slot' %}
+      {% block 'header' -%}{%- endblock %}
+    {% endblock %}
+
+    <main id="MainContent" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% block 'container', tag: 'div', classes: 'bo-footer-slot' %}
+      {% block 'footer' -%}{%- endblock %}
+    {% endblock %}
+
+    <div id="BoLive" class="bo-live" aria-live="polite" role="status"></div>
+  </body>
+</html>

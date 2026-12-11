@@ -1,0 +1,70 @@
+{% doc %}
+  EME display banner ("Ver catálogo"): full-bleed image with one giant word (216px on a 1536px
+  screen, scaled with the viewport; fits the gutters on phones). The whole banner is one link.
+  OWNER: agent 2. Content: theme settings `home_display_*`.
+  Self-contained: callers leave the body empty.
+
+
+  @example
+  {% block 'display-banner' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign desktop_image = settings.home_display_image | default: settings.home_display_image_mobile
+  assign mobile_image = settings.home_display_image_mobile | default: desktop_image
+  assign tag = 'div'
+  if settings.home_display_link != blank
+    assign tag = 'a'
+  endif
+  assign overlay = settings.home_display_overlay | default: 0 | divided_by: 100.0
+-%}
+{%- if desktop_image != blank or settings.home_display_title != blank -%}
+  <section
+    class="bo-home-display full-width"
+    style="--display-color: {{ settings.home_display_text_color }}; --display-overlay: {{ overlay }}; --display-bg: {{ settings.home_display_background }};"
+    {{ block.shopify_attributes }}
+  >
+    <{{ tag }}
+      class="bo-home-display__frame"
+      {% if tag == 'a' %}
+        href="{{ settings.home_display_link }}"
+        {% if settings.home_display_link_label != blank %}
+          aria-label="{{ settings.home_display_link_label | escape }}"
+        {% endif %}
+      {% endif %}
+    >
+      <picture class="bo-home-display__media">
+        {%- if mobile_image != blank and mobile_image != desktop_image -%}
+          <source
+            media="(max-width: 749px)"
+            srcset="{{ mobile_image | image_url: width: 430 }} 430w, {{ mobile_image | image_url: width: 750 }} 750w, {{ mobile_image | image_url: width: 1080 }} 1080w"
+            sizes="100vw"
+            width="{{ mobile_image.width }}"
+            height="{{ mobile_image.height }}"
+          >
+        {%- endif -%}
+        {%- if desktop_image != blank -%}
+          {% render 'image',
+            image: desktop_image,
+            bare: true,
+            class: 'bo-home-display__img',
+            width: 3000,
+            widths: '750, 1100, 1536, 1920, 2400, 3000',
+            sizes: '100vw',
+            alt: ''
+          %}
+        {%- endif -%}
+      </picture>
+      <span class="bo-home-display__overlay" aria-hidden="true"></span>
+      {%- if settings.home_display_title != blank -%}
+        <h2 class="bo-home-display__title">{{ settings.home_display_title | escape }}</h2>
+      {%- endif -%}
+    </{{ tag }}>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:bo_home.display",
+  "settings": []
+}
+{% endschema %}

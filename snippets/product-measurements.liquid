@@ -1,0 +1,93 @@
+{% doc %}
+  This garment's measurements: the size table found in the description, else the verified
+  chart (bo_conversion.size_guide), else the size-guide image (custom.guia_de_tallas) with its
+  scaling notes, else the list of sizes with availability. The size finder reads the table.
+  Port of Horizon snippets/bo-product-measurements.liquid.
+
+  @param {product} product - Product shown on the page.
+  @param {string} title - Heading (theme setting pdp_size_guide_title).
+  @param {string} [guide_table] - <table> HTML cut out of the description.
+  @param {object} [size_chart] - Parsed bo_conversion.size_guide metafield.
+  @param {boolean} [size_chart_valid] - The chart matches this product and its description hash.
+  @param {image} [image] - Size-guide image.
+
+  @example
+  {% render 'product-measurements', product: product, title: 'Guía de tallas', guide_table: guide_table %}
+{% enddoc %}
+<section
+  id="BoProductMeasurements"
+  class="bo-measurements"
+  aria-labelledby="BoMeasurementsHeading"
+  tabindex="-1"
+>
+  <h2 id="BoMeasurementsHeading">{{ title | escape }}</h2>
+  {%- if guide_table != blank -%}
+    <div class="bo-measurements__scroll" tabindex="0" role="region" aria-labelledby="BoMeasurementsHeading">
+      {{ guide_table }}
+    </div>
+  {%- elsif size_chart_valid and size_chart.rows != blank -%}
+    <div class="bo-measurements__scroll" tabindex="0" role="region" aria-labelledby="BoMeasurementsHeading">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'bo_pdp.measurements.size' | t }}</th>
+            {%- for column in size_chart.columns -%}
+              <th scope="col">
+                {{- column.label | escape -}}
+                {%- if column.unit != blank %} ({{ column.unit | escape }}){% endif -%}
+              </th>
+            {%- endfor -%}
+          </tr>
+        </thead>
+        <tbody>
+          {%- for row in size_chart.rows -%}
+            <tr>
+              <th scope="row">{{ row.size | escape }}</th>
+              {%- for column in size_chart.columns -%}
+                <td>{{ row.values[column.id] | escape }}</td>
+              {%- endfor -%}
+            </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </div>
+  {%- elsif image != blank -%}
+    {%- capture guide_alt -%}{{ title }} · {{ product.title }}{%- endcapture -%}
+    {% render 'image', image: image, bare: true, width: 1800, widths: '360, 480, 720, 960, 1200, 1800', sizes: '(max-width: 699px) 95vw, 500px', alt: guide_alt %}
+    {%- assign paragraphs = product.description | split: '</p>' -%}
+    {%- for paragraph in paragraphs -%}
+      {%- assign last_paragraph = paragraph | split: '<p>' | last | strip_html | strip -%}
+      {%- assign paragraph_key = last_paragraph | downcase -%}
+      {%- if paragraph_key contains 'escalado propuesto' or paragraph_key contains 'confirma el largo' -%}
+        <p>{{ last_paragraph | escape }}</p>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- else -%}
+    <p>{{ 'bo_pdp.measurements.unavailable' | t }}</p>
+    {%- for option in product.options_with_values -%}
+      {%- assign option_name = option.name | downcase -%}
+      {%- if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida' -%}
+        <ul class="bo-measurements__sizes" aria-label="{{ option.name | escape }}">
+          {%- assign size_index = option.position | minus: 1 -%}
+          {%- for value in option.values -%}
+            {%- assign value_name = value.name | default: value -%}
+            {%- assign in_stock = false -%}
+            {%- for item in product.variants -%}
+              {%- if item.options[size_index] == value_name and item.available -%}
+                {%- assign in_stock = true -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+            <li>
+              {{- value_name | escape -}}
+              {%- if in_stock %} · {{ 'bo_pdp.measurements.available' | t }}
+              {%- elsif product.variants.size < 250 %} · {{ 'bo_pdp.measurements.sold_out' | t }}
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+</section>

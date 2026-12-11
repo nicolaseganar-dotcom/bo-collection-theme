@@ -1,0 +1,203 @@
+{%- comment -%}
+  Sale catalogue (<collection url>?view=bo-black) — OWNER: agent 2. Port of Horizon
+  `bo-black-catalog`: every discounted product of the collection (mixed women / men order), each
+  card priced, photographed and linked with its cheapest available discounted variant.
+  Price-tier and discount filters work as #hash links: CSS :target without JS, @bo/sale-catalog
+  (counts, aria-current, density and photo mode) with JS.
+  Settings: listing_sale_title, listing_sale_all_collection, listing_sale_categories.
+{%- endcomment -%}
+{{ 'product-card.css' | asset_url | stylesheet_tag }}
+{{ 'sale-catalog.css' | asset_url | stylesheet_tag }}
+{%- paginate collection.products by 250 -%}
+  {%- liquid
+    assign total_offers = 0
+    assign percentages = '|'
+    assign count_low = 0
+    assign count_mid = 0
+    assign count_high = 0
+    assign is_clp = false
+    if cart.currency.iso_code == 'CLP'
+      assign is_clp = true
+    endif
+    capture order_csv
+      render 'mixed-order', products: collection.products, offers_only: true, return_indices: true
+    endcapture
+    assign mixed_order = order_csv | strip_html | strip | split: ','
+    assign card_sizes = '(min-width: 750px) calc((100vw - 68px) / 4), calc((100vw - 44px) / 2)'
+  -%}
+  {%- capture cards -%}
+    {%- for source_position in mixed_order -%}
+      {%- liquid
+        assign source_index = source_position | plus: 0
+        assign item = collection.products[source_index]
+        assign offer = nil
+        for choice in item.variants
+          if choice.available and choice.compare_at_price > choice.price
+            if offer == nil or choice.price < offer.price
+              assign offer = choice
+            endif
+          endif
+        endfor
+        if offer == nil
+          continue
+        endif
+        assign total_offers = total_offers | plus: 1
+        assign tier = 4
+        if offer.price <= 3999000
+          assign count_high = count_high | plus: 1
+          assign tier = 3
+        endif
+        if offer.price <= 2999000
+          assign count_mid = count_mid | plus: 1
+          assign tier = 2
+        endif
+        if offer.price <= 1999000
+          assign count_low = count_low | plus: 1
+          assign tier = 1
+        endif
+        assign savings = offer.compare_at_price | minus: offer.price | times: 100.0 | divided_by: offer.compare_at_price | round
+        assign discount_key = savings | prepend: '|' | append: '|'
+        unless percentages contains discount_key
+          assign percentages = percentages | append: savings | append: '|'
+        endunless
+        assign audiences = item.collections | map: 'handle'
+        assign card_ctx = 'general'
+        if audiences contains 'mujer'
+          assign card_ctx = 'mujer'
+        elsif audiences contains 'hombre'
+          assign card_ctx = 'hombre'
+        endif
+      -%}
+      <li class="bo-sale__item" data-tier="{{ tier }}" data-saving="{{ savings }}">
+        {% render 'product-card',
+          card_product: item,
+          card_variant: offer,
+          context: card_ctx,
+          index: total_offers,
+          eager_count: 4,
+          sizes: card_sizes,
+          id_suffix: 'sale'
+        %}
+      </li>
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- comment -%} No-JS fallback: discount chips filter with :target. {%- endcomment -%}
+  <style>
+    {%- for percentage in (1..100) -%}
+      {%- assign token = percentage | prepend: '|' | append: '|' -%}
+      {%- if percentages contains token -%}
+        .bo-sale:not([data-filter-ready]):has(#off-{{ percentage }}:target) .bo-sale__item:not([data-saving='{{ percentage }}']) { display: none; }
+      {%- endif -%}
+    {%- endfor -%}
+  </style>
+  {%- liquid
+    assign all_assortment = settings.listing_sale_all_collection
+    assign label_up_to = 'bo_listing.sale_up_to' | t
+    assign one_label = 'bo_conversion.collection_results' | t: count: 1 | strip_html
+    assign many_label = 'bo_conversion.collection_results' | t: count: 0 | strip_html | replace_first: '0', '__COUNT__'
+  -%}
+  {% block 'container', tag: 'div' %}
+    <div
+      class="bo-sale full-width"
+      data-image-mode="model"
+      data-columns="2"
+      data-bo-module="@bo/sale-catalog"
+      data-bo-load="eager"
+      aria-labelledby="BoSaleTitle"
+    >
+      <div class="bo-sale__toolbar">
+        <nav class="bo-sale__categories" aria-label="{{ 'bo_listing.sale_categories_label' | t }}">
+          {%- if all_assortment != blank -%}
+            <a
+              href="{{ all_assortment.url }}?view=bo-black"
+              {% if collection.handle == all_assortment.handle or collection.handle == 'all' %}
+                aria-current="page"
+              {% endif %}
+            >
+              {{- 'bo_listing.sale_all' | t -}}
+            </a>
+          {%- endif -%}
+          {%- for category in settings.listing_sale_categories -%}
+            {%- if category.products_count > 0 -%}
+              <a
+                href="{{ category.url }}?view=bo-black"
+                {% if collection.handle == category.handle %}
+                  aria-current="page"
+                {% endif %}
+              >
+                {{- category.title | escape -}}
+              </a>
+            {%- endif -%}
+          {%- endfor -%}
+        </nav>
+        <div class="bo-sale__tools" hidden data-tools>
+          <div role="group" aria-label="{{ 'bo_listing.grid_label' | t }}" class="bo-sale__modes">
+            {%- for n in (1..3) -%}
+              {%- assign wide = n | times: 2 -%}
+              <button type="button" data-density="{{ n }}" aria-pressed="{% if n == 2 %}true{% else %}false{% endif %}">
+                <span class="bo-sale__wide" aria-hidden="true">{{ wide }}</span><span class="bo-sale__narrow" aria-hidden="true">{{ n }}</span>
+                <span class="visually-hidden"><span class="bo-sale__wide">{{ wide }}</span><span class="bo-sale__narrow">{{ n }}</span> {{ 'bo_listing.per_row' | t }}</span>
+              </button>
+            {%- endfor -%}
+          </div>
+          <div role="group" aria-label="{{ 'bo_listing.photo_view' | t }}" class="bo-sale__modes" data-photo-tools>
+            <button type="button" data-photo="model" aria-label="{{ 'bo_listing.photo_model' | t }}" title="{{ 'bo_listing.photo_model' | t }}" aria-pressed="true">
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="6" r="3.2"/><path d="M3 17v-1a5.5 5.5 0 015.5-5.5h3A5.5 5.5 0 0117 16v1z"/></svg>
+            </button>
+            <button type="button" data-photo="product" aria-label="{{ 'bo_listing.photo_product' | t }}" title="{{ 'bo_listing.photo_product' | t }}" aria-pressed="false">
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 3l-5 3 2 3 2-1v9h8V8l2 1 2-3-5-3c-1 2-5 2-6 0z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bo-sale__intro">
+        <h1 class="bo-heading" id="BoSaleTitle">{{ settings.listing_sale_title | escape }}</h1>
+        <p data-offer-count data-one="{{ one_label | escape }}" data-many="{{ many_label | escape }}" role="status" aria-atomic="true">
+          {{- 'bo_conversion.collection_results' | t: count: total_offers -}}
+        </p>
+      </div>
+
+      <nav class="bo-sale__filters" aria-label="{{ 'bo_listing.sale_price_label' | t }}">
+        <a id="ofertas-todo" href="#ofertas-todo">{{ 'bo_listing.sale_all' | t }}</a>
+        {%- if is_clp and total_offers > 0 -%}
+          <a id="hasta-19990" href="#hasta-19990" data-max-tier="1">{{ label_up_to }} {% render 'format-price', price: 1999000, type: 'plain' %}</a>
+          <a id="hasta-29990" href="#hasta-29990" data-max-tier="2">{{ label_up_to }} {% render 'format-price', price: 2999000, type: 'plain' %}</a>
+          <a id="hasta-39990" href="#hasta-39990" data-max-tier="3">{{ label_up_to }} {% render 'format-price', price: 3999000, type: 'plain' %}</a>
+        {%- endif -%}
+      </nav>
+
+      {%- if total_offers > 0 -%}
+        <nav class="bo-sale__percentages" aria-label="{{ 'bo_listing.sale_discount_label' | t }}">
+          {%- for percentage in (1..100) -%}
+            {%- assign token = percentage | prepend: '|' | append: '|' -%}
+            {%- if percentages contains token -%}
+              <a id="off-{{ percentage }}" href="#off-{{ percentage }}" data-percentage="{{ percentage }}" aria-label="{{ 'bo_listing.sale_discount' | t: percent: percentage }}">−{{ percentage }}%</a>
+            {%- endif -%}
+          {%- endfor -%}
+        </nav>
+        <ul class="bo-card-grid bo-sale__products" role="list">{{ cards }}</ul>
+        {%- if is_clp -%}
+          {%- if count_low == 0 or count_mid == 0 or count_high == 0 -%}
+            <div class="bo-sale__empty-budget{% if count_low == 0 %} bo-sale__empty-low{% endif %}{% if count_mid == 0 %} bo-sale__empty-mid{% endif %}{% if count_high == 0 %} bo-sale__empty-high{% endif %}">
+              <p>{{ 'bo_listing.sale_empty_budget' | t }}</p>
+              <a href="#ofertas-todo">{{ 'bo_listing.sale_all_offers' | t }}</a>
+            </div>
+          {%- endif -%}
+        {%- endif -%}
+      {%- else -%}
+        <div class="bo-sale__empty">
+          <p>{{ 'bo_listing.sale_empty' | t }}</p>
+          <a class="bo-listing__pill" href="{{ routes.all_products_collection_url }}">{{ 'bo_listing.catalog' | t }}</a>
+        </div>
+      {%- endif -%}
+
+      {%- if paginate.pages > 1 -%}
+        <nav class="bo-sale__pages" aria-label="{{ 'bo_listing.pagination_label' | t }}">
+          {%- if paginate.previous -%}<a href="{{ paginate.previous.url }}" rel="prev">{{ 'bo_listing.previous' | t }}</a>{%- endif -%}
+          {%- if paginate.next -%}<a href="{{ paginate.next.url }}" rel="next">{{ 'bo_listing.next' | t }}</a>{%- endif -%}
+        </nav>
+      {%- endif -%}
+    </div>
+  {% endblock %}
+{%- endpaginate -%}

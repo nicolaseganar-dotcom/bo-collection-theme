@@ -1,0 +1,33 @@
+{% doc %}
+  Inline SVG icons used by the header, search overlay, cart drawer and wishlist drawer.
+  Every icon is decorative (aria-hidden) and draws with currentColor.
+
+  @param {string} icon - 'menu', 'close', 'bookmark', 'search', 'bag', 'chevron-down',
+    'chevron-left', 'chevron-right' or 'arrow-right'
+  @param {string} [class] - Extra class for the <svg>
+
+  @example
+  {% render 'header-icon', icon: 'search' %}
+{% enddoc %}
+{%- case icon -%}
+  {%- when 'menu' -%}
+    <svg class="bo-icon bo-icon--menu {{ class }}" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+      <path class="bo-icon__line bo-icon__line--top" d="M2 5.25H22"/><path class="bo-icon__line bo-icon__line--bottom" d="M2 10.75H22"/>
+    </svg>
+  {%- when 'close' -%}
+    <svg class="bo-icon bo-icon--close {{ class }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 18 18M18 6 6 18"/></svg>
+  {%- when 'bookmark' -%}
+    <svg class="bo-icon bo-icon--bookmark {{ class }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 3.75h11v16.5L12 16.4l-5.5 3.85V3.75Z"/></svg>
+  {%- when 'search' -%}
+    <svg class="bo-icon bo-icon--search {{ class }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.7 4.7"/></svg>
+  {%- when 'bag' -%}
+    <svg class="bo-icon bo-icon--bag {{ class }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 8.25h13l-.8 11H6.3l-.8-11Z"/><path d="M8.5 8.25a3.5 3.5 0 0 1 7 0"/></svg>
+  {%- when 'chevron-down' -%}
+    <svg class="bo-icon bo-icon--chevron {{ class }}" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3"/></svg>
+  {%- when 'chevron-left' -%}
+    <svg class="bo-icon bo-icon--chevron-left {{ class }}" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M6 1 1 6l5 5"/></svg>
+  {%- when 'chevron-right' -%}
+    <svg class="bo-icon bo-icon--chevron-right {{ class }}" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="m1 1 5 5-5 5"/></svg>
+  {%- when 'arrow-right' -%}
+    <svg class="bo-icon bo-icon--arrow {{ class }}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+{%- endcase -%}

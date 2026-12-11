@@ -1,0 +1,42 @@
+{% doc %}
+  Import map for every BO ES module. Rendered first in <head> (before content_for_header and
+  any module script) by both layouts. Each specifier maps to a versioned asset URL, so modules
+  import each other by name: `import { cart } from '@bo/cart'`.
+
+  Ownership: the foundation block is fixed. Each area agent adds ONLY its own lines inside its
+  marked group and creates the asset in the same change (a missing asset breaks theme check).
+
+  @example
+  {% render 'importmap' %}
+{% enddoc %}
+<script type="importmap">
+  {
+    "imports": {
+      "@bo/config": "{{ 'bo-config.js' | asset_url }}",
+      "@bo/events": "{{ 'bo-events.js' | asset_url }}",
+      "@bo/loader": "{{ 'bo-loader.js' | asset_url }}",
+      "@bo/cart": "{{ 'bo-cart.js' | asset_url }}",
+      "@bo/wishlist": "{{ 'bo-wishlist.js' | asset_url }}",
+      "@bo/dialog": "{{ 'bo-dialog.js' | asset_url }}",
+      "@bo/fragments": "{{ 'bo-fragments.js' | asset_url }}",
+      "@bo/product": "{{ 'product.js' | asset_url }}",
+      "@bo/size-finder": "{{ 'size-finder.js' | asset_url }}",
+      "@bo/size-alternatives": "{{ 'size-alternatives.js' | asset_url }}",
+      "@bo/delivery-region": "{{ 'delivery-region.js' | asset_url }}",
+      "@bo/product-recommendations": "{{ 'product-recommendations.js' | asset_url }}",
+      "@bo/product-card": "{{ 'product-card.js' | asset_url }}",
+      "@bo/product-listing": "{{ 'product-listing.js' | asset_url }}",
+      "@bo/home": "{{ 'home.js' | asset_url }}",
+      "@bo/sale-catalog": "{{ 'sale-catalog.js' | asset_url }}",
+      "@bo/header": "{{ 'header.js' | asset_url }}",
+      "@bo/cart-drawer": "{{ 'cart-drawer.js' | asset_url }}",
+      "@bo/search-overlay": "{{ 'search-overlay.js' | asset_url }}",
+      "@bo/wishlist-drawer": "{{ 'wishlist-drawer.js' | asset_url }}",
+      "@bo/footer": "{{ 'footer.js' | asset_url }}",
+      "@bo/newsletter-popup": "{{ 'newsletter-popup.js' | asset_url }}",
+      "@bo/whatsapp-help": "{{ 'whatsapp-help.js' | asset_url }}",
+      "@bo/cart-page": "{{ 'cart-page.js' | asset_url }}",
+      "@bo/pages": "{{ 'pages.js' | asset_url }}"
+    }
+  }
+</script>

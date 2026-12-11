@@ -1,0 +1,70 @@
+{%- comment -%}
+  404 (OWNER: agent 4). Port of Horizon sections/main-404.liquid: 32px title, short text,
+  black "Seguir comprando" button, a search form (prefix search) and four suggestions from
+  `mas-vendidos` (falls back to all products) drawn with the shared product card.
+{%- endcomment -%}
+{%- liquid
+  assign suggestions = collections['mas-vendidos']
+  if suggestions == blank or suggestions.products_count == 0
+    assign suggestions = collections.all
+  endif
+-%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <div class="bo-404">
+    <h1 class="bo-404__title">{{ 'bo_pages.not_found.title' | t }}</h1>
+    <p class="bo-404__text">{{ 'bo_pages.not_found.text' | t }}</p>
+    <a class="bo-404__button" href="{{ routes.all_products_collection_url }}">{{ '404.back_to_shopping' | t }}</a>
+
+    <search class="bo-404__search-wrap" role="search">
+      <form class="bo-404__search" action="{{ routes.search_url }}" method="get">
+        <label class="visually-hidden" for="Bo404Search">{{ 'search.placeholder' | t }}</label>
+        <input
+          id="Bo404Search"
+          type="search"
+          name="q"
+          placeholder="{{ 'bo_pages.not_found.search_placeholder' | t | escape }}"
+          autocomplete="off"
+          enterkeyhint="search"
+        >
+        <input type="hidden" name="options[prefix]" value="last">
+        <button type="submit">{{ 'search.submit' | t }}</button>
+      </form>
+    </search>
+
+    {%- if suggestions.products_count > 0 -%}
+      <section class="bo-404__suggestions" aria-labelledby="Bo404Suggestions">
+        <h2 id="Bo404Suggestions">{{ 'bo_pages.not_found.suggestions' | t }}</h2>
+        <ul class="bo-404__grid" role="list">
+          {%- for item in suggestions.products limit: 4 -%}
+            {%- liquid
+              assign audiences = item.collections | map: 'handle'
+              assign card_context = 'general'
+              if audiences contains 'mujer'
+                assign card_context = 'mujer'
+              elsif audiences contains 'hombre'
+                assign card_context = 'hombre'
+              endif
+              assign first_card = false
+              if forloop.first
+                assign first_card = true
+              endif
+            -%}
+            <li>
+              {%- render 'product-card',
+                card_product: item,
+                context: card_context,
+                index: forloop.index,
+                sizes: '(min-width: 750px) 25vw, 50vw',
+                heading_tag: 'h3',
+                id_suffix: '404',
+                css: first_card
+              -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      </section>
+    {%- endif -%}
+  </div>
+{% endblock %}

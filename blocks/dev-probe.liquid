@@ -1,0 +1,58 @@
+{% doc %}
+  Diagnostics block (foundation). Prints how a template-called block resolves its settings:
+  block id, schema defaults, merchant values and template parameters. Rendered only by
+  templates/index.probe.liquid (/?view=probe). Not for production pages.
+
+  @param {string} [heading] - Optional template value; same id as the schema setting, so it
+    also sets block.settings.heading
+  @param {string} [label] - Plain variable naming this probe instance
+
+  @example
+  {% block 'dev-probe', label: 'A' %}{% endblock %}
+{% enddoc %}
+
+<div class="dev-probe" data-probe="{{ label | escape }}" {{ block.shopify_attributes }}>
+  <p>
+    label={{ label | escape }} · block.id={{ block.id }} · block.type={{ block.type }} · heading_var=
+    {{- heading | escape }} · block.settings.heading={{ block.settings.heading | escape }}
+  </p>
+  <p>
+    image={% if block.settings.image %}{{ block.settings.image | image_url: width: 100 }}{% endif %} · collection=
+    {{- block.settings.collection.handle }} · menu={{ block.settings.menu.handle }} · text=
+    {{- block.settings.text | escape }}
+  </p>
+</div>
+
+{% schema %}
+{
+  "name": "t:general.probe",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Schema default"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:labels.text"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:labels.image"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:general.collection"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:labels.menu"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,158 @@
+{% doc %}
+  PDP gallery. Desktop: sticky thumbnail rail + one visible slide (click/keys advance).
+  Under 1024px @bo/product turns the stage into a native scroll-snap slider
+  (`scroll-snap-stop: always`, pinch-zoom allowed, no tap-advance) with a counter and the
+  thumbnail strip. Only the active slide's image is eager with fetchpriority high (the LCP);
+  the rest are lazy and only the reachable neighbours are warmed by JS.
+
+  @param {product} product - Product shown on the page.
+
+  @example
+  {% block 'product-gallery', product: product %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  # First slide: the selected variant's media, else the product's featured media.
+  assign active_media = product.selected_or_first_available_variant.featured_media | default: product.featured_media
+  assign active_media_id = active_media.id
+  if active_media_id == blank
+    assign active_media_id = product.media.first.id
+  endif
+  assign product_title = product.title | escape
+-%}
+<div class="bo-pdp__gallery" data-gallery {{ block.shopify_attributes }}>
+  <div
+    class="bo-pdp__thumbs"
+    role="group"
+    aria-label="{{ 'bo_pdp.gallery.thumbnails' | t: title: product_title }}"
+    {% if product.media.size < 2 %}
+      hidden
+    {% endif %}
+  >
+    {%- for media in product.media -%}
+      {%- liquid
+        assign is_active = false
+        if media.id == active_media_id
+          assign is_active = true
+        endif
+        # The first 6 thumbnails are visible on first paint.
+        assign thumb_loading = 'lazy'
+        if forloop.index <= 6
+          assign thumb_loading = 'eager'
+        endif
+        case media.media_type
+          when 'image'
+            assign thumb_label = 'bo_pdp.gallery.view_image' | t: index: forloop.index, title: product_title
+          when 'video', 'external_video'
+            assign thumb_label = 'bo_pdp.gallery.view_video' | t: index: forloop.index, title: product_title
+          else
+            assign thumb_label = 'bo_pdp.gallery.view_media' | t: index: forloop.index, title: product_title
+        endcase
+      -%}
+      <button
+        class="bo-pdp__thumb{% if is_active %} is-active{% endif %}"
+        type="button"
+        data-gallery-thumb
+        data-media-id="{{ media.id }}"
+        aria-label="{{ thumb_label }}"
+        aria-current="{{ is_active }}"
+      >
+        {%- if media.preview_image != blank -%}
+          {% render 'image', image: media.preview_image, bare: true, width: 240, widths: '64, 96, 128, 160, 192, 240', sizes: '(max-width: 1023px) 46px, 64px', loading: thumb_loading, fetchpriority: 'low', alt: '' %}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag: 'bo-pdp__placeholder' }}
+        {%- endif -%}
+      </button>
+    {%- endfor -%}
+  </div>
+
+  <div
+    class="bo-pdp__stage"
+    data-gallery-stage
+    role="group"
+    aria-label="{{ 'bo_pdp.gallery.label' | t }}"
+  >
+    {%- for media in product.media -%}
+      {%- liquid
+        assign is_active = false
+        if media.id == active_media_id
+          assign is_active = true
+        endif
+        assign main_loading = 'lazy'
+        assign main_priority = 'low'
+        if is_active
+          assign main_loading = 'eager'
+          assign main_priority = 'high'
+        endif
+        assign main_alt = media.alt | default: product.title
+      -%}
+      <div
+        class="bo-pdp__slide{% if is_active %} is-active{% endif %}"
+        data-gallery-slide
+        data-media-id="{{ media.id }}"
+        aria-hidden="{% if is_active %}false{% else %}true{% endif %}"
+        {% unless is_active %}
+          hidden inert
+        {% endunless %}
+      >
+        <div class="bo-pdp__media-frame">
+          {%- case media.media_type -%}
+            {%- when 'image' -%}
+              {% render 'image', image: media, bare: true, class: 'bo-pdp__main-image', width: 2000, widths: '360, 540, 720, 960, 1200, 1600, 2000', sizes: '(min-width: 1600px) calc((100vw - 610px) * 0.88), (min-width: 1024px) calc((100vw - 510px) * 0.88), 92vw', loading: main_loading, fetchpriority: main_priority, alt: main_alt %}
+            {%- when 'video' -%}
+              {{
+                media
+                | video_tag:
+                  class: 'bo-pdp__main-video',
+                  image_size: '1600x',
+                  controls: true,
+                  autoplay: false,
+                  muted: false,
+                  loop: false,
+                  playsinline: true,
+                  preload: 'none'
+              }}
+            {%- when 'external_video' -%}
+              {{ media | external_video_tag: class: 'bo-pdp__main-video', loading: 'lazy' }}
+            {%- when 'model' -%}
+              {{
+                media
+                | model_viewer_tag:
+                  class: 'bo-pdp__main-model',
+                  image_size: '1600x',
+                  reveal: 'interaction',
+                  toggleable: true
+              }}
+            {%- else -%}
+              {%- if media.preview_image != blank -%}
+                {% render 'image', image: media.preview_image, bare: true, class: 'bo-pdp__main-image', width: 1600, widths: '360, 540, 720, 960, 1200, 1600', sizes: '(min-width: 1024px) calc((100vw - 510px) * 0.88), 92vw', loading: main_loading, fetchpriority: main_priority, alt: main_alt %}
+              {%- endif -%}
+          {%- endcase -%}
+        </div>
+      </div>
+    {%- else -%}
+      <div class="bo-pdp__slide is-active" data-gallery-slide>
+        <div class="bo-pdp__media-frame">
+          {{ 'product-1' | placeholder_svg_tag: 'bo-pdp__main-placeholder' }}
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+
+  <div
+    class="bo-pdp__gallery-controls"
+    {% if product.media.size < 2 %}
+      hidden
+    {% endif %}
+  >
+    <button type="button" data-gallery-prev aria-label="{{ 'bo_pdp.gallery.previous' | t }}">‹</button>
+    <span data-gallery-count role="status" aria-live="polite"></span>
+    <button type="button" data-gallery-next aria-label="{{ 'bo_pdp.gallery.next' | t }}">›</button>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.gallery",
+  "settings": []
+}
+{% endschema %}

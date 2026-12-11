@@ -1,0 +1,1694 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "BO Skeleton",
+    "theme_version": "0.1.0",
+    "theme_author": "BO COLLECTION",
+    "theme_documentation_url": "https://help.shopify.com/manual/online-store/themes",
+    "theme_support_url": "https://support.shopify.com/"
+  },
+  {
+    "name": "t:general.logo",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "t:labels.logo"
+      },
+      {
+        "type": "range",
+        "id": "logo_height",
+        "min": 16,
+        "max": 80,
+        "step": 2,
+        "unit": "px",
+        "label": "t:labels.logo_height",
+        "default": 36
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "t:labels.favicon",
+        "info": "t:info.favicon"
+      }
+    ]
+  },
+  {
+    "name": "t:general.typography",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:general.fonts"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_body_font",
+        "default": "arimo_n5",
+        "label": "t:labels.body_font"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_heading_font",
+        "default": "arimo_n7",
+        "label": "t:labels.heading_font"
+      }
+    ]
+  },
+  {
+    "name": "t:general.colors",
+    "settings": [
+      {
+        "type": "color",
+        "id": "background_color",
+        "default": "#FFFFFF",
+        "label": "t:labels.background"
+      },
+      {
+        "type": "color",
+        "id": "foreground_color",
+        "default": "#000000",
+        "label": "t:labels.foreground"
+      },
+      {
+        "type": "color",
+        "id": "muted_color",
+        "default": "#575757",
+        "label": "t:labels.muted"
+      },
+      {
+        "type": "color",
+        "id": "line_color",
+        "default": "#E8E8E8",
+        "label": "t:labels.line"
+      }
+    ]
+  },
+  {
+    "name": "t:general.bo_tokens",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "t:info.bo_tokens"
+      },
+      {
+        "type": "color",
+        "id": "bo_beige",
+        "default": "#F1EDE7",
+        "label": "t:labels.bo_beige"
+      },
+      {
+        "type": "color",
+        "id": "bo_sale_color",
+        "default": "#142CE6",
+        "label": "t:labels.bo_sale_color"
+      },
+      {
+        "type": "color",
+        "id": "bo_tile_color",
+        "default": "#EFEFEF",
+        "label": "t:labels.bo_tile_color"
+      },
+      {
+        "type": "range",
+        "id": "bo_gutter",
+        "min": 8,
+        "max": 32,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.bo_gutter",
+        "default": 16
+      },
+      {
+        "type": "range",
+        "id": "bo_grid_gap",
+        "min": 4,
+        "max": 32,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.bo_grid_gap",
+        "default": 12
+      },
+      {
+        "type": "range",
+        "id": "bo_radius",
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.bo_radius",
+        "default": 4
+      },
+      {
+        "type": "select",
+        "id": "max_page_width",
+        "label": "t:labels.page_width",
+        "options": [
+          {
+            "value": "90rem",
+            "label": "t:options.page_width.narrow"
+          },
+          {
+            "value": "120rem",
+            "label": "t:options.page_width.wide"
+          }
+        ],
+        "default": "120rem"
+      }
+    ]
+  },
+  {
+    "name": "t:general.shipping",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "bo_express_rm_enabled",
+        "label": "t:labels.bo_express_rm_enabled",
+        "info": "t:info.bo_express_rm_enabled",
+        "default": true
+      },
+      {
+        "type": "number",
+        "id": "bo_free_shipping_rm_threshold",
+        "label": "t:labels.bo_free_shipping_rm_threshold",
+        "info": "t:info.bo_free_shipping_rm_threshold",
+        "default": 80000
+      },
+      {
+        "type": "header",
+        "content": "t:general.christmas"
+      },
+      {
+        "type": "checkbox",
+        "id": "bo_xmas_enabled",
+        "label": "t:labels.bo_xmas_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "bo_xmas_cutoff_rm",
+        "label": "t:labels.bo_xmas_cutoff_rm",
+        "info": "t:info.iso_datetime",
+        "default": "2026-12-22T23:59:00-03:00"
+      },
+      {
+        "type": "text",
+        "id": "bo_xmas_cutoff_regiones",
+        "label": "t:labels.bo_xmas_cutoff_regiones",
+        "info": "t:info.iso_datetime",
+        "default": "2026-12-19T23:59:00-03:00"
+      }
+    ]
+  },
+  {
+    "name": "t:general.cart",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "auto_open_cart",
+        "label": "t:labels.auto_open_cart",
+        "default": true
+      },
+      {
+        "type": "url",
+        "id": "empty_cart_button_link",
+        "label": "t:labels.empty_cart_button_link",
+        "default": "/collections/all"
+      },
+      {
+        "type": "checkbox",
+        "id": "currency_code_enabled",
+        "label": "t:labels.currency_code_enabled",
+        "default": false
+      }
+    ]
+  },
+  {
+    "name": "t:general.header",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "header_logo",
+        "label": "t:labels.header_logo"
+      },
+      {
+        "type": "range",
+        "id": "header_logo_width",
+        "label": "t:labels.header_logo_width",
+        "min": 60,
+        "max": 200,
+        "step": 2,
+        "unit": "px",
+        "default": 130
+      },
+      {
+        "type": "text",
+        "id": "header_ticker_text",
+        "label": "t:labels.header_ticker_text",
+        "default": "REGALOS DE NAVIDAD · DESPACHO A TODO CHILE · BO COLLECTION ·"
+      },
+      {
+        "type": "text",
+        "id": "header_xmas_message_before",
+        "label": "t:labels.header_xmas_message_before",
+        "info": "t:info.header_xmas_message",
+        "default": "REGIONES: COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD · RM HASTA EL 22/12"
+      },
+      {
+        "type": "text",
+        "id": "header_xmas_message_rm",
+        "label": "t:labels.header_xmas_message_rm",
+        "info": "t:info.header_xmas_message",
+        "default": "SOLO RM: COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD"
+      },
+      {
+        "type": "header",
+        "content": "t:labels.header_navigation"
+      },
+      {
+        "type": "collection",
+        "id": "header_men_collection",
+        "label": "t:labels.header_men_collection"
+      },
+      {
+        "type": "collection",
+        "id": "header_women_collection",
+        "label": "t:labels.header_women_collection"
+      },
+      {
+        "type": "link_list",
+        "id": "header_featured_menu",
+        "label": "t:labels.header_featured_menu",
+        "info": "t:info.header_featured_menu"
+      },
+      {
+        "type": "text",
+        "id": "header_contact_label",
+        "label": "t:labels.header_contact_label",
+        "default": "Contacto"
+      },
+      {
+        "type": "url",
+        "id": "header_contact_link",
+        "label": "t:labels.header_contact_link"
+      },
+      {
+        "type": "text",
+        "id": "header_event_label",
+        "label": "t:labels.header_event_label",
+        "default": "Regalos"
+      },
+      {
+        "type": "url",
+        "id": "header_event_link",
+        "label": "t:labels.header_event_link",
+        "default": "/collections/all"
+      },
+      {
+        "type": "text",
+        "id": "header_mobile_link_1_label",
+        "label": "t:labels.header_mobile_link_1_label"
+      },
+      {
+        "type": "url",
+        "id": "header_mobile_link_1",
+        "label": "t:labels.header_mobile_link_1"
+      },
+      {
+        "type": "text",
+        "id": "header_mobile_link_2_label",
+        "label": "t:labels.header_mobile_link_2_label"
+      },
+      {
+        "type": "url",
+        "id": "header_mobile_link_2",
+        "label": "t:labels.header_mobile_link_2"
+      },
+      {
+        "type": "header",
+        "content": "t:labels.header_promos"
+      },
+      {
+        "type": "image_picker",
+        "id": "header_promo_1_image",
+        "label": "t:labels.header_promo_1_image"
+      },
+      {
+        "type": "text",
+        "id": "header_promo_1_title",
+        "label": "t:labels.header_promo_1_title"
+      },
+      {
+        "type": "url",
+        "id": "header_promo_1_link",
+        "label": "t:labels.header_promo_1_link"
+      },
+      {
+        "type": "image_picker",
+        "id": "header_promo_2_image",
+        "label": "t:labels.header_promo_2_image"
+      },
+      {
+        "type": "text",
+        "id": "header_promo_2_title",
+        "label": "t:labels.header_promo_2_title"
+      },
+      {
+        "type": "url",
+        "id": "header_promo_2_link",
+        "label": "t:labels.header_promo_2_link"
+      },
+      {
+        "type": "image_picker",
+        "id": "header_payment_mp_logo",
+        "label": "t:labels.header_payment_mp_logo"
+      },
+      {
+        "type": "text",
+        "id": "header_payment_mp_alt",
+        "label": "t:labels.header_payment_mp_alt",
+        "default": "Mercado Pago: hasta 6 cuotas sin interés con tarjetas participantes"
+      },
+      {
+        "type": "image_picker",
+        "id": "header_payment_venti_logo",
+        "label": "t:labels.header_payment_venti_logo"
+      },
+      {
+        "type": "text",
+        "id": "header_payment_venti_alt",
+        "label": "t:labels.header_payment_venti_alt",
+        "default": "Venti: 3 cuotas sin interés"
+      },
+      {
+        "type": "richtext",
+        "id": "header_payment_terms",
+        "label": "t:labels.header_payment_terms",
+        "default": "<p>Las cuotas disponibles dependen de tu tarjeta, banco y de las condiciones de cada medio de pago. Consulta las opciones disponibles antes de confirmar tu compra.</p>"
+      },
+      {
+        "type": "header",
+        "content": "t:labels.header_search"
+      },
+      {
+        "type": "link_list",
+        "id": "header_search_menu",
+        "label": "t:labels.header_search_menu"
+      },
+      {
+        "type": "collection",
+        "id": "header_search_collection",
+        "label": "t:labels.header_search_collection"
+      },
+      {
+        "type": "header",
+        "content": "t:labels.header_cart"
+      },
+      {
+        "type": "product_list",
+        "id": "header_cart_upsell_products",
+        "label": "t:labels.header_cart_upsell_products",
+        "limit": 8
+      },
+      {
+        "type": "link_list",
+        "id": "header_cart_empty_menu",
+        "label": "t:labels.header_cart_empty_menu"
+      },
+      {
+        "type": "text",
+        "id": "header_cart_trust_text",
+        "label": "t:labels.header_cart_trust_text",
+        "default": "Cambios y devoluciones • Envíos a todo Chile • Compra segura"
+      },
+      {
+        "type": "url",
+        "id": "header_wishlist_browse_link",
+        "label": "t:labels.header_wishlist_browse_link",
+        "default": "/collections/all"
+      }
+    ]
+  },
+  {
+    "name": "t:general.social",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "t:info.social"
+      },
+      {
+        "type": "text",
+        "id": "social_instagram_link",
+        "label": "t:labels.social_instagram_link",
+        "placeholder": "https://instagram.com/"
+      },
+      {
+        "type": "text",
+        "id": "social_tiktok_link",
+        "label": "t:labels.social_tiktok_link",
+        "placeholder": "https://tiktok.com/@"
+      },
+      {
+        "type": "text",
+        "id": "social_facebook_link",
+        "label": "t:labels.social_facebook_link",
+        "placeholder": "https://facebook.com/"
+      },
+      {
+        "type": "text",
+        "id": "social_youtube_link",
+        "label": "t:labels.social_youtube_link",
+        "placeholder": "https://youtube.com/"
+      },
+      {
+        "type": "text",
+        "id": "social_twitter_link",
+        "label": "t:labels.social_twitter_link",
+        "placeholder": "https://x.com/"
+      },
+      {
+        "type": "text",
+        "id": "social_pinterest_link",
+        "label": "t:labels.social_pinterest_link",
+        "placeholder": "https://pinterest.com/"
+      }
+    ]
+  },
+  {
+    "name": "t:bo_home.group",
+    "settings": [
+      { "type": "paragraph", "content": "t:bo_home.info" },
+      { "type": "header", "content": "t:bo_home.hero" },
+      { "type": "image_picker", "id": "home_hero_image", "label": "t:bo_home.image_desktop" },
+      { "type": "image_picker", "id": "home_hero_image_mobile", "label": "t:bo_home.image_mobile" },
+      { "type": "text", "id": "home_hero_heading", "label": "t:bo_home.heading", "default": "Regalos de Navidad" },
+      { "type": "text", "id": "home_hero_caption_left", "label": "t:bo_home.caption_left", "default": "Navidad 2026" },
+      { "type": "text", "id": "home_hero_caption_right", "label": "t:bo_home.caption_right", "default": "Envío express RM" },
+      { "type": "url", "id": "home_hero_link", "label": "t:bo_home.link" },
+      { "type": "text", "id": "home_hero_link_label", "label": "t:bo_home.link_label", "default": "Ver regalos de Navidad" },
+      { "type": "color", "id": "home_hero_text_color", "label": "t:bo_home.text_color", "default": "#FFFFFF" },
+      { "type": "range", "id": "home_hero_overlay", "label": "t:bo_home.overlay", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 10 },
+      { "type": "header", "content": "t:bo_home.tabs_a" },
+      { "type": "text", "id": "home_tabs_a_heading", "label": "t:bo_home.heading", "default": "Regalos más pedidos" },
+      { "type": "text", "id": "home_tabs_a_tab1_label", "label": "t:bo_home.tab1_label", "default": "Todo" },
+      { "type": "collection", "id": "home_tabs_a_tab1_collection", "label": "t:bo_home.tab1_collection" },
+      { "type": "text", "id": "home_tabs_a_tab2_label", "label": "t:bo_home.tab2_label", "default": "Mujer" },
+      { "type": "collection", "id": "home_tabs_a_tab2_collection", "label": "t:bo_home.tab2_collection" },
+      { "type": "text", "id": "home_tabs_a_tab3_label", "label": "t:bo_home.tab3_label", "default": "Hombre" },
+      { "type": "collection", "id": "home_tabs_a_tab3_collection", "label": "t:bo_home.tab3_collection" },
+      { "type": "range", "id": "home_tabs_a_limit", "label": "t:bo_home.limit", "min": 4, "max": 16, "step": 4, "default": 8 },
+      { "type": "header", "content": "t:bo_home.split" },
+      { "type": "text", "id": "home_split_1_title", "label": "t:bo_home.tile1_title", "default": "Mujer" },
+      { "type": "collection", "id": "home_split_1_collection", "label": "t:bo_home.tile1_collection" },
+      { "type": "image_picker", "id": "home_split_1_image", "label": "t:bo_home.tile1_image" },
+      { "type": "image_picker", "id": "home_split_1_image_mobile", "label": "t:bo_home.tile1_image_mobile" },
+      { "type": "text", "id": "home_split_2_title", "label": "t:bo_home.tile2_title", "default": "Hombre" },
+      { "type": "collection", "id": "home_split_2_collection", "label": "t:bo_home.tile2_collection" },
+      { "type": "image_picker", "id": "home_split_2_image", "label": "t:bo_home.tile2_image" },
+      { "type": "image_picker", "id": "home_split_2_image_mobile", "label": "t:bo_home.tile2_image_mobile" },
+      { "type": "text", "id": "home_split_button_label", "label": "t:bo_home.button_label", "default": "Ver todo" },
+      { "type": "header", "content": "t:bo_home.looks" },
+      { "type": "paragraph", "content": "t:bo_home.looks_info" },
+      { "type": "text", "id": "home_looks_title", "label": "t:bo_home.heading", "default": "Shop the look" },
+      { "type": "text", "id": "home_look_1_name", "label": "t:bo_home.look1_name" },
+      { "type": "product", "id": "home_look_1_outer_product", "label": "t:bo_home.look1_outer_product" },
+      { "type": "image_picker", "id": "home_look_1_outer_photo", "label": "t:bo_home.look1_outer_photo" },
+      { "type": "product", "id": "home_look_1_inner_product", "label": "t:bo_home.look1_inner_product" },
+      { "type": "image_picker", "id": "home_look_1_inner_photo", "label": "t:bo_home.look1_inner_photo" },
+      { "type": "text", "id": "home_look_2_name", "label": "t:bo_home.look2_name" },
+      { "type": "product", "id": "home_look_2_outer_product", "label": "t:bo_home.look2_outer_product" },
+      { "type": "image_picker", "id": "home_look_2_outer_photo", "label": "t:bo_home.look2_outer_photo" },
+      { "type": "product", "id": "home_look_2_inner_product", "label": "t:bo_home.look2_inner_product" },
+      { "type": "image_picker", "id": "home_look_2_inner_photo", "label": "t:bo_home.look2_inner_photo" },
+      { "type": "text", "id": "home_look_3_name", "label": "t:bo_home.look3_name" },
+      { "type": "product", "id": "home_look_3_outer_product", "label": "t:bo_home.look3_outer_product" },
+      { "type": "image_picker", "id": "home_look_3_outer_photo", "label": "t:bo_home.look3_outer_photo" },
+      { "type": "product", "id": "home_look_3_inner_product", "label": "t:bo_home.look3_inner_product" },
+      { "type": "image_picker", "id": "home_look_3_inner_photo", "label": "t:bo_home.look3_inner_photo" },
+      { "type": "text", "id": "home_look_4_name", "label": "t:bo_home.look4_name" },
+      { "type": "product", "id": "home_look_4_outer_product", "label": "t:bo_home.look4_outer_product" },
+      { "type": "image_picker", "id": "home_look_4_outer_photo", "label": "t:bo_home.look4_outer_photo" },
+      { "type": "product", "id": "home_look_4_inner_product", "label": "t:bo_home.look4_inner_product" },
+      { "type": "image_picker", "id": "home_look_4_inner_photo", "label": "t:bo_home.look4_inner_photo" },
+      { "type": "header", "content": "t:bo_home.gifts" },
+      { "type": "text", "id": "home_gifts_heading", "label": "t:bo_home.heading", "default": "Regalos por precio" },
+      { "type": "text", "id": "home_gifts_text", "label": "t:bo_home.text" },
+      { "type": "text", "id": "home_gifts_view_all_label", "label": "t:bo_home.view_all_label", "default": "Ver todo" },
+      { "type": "url", "id": "home_gifts_view_all_url", "label": "t:bo_home.view_all_url" },
+      { "type": "image_picker", "id": "home_gift_1_image", "label": "t:bo_home.gift1_image" },
+      { "type": "text", "id": "home_gift_1_heading", "label": "t:bo_home.gift1_heading", "default": "Hasta $19.990" },
+      { "type": "text", "id": "home_gift_1_text", "label": "t:bo_home.gift1_text", "default": "Poleras y básicos" },
+      { "type": "url", "id": "home_gift_1_link", "label": "t:bo_home.gift1_link" },
+      { "type": "image_picker", "id": "home_gift_2_image", "label": "t:bo_home.gift2_image" },
+      { "type": "text", "id": "home_gift_2_heading", "label": "t:bo_home.gift2_heading", "default": "Hasta $29.990" },
+      { "type": "text", "id": "home_gift_2_text", "label": "t:bo_home.gift2_text", "default": "Camisas y poleras premium" },
+      { "type": "url", "id": "home_gift_2_link", "label": "t:bo_home.gift2_link" },
+      { "type": "image_picker", "id": "home_gift_3_image", "label": "t:bo_home.gift3_image" },
+      { "type": "text", "id": "home_gift_3_heading", "label": "t:bo_home.gift3_heading", "default": "Hasta $39.990" },
+      { "type": "text", "id": "home_gift_3_text", "label": "t:bo_home.gift3_text", "default": "Hoodies y pantalones" },
+      { "type": "url", "id": "home_gift_3_link", "label": "t:bo_home.gift3_link" },
+      { "type": "text", "id": "home_gifts_button_label", "label": "t:bo_home.button_label", "default": "Ver regalos" },
+      { "type": "header", "content": "t:bo_home.display" },
+      { "type": "text", "id": "home_display_title", "label": "t:bo_home.heading", "default": "Ver catálogo" },
+      { "type": "image_picker", "id": "home_display_image", "label": "t:bo_home.image_desktop" },
+      { "type": "image_picker", "id": "home_display_image_mobile", "label": "t:bo_home.image_mobile" },
+      { "type": "url", "id": "home_display_link", "label": "t:bo_home.link" },
+      { "type": "text", "id": "home_display_link_label", "label": "t:bo_home.link_label", "default": "Ver catálogo completo" },
+      { "type": "color", "id": "home_display_text_color", "label": "t:bo_home.text_color", "default": "#FFFFFF" },
+      { "type": "color", "id": "home_display_background", "label": "t:bo_home.background", "default": "#E6DFDC" },
+      { "type": "range", "id": "home_display_overlay", "label": "t:bo_home.overlay", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 20 },
+      { "type": "header", "content": "t:bo_home.tabs_b" },
+      { "type": "text", "id": "home_tabs_b_heading", "label": "t:bo_home.heading", "default": "Nueva colección" },
+      { "type": "text", "id": "home_tabs_b_tab1_label", "label": "t:bo_home.tab1_label" },
+      { "type": "collection", "id": "home_tabs_b_tab1_collection", "label": "t:bo_home.tab1_collection" },
+      { "type": "text", "id": "home_tabs_b_tab2_label", "label": "t:bo_home.tab2_label" },
+      { "type": "collection", "id": "home_tabs_b_tab2_collection", "label": "t:bo_home.tab2_collection" },
+      { "type": "text", "id": "home_tabs_b_tab3_label", "label": "t:bo_home.tab3_label" },
+      { "type": "collection", "id": "home_tabs_b_tab3_collection", "label": "t:bo_home.tab3_collection" },
+      { "type": "range", "id": "home_tabs_b_limit", "label": "t:bo_home.limit", "min": 4, "max": 16, "step": 4, "default": 8 },
+      { "type": "text", "id": "home_view_all_label", "label": "t:bo_home.view_all_label", "default": "Ver todo" }
+    ]
+  },
+  {
+    "name": "t:bo_listing.group",
+    "settings": [
+      { "type": "header", "content": "t:bo_listing.cards" },
+      { "type": "range", "id": "listing_card_new_days", "label": "t:bo_listing.new_days", "info": "t:bo_listing.new_days_info", "min": 0, "max": 90, "step": 5, "unit": "d", "default": 30 },
+      { "type": "checkbox", "id": "listing_card_discount_badge", "label": "t:bo_listing.discount_badge", "default": true },
+      { "type": "header", "content": "t:bo_listing.grid" },
+      { "type": "range", "id": "listing_products_per_page", "label": "t:bo_listing.per_page", "min": 12, "max": 48, "step": 4, "default": 24 },
+      {
+        "type": "select",
+        "id": "listing_density_desktop",
+        "label": "t:bo_listing.density_desktop",
+        "options": [
+          { "value": "2", "label": "2" },
+          { "value": "4", "label": "4" },
+          { "value": "6", "label": "6" }
+        ],
+        "default": "4"
+      },
+      {
+        "type": "select",
+        "id": "listing_density_mobile",
+        "label": "t:bo_listing.density_mobile",
+        "options": [
+          { "value": "1", "label": "1" },
+          { "value": "2", "label": "2" },
+          { "value": "3", "label": "3" }
+        ],
+        "default": "2"
+      },
+      {
+        "type": "select",
+        "id": "listing_load_mode",
+        "label": "t:bo_listing.load_mode",
+        "options": [
+          { "value": "infinite", "label": "t:bo_listing.load_infinite" },
+          { "value": "button", "label": "t:bo_listing.load_button" }
+        ],
+        "default": "infinite"
+      },
+      { "type": "header", "content": "t:bo_listing.pills" },
+      { "type": "collection_list", "id": "listing_pills", "label": "t:bo_listing.pills_collections", "info": "t:bo_listing.pills_info", "limit": 12 },
+      { "type": "text", "id": "listing_pill_labels", "label": "t:bo_listing.pill_labels", "info": "t:bo_listing.pill_labels_info" },
+      { "type": "text", "id": "listing_all_alias", "label": "t:bo_listing.all_alias", "info": "t:bo_listing.all_alias_info", "default": "coleccion" },
+      { "type": "header", "content": "t:bo_listing.sale" },
+      { "type": "text", "id": "listing_sale_title", "label": "t:bo_listing.sale_title", "default": "Ofertas" },
+      { "type": "collection", "id": "listing_sale_all_collection", "label": "t:bo_listing.sale_all_collection" },
+      { "type": "collection_list", "id": "listing_sale_categories", "label": "t:bo_listing.sale_categories", "limit": 10 }
+    ]
+  },
+  {
+    "name": "t:bo_pdp.group",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:bo_pdp.layout"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_show_breadcrumb",
+        "label": "t:bo_pdp.show_breadcrumb",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "pdp_home_label",
+        "label": "t:bo_pdp.home_label",
+        "default": "Inicio"
+      },
+      {
+        "type": "url",
+        "id": "pdp_home_url",
+        "label": "t:bo_pdp.home_url"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_reserve_header_space",
+        "label": "t:bo_pdp.reserve_header_space",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "pdp_header_safe_gap",
+        "label": "t:bo_pdp.header_safe_gap",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "default": 12
+      },
+      {
+        "type": "range",
+        "id": "pdp_desktop_media_scale",
+        "label": "t:bo_pdp.desktop_media_scale",
+        "min": 60,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "default": 88
+      },
+      {
+        "type": "range",
+        "id": "pdp_mobile_media_scale",
+        "label": "t:bo_pdp.mobile_media_scale",
+        "min": 60,
+        "max": 100,
+        "step": 1,
+        "unit": "%",
+        "default": 92
+      },
+      {
+        "type": "color",
+        "id": "pdp_canvas_color",
+        "label": "t:bo_pdp.canvas_color",
+        "default": "#efefef"
+      },
+      {
+        "type": "color",
+        "id": "pdp_panel_color",
+        "label": "t:bo_pdp.panel_color",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "pdp_text_color",
+        "label": "t:bo_pdp.text_color",
+        "default": "#0b0b0b"
+      },
+      {
+        "type": "color",
+        "id": "pdp_muted_color",
+        "label": "t:bo_pdp.muted_color",
+        "default": "#575757"
+      },
+      {
+        "type": "color",
+        "id": "pdp_line_color",
+        "label": "t:bo_pdp.line_color",
+        "default": "#e8e8e8"
+      },
+      {
+        "type": "color",
+        "id": "pdp_button_color",
+        "label": "t:bo_pdp.button_color",
+        "default": "#f1ede7"
+      },
+      {
+        "type": "color",
+        "id": "pdp_button_text_color",
+        "label": "t:bo_pdp.button_text_color",
+        "default": "#111111"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pdp.purchase"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_show_saving_percent",
+        "label": "t:bo_pdp.show_saving_percent",
+        "default": true
+      },
+      {
+        "type": "textarea",
+        "id": "pdp_model_info",
+        "label": "t:bo_pdp.model_info",
+        "info": "t:bo_pdp.model_info_info"
+      },
+      {
+        "type": "select",
+        "id": "pdp_size_option_display",
+        "label": "t:bo_pdp.size_option_display",
+        "options": [
+          {
+            "value": "talla",
+            "label": "t:bo_pdp.size_display_talla"
+          },
+          {
+            "value": "size",
+            "label": "t:bo_pdp.size_display_size"
+          },
+          {
+            "value": "original",
+            "label": "t:bo_pdp.size_display_original"
+          }
+        ],
+        "default": "talla"
+      },
+      {
+        "type": "text",
+        "id": "pdp_size_guide_title",
+        "label": "t:bo_pdp.size_guide_title",
+        "default": "Guía de tallas"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_show_low_stock",
+        "label": "t:bo_pdp.show_low_stock",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "pdp_low_stock_threshold",
+        "label": "t:bo_pdp.low_stock_threshold",
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "default": 12
+      },
+      {
+        "type": "text",
+        "id": "pdp_low_stock_label",
+        "label": "t:bo_pdp.low_stock_label",
+        "default": "Últ. unids"
+      },
+      {
+        "type": "text",
+        "id": "pdp_add_label",
+        "label": "t:bo_pdp.add_label",
+        "default": "Añadir al carrito"
+      },
+      {
+        "type": "text",
+        "id": "pdp_soldout_label",
+        "label": "t:bo_pdp.soldout_label",
+        "default": "Agotado"
+      },
+      {
+        "type": "text",
+        "id": "pdp_added_label",
+        "label": "t:bo_pdp.added_label",
+        "default": "Producto añadido al carrito"
+      },
+      {
+        "type": "text",
+        "id": "pdp_gift_note",
+        "label": "t:bo_pdp.gift_note",
+        "default": "Ideal para regalar"
+      },
+      {
+        "type": "text",
+        "id": "pdp_gift_note_until",
+        "label": "t:bo_pdp.gift_note_until",
+        "info": "t:bo_pdp.gift_note_until_info",
+        "default": "2026-12-22T23:59:00-03:00"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pdp.payments"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_show_payment_options",
+        "label": "t:bo_pdp.show_payment_options",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_payment_mp_enabled",
+        "label": "t:bo_pdp.payment_mp_enabled",
+        "default": true
+      },
+      {
+        "type": "image_picker",
+        "id": "pdp_payment_mp_image",
+        "label": "t:bo_pdp.payment_mp_image"
+      },
+      {
+        "type": "text",
+        "id": "pdp_payment_mp_title",
+        "label": "t:bo_pdp.payment_mp_title",
+        "default": "Hasta 6 cuotas sin interés"
+      },
+      {
+        "type": "text",
+        "id": "pdp_payment_mp_detail",
+        "label": "t:bo_pdp.payment_mp_detail",
+        "default": "Con tarjetas de crédito participantes"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_payment_venti_enabled",
+        "label": "t:bo_pdp.payment_venti_enabled",
+        "default": true
+      },
+      {
+        "type": "image_picker",
+        "id": "pdp_payment_venti_image",
+        "label": "t:bo_pdp.payment_venti_image"
+      },
+      {
+        "type": "text",
+        "id": "pdp_payment_venti_title",
+        "label": "t:bo_pdp.payment_venti_title",
+        "default": "3 cuotas sin interés"
+      },
+      {
+        "type": "text",
+        "id": "pdp_payment_venti_detail",
+        "label": "t:bo_pdp.payment_venti_detail",
+        "default": "Con tarjetas de débito y crédito"
+      },
+      {
+        "type": "text",
+        "id": "pdp_payment_terms",
+        "label": "t:bo_pdp.payment_terms",
+        "default": "Sujeto a condiciones del proveedor y disponibilidad en el checkout."
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pdp.whatsapp"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_show_whatsapp",
+        "label": "t:bo_pdp.show_whatsapp",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "pdp_whatsapp_number",
+        "label": "t:bo_pdp.whatsapp_number",
+        "info": "t:bo_pdp.whatsapp_number_info",
+        "default": "56995947028"
+      },
+      {
+        "type": "text",
+        "id": "pdp_whatsapp_brand",
+        "label": "t:bo_pdp.whatsapp_brand",
+        "default": "Bo collection."
+      },
+      {
+        "type": "text",
+        "id": "pdp_whatsapp_text",
+        "label": "t:bo_pdp.whatsapp_text",
+        "default": "¿TIENES DUDAS? ESCRÍBENOS"
+      },
+      {
+        "type": "text",
+        "id": "pdp_whatsapp_status",
+        "label": "t:bo_pdp.whatsapp_status",
+        "default": "Online"
+      },
+      {
+        "type": "text",
+        "id": "pdp_whatsapp_message",
+        "label": "t:bo_pdp.whatsapp_message",
+        "default": "Hola, tengo una consulta sobre:"
+      },
+      {
+        "type": "color",
+        "id": "pdp_whatsapp_color",
+        "label": "t:bo_pdp.whatsapp_color",
+        "default": "#21c45d"
+      },
+      {
+        "type": "font_picker",
+        "id": "pdp_whatsapp_font",
+        "label": "t:bo_pdp.whatsapp_font",
+        "default": "assistant_n4"
+      },
+      {
+        "type": "range",
+        "id": "pdp_whatsapp_size",
+        "label": "t:bo_pdp.whatsapp_size",
+        "min": 10,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "default": 13
+      },
+      {
+        "type": "range",
+        "id": "pdp_whatsapp_size_mobile",
+        "label": "t:bo_pdp.whatsapp_size_mobile",
+        "min": 10,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "default": 12
+      },
+      {
+        "type": "select",
+        "id": "pdp_whatsapp_weight",
+        "label": "t:bo_pdp.whatsapp_weight",
+        "options": [
+          {
+            "value": "400",
+            "label": "400"
+          },
+          {
+            "value": "500",
+            "label": "500"
+          },
+          {
+            "value": "600",
+            "label": "600"
+          },
+          {
+            "value": "700",
+            "label": "700"
+          },
+          {
+            "value": "800",
+            "label": "800"
+          },
+          {
+            "value": "900",
+            "label": "900"
+          }
+        ],
+        "default": "800"
+      },
+      {
+        "type": "range",
+        "id": "pdp_whatsapp_letter_spacing",
+        "label": "t:bo_pdp.whatsapp_letter_spacing",
+        "min": -10,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "info": "t:bo_pdp.whatsapp_letter_spacing_info",
+        "default": -4
+      },
+      {
+        "type": "range",
+        "id": "pdp_whatsapp_line_height",
+        "label": "t:bo_pdp.whatsapp_line_height",
+        "min": 90,
+        "max": 160,
+        "step": 5,
+        "unit": "%",
+        "default": 110
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_whatsapp_uppercase",
+        "label": "t:bo_pdp.whatsapp_uppercase",
+        "default": true
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pdp.accordions"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_open_first_accordion",
+        "label": "t:bo_pdp.open_first_accordion",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "pdp_details_heading",
+        "label": "t:bo_pdp.details_heading",
+        "default": "Detalles del producto"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_use_product_description",
+        "label": "t:bo_pdp.use_product_description",
+        "default": true
+      },
+      {
+        "type": "richtext",
+        "id": "pdp_details_text",
+        "label": "t:bo_pdp.details_text"
+      },
+      {
+        "type": "text",
+        "id": "pdp_care_heading",
+        "label": "t:bo_pdp.care_heading",
+        "default": "Guía de cuidado de ropa"
+      },
+      {
+        "type": "richtext",
+        "id": "pdp_care_text",
+        "label": "t:bo_pdp.care_text",
+        "default": "<p>Revisa la etiqueta interior antes de lavar. Lava con colores similares y evita el uso de secadora.</p>"
+      },
+      {
+        "type": "text",
+        "id": "pdp_shipping_heading",
+        "label": "t:bo_pdp.shipping_heading",
+        "default": "Envíos y devoluciones"
+      },
+      {
+        "type": "richtext",
+        "id": "pdp_shipping_text",
+        "label": "t:bo_pdp.shipping_text",
+        "default": "<p>Los tiempos de entrega y condiciones de cambio se muestran al finalizar la compra.</p>"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pdp.recommendations"
+      },
+      {
+        "type": "checkbox",
+        "id": "pdp_recommendations_enabled",
+        "label": "t:bo_pdp.recommendations_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "pdp_recommendations_heading",
+        "label": "t:bo_pdp.recommendations_heading",
+        "default": "También te puede gustar"
+      },
+      {
+        "type": "range",
+        "id": "pdp_recommendations_limit",
+        "label": "t:bo_pdp.recommendations_limit",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "default": 8
+      }
+    ]
+  },
+  {
+    "name": "t:bo_footer.group",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:bo_footer.header_newsletter"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_newsletter_enabled",
+        "label": "t:bo_footer.newsletter_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "footer_newsletter_title",
+        "label": "t:bo_footer.newsletter_title",
+        "default": "Recibe los próximos drops de BO"
+      },
+      {
+        "type": "text",
+        "id": "footer_newsletter_subtitle",
+        "label": "t:bo_footer.newsletter_subtitle"
+      },
+      {
+        "type": "text",
+        "id": "footer_email_label",
+        "label": "t:bo_footer.email_label",
+        "default": "Correo electrónico"
+      },
+      {
+        "type": "text",
+        "id": "footer_success_message",
+        "label": "t:bo_footer.success_message",
+        "default": "Gracias por suscribirte."
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_consent_enabled",
+        "label": "t:bo_footer.consent_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "footer_consent_text",
+        "label": "t:bo_footer.consent_text",
+        "default": "He leído y acepto la"
+      },
+      {
+        "type": "text",
+        "id": "footer_consent_link_text",
+        "label": "t:bo_footer.consent_link_text",
+        "default": "Política de Privacidad"
+      },
+      {
+        "type": "url",
+        "id": "footer_privacy_url",
+        "label": "t:bo_footer.privacy_url",
+        "info": "t:bo_footer.privacy_url_info"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_footer.header_menus"
+      },
+      {
+        "type": "link_list",
+        "id": "footer_general_menu",
+        "label": "t:bo_footer.general_menu",
+        "info": "t:bo_footer.general_menu_info"
+      },
+      {
+        "type": "text",
+        "id": "footer_general_title",
+        "label": "t:bo_footer.general_title",
+        "default": "GENERAL"
+      },
+      {
+        "type": "link_list",
+        "id": "footer_policies_menu",
+        "label": "t:bo_footer.policies_menu",
+        "info": "t:bo_footer.policies_menu_info"
+      },
+      {
+        "type": "text",
+        "id": "footer_policies_title",
+        "label": "t:bo_footer.policies_title",
+        "default": "POLÍTICAS"
+      },
+      {
+        "type": "link_list",
+        "id": "footer_social_menu",
+        "label": "t:bo_footer.social_menu",
+        "info": "t:bo_footer.social_menu_info"
+      },
+      {
+        "type": "text",
+        "id": "footer_social_title",
+        "label": "t:bo_footer.social_title",
+        "default": "RRSS"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_single_open",
+        "label": "t:bo_footer.single_open",
+        "default": true
+      },
+      {
+        "type": "color",
+        "id": "footer_accordion_color",
+        "label": "t:bo_footer.accordion_color",
+        "default": "#eae6de"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_footer.header_bottom"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_languages_enabled",
+        "label": "t:bo_footer.languages_enabled",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_country_enabled",
+        "label": "t:bo_footer.country_enabled",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_payment_icons_enabled",
+        "label": "t:bo_footer.payment_icons_enabled",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "footer_copyright_text",
+        "label": "t:bo_footer.copyright_text",
+        "default": "BOCOLLECTION"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_wordmark_enabled",
+        "label": "t:bo_footer.wordmark_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "footer_wordmark_text",
+        "label": "t:bo_footer.wordmark_text",
+        "default": "BO COLLECTION"
+      },
+      {
+        "type": "color",
+        "id": "footer_wordmark_color",
+        "label": "t:bo_footer.wordmark_color",
+        "default": "#d2cbc0"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_footer.header_popup"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_popup_enabled",
+        "label": "t:bo_footer.popup_enabled",
+        "info": "t:bo_footer.popup_enabled_info",
+        "default": false
+      },
+      {
+        "type": "image_picker",
+        "id": "footer_popup_image",
+        "label": "t:bo_footer.popup_image"
+      },
+      {
+        "type": "image_picker",
+        "id": "footer_popup_logo",
+        "label": "t:bo_footer.popup_logo"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_footer.header_whatsapp"
+      },
+      {
+        "type": "checkbox",
+        "id": "footer_whatsapp_enabled",
+        "label": "t:bo_footer.whatsapp_enabled",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "footer_whatsapp_number",
+        "label": "t:bo_footer.whatsapp_number",
+        "info": "t:bo_footer.whatsapp_number_info",
+        "default": "56995947028"
+      }
+    ]
+  },
+  {
+    "name": "t:bo_cart_page.group",
+    "settings": [
+      {
+        "type": "url",
+        "id": "cart_continue_link",
+        "label": "t:bo_cart_page.continue_link"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_discount_enabled",
+        "label": "t:bo_cart_page.discount_enabled",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_note_enabled",
+        "label": "t:bo_cart_page.note_enabled",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "cart_summary_message",
+        "label": "t:bo_cart_page.summary_message",
+        "default": "El envío se confirma al ingresar tu dirección."
+      },
+      {
+        "type": "text",
+        "id": "cart_trust_one",
+        "label": "t:bo_cart_page.trust_one",
+        "default": "Envíos a todo Chile"
+      },
+      {
+        "type": "text",
+        "id": "cart_trust_two",
+        "label": "t:bo_cart_page.trust_two",
+        "default": "Pago seguro"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_payment_icons_enabled",
+        "label": "t:bo_cart_page.payment_icons_enabled",
+        "default": true
+      },
+      {
+        "type": "image_picker",
+        "id": "cart_payment_image",
+        "label": "t:bo_cart_page.payment_image"
+      },
+      {
+        "type": "text",
+        "id": "cart_payment_caption",
+        "label": "t:bo_cart_page.payment_caption",
+        "default": "Medios de pago"
+      },
+      {
+        "type": "text",
+        "id": "cart_payment_alt",
+        "label": "t:bo_cart_page.payment_alt",
+        "default": "Medios de pago disponibles"
+      }
+    ]
+  },
+  {
+    "name": "t:bo_pages.group",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:bo_pages.header_contact"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_heading",
+        "label": "t:bo_pages.contact_heading",
+        "default": "CONTACTO"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_name_label",
+        "label": "t:bo_pages.contact_name_label",
+        "default": "NOMBRE"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_email_label",
+        "label": "t:bo_pages.contact_email_label",
+        "default": "EMAIL"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_message_label",
+        "label": "t:bo_pages.contact_message_label",
+        "default": "MENSAJE"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_button_label",
+        "label": "t:bo_pages.contact_button_label",
+        "default": "ENVIAR MENSAJE"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_success",
+        "label": "t:bo_pages.contact_success",
+        "default": "Gracias. Tu mensaje fue enviado correctamente."
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_legal_text",
+        "label": "t:bo_pages.contact_legal_text",
+        "default": "Al enviar este formulario aceptas recibir comunicaciones relacionadas con tu solicitud. Consulta nuestra"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_privacy_label",
+        "label": "t:bo_pages.contact_privacy_label",
+        "default": "Política de privacidad."
+      },
+      {
+        "type": "url",
+        "id": "pages_contact_privacy_url",
+        "label": "t:bo_pages.contact_privacy_url"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_whatsapp_text",
+        "label": "t:bo_pages.contact_whatsapp_text",
+        "default": "¿Tu consulta no aparece aquí? Escríbenos directamente por"
+      },
+      {
+        "type": "text",
+        "id": "pages_contact_whatsapp_label",
+        "label": "t:bo_pages.contact_whatsapp_label",
+        "default": "WhatsApp."
+      },
+      {
+        "type": "url",
+        "id": "pages_contact_whatsapp_url",
+        "label": "t:bo_pages.contact_whatsapp_url",
+        "info": "t:bo_pages.contact_whatsapp_url_info"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pages.header_about"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_heading",
+        "label": "t:bo_pages.about_heading",
+        "default": "Sobre nosotros"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_opening_heading",
+        "label": "t:bo_pages.about_opening_heading",
+        "default": "De apuesta personal a construir nuestro propio camino."
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_opening_body",
+        "label": "t:bo_pages.about_opening_body",
+        "default": "<p>(1) CADA PERSONA TIENE SU PROPIO LENGUAJE CREATIVO. EL NUESTRO VIVE EN LAS PRENDAS: EN LOS COLORES, LAS FORMAS Y LOS DETALLES QUE ELEGIMOS PARA CONTAR QUIÉNES SOMOS.</p>"
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_origins_body",
+        "label": "t:bo_pages.about_origins_body",
+        "default": "<p>(2) CONSTRUIR ALGO PROPIO SIGNIFICA DAR EL PRIMER PASO SIN TENER TODAS LAS RESPUESTAS. SON IDEAS SOBRE UNA MESA, DÍAS DE PRUEBAS, CAMBIOS DE RUMBO Y MUCHAS HORAS PARA TRANSFORMAR LO QUE IMAGINAMOS EN ALGO REAL.</p><p>EN CADA ETAPA NOS ACOMPAÑA LA MISMA CONVICCIÓN: LAS COSAS QUE IMPORTAN SE CONSTRUYEN CON DEDICACIÓN, PACIENCIA Y PERSONAS QUE CREEN EN ELLAS.</p>"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_creative_heading",
+        "label": "t:bo_pages.about_creative_heading",
+        "default": "Las prendas son nuestras canciones; los eventos, conciertos donde todo cobra sentido."
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_creative_body",
+        "label": "t:bo_pages.about_creative_body",
+        "default": "<p>(3) PENSAMOS CADA COLECCIÓN COMO UNA NUEVA MANERA DE COMPARTIR NUESTRAS IDEAS.</p><p>UNA CONVERSACIÓN, UN VIAJE, UN RECUERDO O UN ENCUENTRO PUEDEN CAMBIAR LA FORMA EN QUE VEMOS EL MUNDO. DE AHÍ NACEN PRENDAS QUE HABLAN DE LO QUE SENTIMOS Y QUE ENCUENTRAN NUEVAS HISTORIAS EN QUIENES LAS LLEVAN.</p>"
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_values_body",
+        "label": "t:bo_pages.about_values_body",
+        "default": "<p>(4) CREAR TAMBIÉN ES APRENDER. REVISAMOS LO QUE HACEMOS, PROBAMOS OTRAS FORMAS Y NOS DAMOS ESPACIO PARA EVOLUCIONAR. QUEREMOS QUE CADA DECISIÓN Y CADA DETALLE CONSERVEN LA INTENCIÓN CON LA QUE EMPEZAMOS: HACER COSAS EN LAS QUE CREEMOS.</p>"
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_community_body",
+        "label": "t:bo_pages.about_community_body",
+        "default": "<p>(5) UNA MARCA CRECE CON LAS PERSONAS QUE LA HACEN SUYA.</p><p>DETRÁS DE CADA PRENDA HAY UN EQUIPO; ALREDEDOR DE ELLA, UNA COMUNIDAD QUE APORTA SU PROPIA FORMA DE VIVIRLA. COMPARTIR IDEAS, MOMENTOS Y EXPERIENCIAS ES LO QUE CONVIERTE ESTE CAMINO EN ALGO QUE VA MÁS ALLÁ DE NOSOTROS.</p>"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_future_heading",
+        "label": "t:bo_pages.about_future_heading",
+        "default": "El futuro es nuestro."
+      },
+      {
+        "type": "richtext",
+        "id": "pages_about_future_body",
+        "label": "t:bo_pages.about_future_body",
+        "default": "<p>(6) QUEREMOS SEGUIR EXPLORANDO, MEJORANDO LO QUE HACEMOS Y ABRIENDO ESPACIO A NUEVAS IDEAS. EL SIGUIENTE PASO CONSERVA LA ENERGÍA DEL PRIMERO: CREAR PRENDAS CON SENTIDO Y EXPERIENCIAS QUE VALGA LA PENA COMPARTIR.</p>"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_video_id",
+        "label": "t:bo_pages.about_video_id",
+        "info": "t:bo_pages.about_video_id_info",
+        "default": "_B7GlFNuHio"
+      },
+      {
+        "type": "text",
+        "id": "pages_about_video_title",
+        "label": "t:bo_pages.about_video_title",
+        "default": "Conoce nuestra historia"
+      },
+      {
+        "type": "header",
+        "content": "t:bo_pages.header_b2b"
+      },
+      {
+        "type": "image_picker",
+        "id": "pages_b2b_image_desktop",
+        "label": "t:bo_pages.b2b_image_desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "pages_b2b_image_mobile",
+        "label": "t:bo_pages.b2b_image_mobile"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_top_left",
+        "label": "t:bo_pages.b2b_top_left",
+        "default": "WHOLESALE / B2B"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_top_center",
+        "label": "t:bo_pages.b2b_top_center",
+        "default": "BO COLLECTION® / WHOLESALE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_top_right",
+        "label": "t:bo_pages.b2b_top_right",
+        "default": "CHILE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_eyebrow",
+        "label": "t:bo_pages.b2b_eyebrow",
+        "default": "BO COLLECTION / RETAIL PARTNERS"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_title",
+        "label": "t:bo_pages.b2b_title",
+        "default": "LLEVA BO A TU TIENDA"
+      },
+      {
+        "type": "richtext",
+        "id": "pages_b2b_text",
+        "label": "t:bo_pages.b2b_text",
+        "default": "<p>¿Tienes una tienda física u online? Forma parte de nuestra red de retailers y lleva BO Collection a tus clientes con acceso a catálogo B2B, stock disponible y condiciones comerciales especiales.</p>"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_button_label",
+        "label": "t:bo_pages.b2b_button_label",
+        "default": "SOLICITAR CATÁLOGO B2B"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_whatsapp_label",
+        "label": "t:bo_pages.b2b_whatsapp_label",
+        "default": "HABLAR CON VENTAS"
+      },
+      {
+        "type": "url",
+        "id": "pages_b2b_whatsapp_url",
+        "label": "t:bo_pages.b2b_whatsapp_url"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_panel_overline",
+        "label": "t:bo_pages.b2b_panel_overline",
+        "default": "BO / RETAIL PROGRAM"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_panel_title",
+        "label": "t:bo_pages.b2b_panel_title",
+        "default": "Pensado para tu tienda"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_1_title",
+        "label": "t:bo_pages.b2b_benefit_1_title",
+        "default": "PRECIOS B2B"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_1_text",
+        "label": "t:bo_pages.b2b_benefit_1_text",
+        "default": "Condiciones comerciales para tiendas y retailers."
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_2_title",
+        "label": "t:bo_pages.b2b_benefit_2_title",
+        "default": "STOCK DISPONIBLE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_2_text",
+        "label": "t:bo_pages.b2b_benefit_2_text",
+        "default": "Acceso a productos seleccionados para venta."
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_3_title",
+        "label": "t:bo_pages.b2b_benefit_3_title",
+        "default": "REPOSICIÓN"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_3_text",
+        "label": "t:bo_pages.b2b_benefit_3_text",
+        "default": "Productos y tallas disponibles según stock real."
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_4_title",
+        "label": "t:bo_pages.b2b_benefit_4_title",
+        "default": "DESPACHOS A TODO CHILE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_benefit_4_text",
+        "label": "t:bo_pages.b2b_benefit_4_text",
+        "default": "Operación preparada para retailers a nivel nacional."
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_proof_label",
+        "label": "t:bo_pages.b2b_proof_label",
+        "default": "BO / RETAIL NETWORK"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_1_number",
+        "label": "t:bo_pages.b2b_metric_1_number",
+        "default": "BO"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_1_label",
+        "label": "t:bo_pages.b2b_metric_1_label",
+        "default": "COLLECTION"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_2_number",
+        "label": "t:bo_pages.b2b_metric_2_number",
+        "default": "B2B"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_2_label",
+        "label": "t:bo_pages.b2b_metric_2_label",
+        "default": "CATÁLOGO MAYORISTA"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_3_number",
+        "label": "t:bo_pages.b2b_metric_3_number",
+        "default": "CL"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_metric_3_label",
+        "label": "t:bo_pages.b2b_metric_3_label",
+        "default": "DESPACHOS CHILE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_marquee",
+        "label": "t:bo_pages.b2b_marquee",
+        "default": "BO COLLECTION® / WHOLESALE / CHILE"
+      },
+      {
+        "type": "text",
+        "id": "pages_b2b_form_title",
+        "label": "t:bo_pages.b2b_form_title",
+        "default": "QUIERO VENDER BO"
+      },
+      {
+        "type": "textarea",
+        "id": "pages_b2b_form_intro",
+        "label": "t:bo_pages.b2b_form_intro",
+        "default": "Cuéntanos sobre tu tienda. Nuestro equipo revisará tu solicitud y podrá enviarte catálogo, disponibilidad y condiciones comerciales B2B."
+      }
+    ]
+  }
+]

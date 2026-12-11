@@ -1,0 +1,37 @@
+{%- comment -%}
+  Blog (OWNER: agent 4). Minimal BO listing: 22/24 title, 3-column grid of 4:3 images with
+  12px uppercase titles (1 column on phones), BO pagination with 44px targets.
+{%- endcomment -%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <div class="bo-blog">
+    <h1 class="bo-blog__title">{{ blog.title | escape }}</h1>
+    {%- paginate blog.articles by 12 -%}
+      <ul class="bo-blog__grid" role="list">
+        {%- for article in blog.articles -%}
+          <li>
+            <article class="bo-blog__card">
+              {%- if article.image -%}
+                <a class="bo-blog__card-media" href="{{ article.url }}" tabindex="-1" aria-hidden="true">
+                  {%- render 'image', image: article.image, widths: '360, 540, 720, 900', width: 900, sizes: '(min-width: 750px) 33vw, 100vw', alt: '', bare: true, loading: 'lazy' -%}
+                </a>
+              {%- endif -%}
+              <h2><a href="{{ article.url }}">{{ article.title | escape }}</a></h2>
+              {%- assign date = article.published_at | time_tag: format: 'date' -%}
+              <p class="bo-blog__meta">{{ 'blog.article_metadata_html' | t: date: date, author: article.author }}</p>
+              {%- if article.excerpt != blank -%}
+                <div class="bo-blog__excerpt bo-rte">{{ article.excerpt }}</div>
+              {%- endif -%}
+            </article>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if paginate.pages > 1 -%}
+        <nav class="bo-pagination" aria-label="{{ 'bo_pages.pagination' | t | escape }}">
+          {{- paginate | default_pagination -}}
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+{% endblock %}

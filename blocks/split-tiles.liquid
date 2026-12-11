@@ -1,0 +1,84 @@
+{% doc %}
+  EME split tiles (Mujer / Hombre): full-height image tiles side by side on desktop, stacked at
+  630px on mobile, each linking to its collection with a glass button ("Ver todo Mujer") at the
+  bottom centre. OWNER: agent 2. Content: theme settings `home_split_*`.
+  Self-contained: callers leave the body empty.
+
+
+  @example
+  {% block 'split-tiles' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign tile_count = 0
+  for n in (1..2)
+    assign c_key = 'home_split_' | append: n | append: '_collection'
+    assign i_key = 'home_split_' | append: n | append: '_image'
+    if settings[c_key] != blank or settings[i_key] != blank
+      assign tile_count = tile_count | plus: 1
+    endif
+  endfor
+-%}
+{%- if tile_count > 0 -%}
+  <section
+    class="bo-home-split full-width"
+    style="--split-cols: {{ tile_count }};"
+    aria-label="{{ 'bo_home.split_label' | t }}"
+    {{ block.shopify_attributes }}
+  >
+    {%- for n in (1..2) -%}
+      {%- liquid
+        assign prefix = 'home_split_' | append: n | append: '_'
+        assign c_key = prefix | append: 'collection'
+        assign t_key = prefix | append: 'title'
+        assign i_key = prefix | append: 'image'
+        assign m_key = prefix | append: 'image_mobile'
+        assign tile_collection = settings[c_key]
+        if tile_collection == blank and settings[i_key] == blank
+          continue
+        endif
+        assign tile_url = tile_collection.url | default: routes.all_products_collection_url
+        assign tile_title = settings[t_key] | default: tile_collection.title
+        assign desktop_image = settings[i_key] | default: settings[m_key] | default: tile_collection.featured_image
+        assign mobile_image = settings[m_key] | default: desktop_image
+      -%}
+      <a class="bo-home-split__tile" href="{{ tile_url }}">
+        <picture class="bo-home-split__media">
+          {%- if mobile_image != blank and mobile_image != desktop_image -%}
+            <source
+              media="(max-width: 749px)"
+              srcset="{{ mobile_image | image_url: width: 430 }} 430w, {{ mobile_image | image_url: width: 750 }} 750w, {{ mobile_image | image_url: width: 1080 }} 1080w"
+              sizes="100vw"
+              width="{{ mobile_image.width }}"
+              height="{{ mobile_image.height }}"
+            >
+          {%- endif -%}
+          {%- if desktop_image != blank -%}
+            {% render 'image',
+              image: desktop_image,
+              bare: true,
+              class: 'bo-home-split__img',
+              width: 1800,
+              widths: '430, 750, 1000, 1400, 1800',
+              sizes: '(min-width: 750px) 50vw, 100vw',
+              alt: ''
+            %}
+          {%- else -%}
+            {{ 'collection-1' | placeholder_svg_tag: 'bo-home-split__img bo-home-split__placeholder' }}
+          {%- endif -%}
+        </picture>
+        <span class="bo-home-split__scrim" aria-hidden="true"></span>
+        <span class="bo-home-split__button">
+          {{- settings.home_split_button_label | escape }}
+          {{ tile_title | escape -}}
+        </span>
+      </a>
+    {%- endfor -%}
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:bo_home.split",
+  "settings": []
+}
+{% endschema %}

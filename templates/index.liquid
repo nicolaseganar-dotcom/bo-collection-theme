@@ -1,0 +1,17 @@
+{%- comment -%}
+  Home — OWNER: agent 2. Same order and content as the Horizon home (templates/index.json):
+  hero · product grid with tabs · Mujer/Hombre tiles · Shop the look · gifts by price ·
+  display banner · second product grid. Merchant content: theme settings `home_*`.
+{%- endcomment -%}
+{{ 'home.css' | asset_url | stylesheet_tag }}
+{{ 'product-card.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-home' %}
+  {% block 'hero' %}{% endblock %}
+  {% block 'product-tabs', slot: 'a' %}{% endblock %}
+  {% block 'split-tiles' %}{% endblock %}
+  {% block 'shop-the-look' %}{% endblock %}
+  {% block 'price-tiles' %}{% endblock %}
+  {% block 'display-banner' %}{% endblock %}
+  {% block 'product-tabs', slot: 'b' %}{% endblock %}
+{% endblock %}

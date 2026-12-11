@@ -1,0 +1,112 @@
+{% doc %}
+  Optional lookup of other products in a size unavailable on the current product
+  (owner agent 3; port of Horizon snippets/bo-size-alternatives.liquid). Hidden until
+  @bo/product reports unavailable sizes; behaviour in assets/size-alternatives.js.
+
+  @param {product} product - Product shown in the containing product section.
+  @param [linked_color_products] - Product list in the verified color group.
+
+  @example
+  {% render 'size-alternatives', product: product, linked_color_products: linked_color_products %}
+{% enddoc %}
+{%- liquid
+  assign size_names = 'talla,talle,size,medida,tamaño,tamano' | split: ','
+  assign supported_size_count = 0
+  for option in product.options_with_values
+    assign option_name = option.name | downcase | strip
+    if size_names contains option_name
+      assign supported_size_count = supported_size_count | plus: 1
+    endif
+  endfor
+-%}
+{%- if supported_size_count == 1 and product.type != blank -%}
+  {%- liquid
+    assign source_fit = product.metafields.bo_details.calce.value | default: ''
+    assign market_currency = cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency
+    assign category_handles = 'hoodies,pants,poleras,camisas' | split: ','
+    assign related_colors = linked_color_products | default: product.metafields.custom.grupo_de_productos.value.productos.value
+    assign seed_collection = blank
+    for category in product.collections
+      if category_handles contains category.handle
+        assign seed_collection = category
+        break
+      endif
+    endfor
+  -%}
+  {%- capture safe_close -%}{% raw %}<\/{% endraw %}{%- endcapture -%}
+  <details class="bo-pdp__accordion bo-pdp__help bo-size-alternatives" data-bo-size-alternatives data-bo-module="@bo/size-alternatives" data-bo-load="idle" data-product-id="{{ product.id }}" data-product-handle="{{ product.handle | escape }}" data-product-type="{{ product.type | escape }}" data-product-fit="{{ source_fit | escape }}" data-route-root="{{ routes.root_url | escape }}" data-currency="{{ market_currency | escape }}" hidden>
+    <summary>
+      <span>{{ 'bo_conversion.size_alternatives.heading' | t }}</span>
+      <span class="bo-pdp__accordion-icon" aria-hidden="true"></span>
+    </summary>
+    <div class="bo-pdp__help-body">
+      <div class="bo-size-alternatives__controls">
+        <label class="bo-size-alternatives__field">
+          <span>{{ 'bo_conversion.size_alternatives.size_label' | t }}</span>
+          <select data-size-alternatives-size>
+            <option value="">{{ 'bo_conversion.size_alternatives.placeholder' | t }}</option>
+          </select>
+        </label>
+        <button type="button" data-size-alternatives-search disabled>{{ 'bo_conversion.size_alternatives.search' | t }}</button>
+      </div>
+      <p data-size-alternatives-status role="status" aria-live="polite" hidden></p>
+      <div class="bo-size-alternatives__results" data-size-alternatives-results hidden>
+        <h3 data-size-alternatives-title></h3>
+        <ul data-size-alternatives-list></ul>
+        <p>{{ 'bo_conversion.size_alternatives.note' | t }}</p>
+      </div>
+    </div>
+    <script type="application/json" data-size-alternatives-labels>{
+      "loading": {{ 'bo_conversion.size_alternatives.loading' | t | json | replace: '</', safe_close }},
+      "resultsTitle": {{ 'bo_conversion.size_alternatives.results_title' | t: size: '__SIZE__' | json | replace: '</', safe_close }},
+      "sizeName": {{ 'bo_conversion.size' | t | json | replace: '</', safe_close }},
+      "selection": {{ 'bo_conversion.size_alternatives.selection_label' | t: options: '__OPTIONS__' | json | replace: '</', safe_close }},
+      "view": {{ 'bo_conversion.size_alternatives.view' | t: product: '__PRODUCT__', size: '__SIZE__' | json | replace: '</', safe_close }},
+      "noResults": {{ 'bo_conversion.size_alternatives.no_results' | t | json | replace: '</', safe_close }},
+      "error": {{ 'bo_conversion.size_alternatives.error' | t | json | replace: '</', safe_close }}
+    }</script>
+    <script type="application/json" data-size-alternatives-seed>[
+      {%- assign seed_count = 0 -%}
+      {%- assign seen_handles = product.handle | prepend: '|' | append: '|' -%}
+      {%- for pass in (1..2) -%}
+        {%- if pass == 1 -%}
+          {%- assign candidates = related_colors -%}
+        {%- else -%}
+          {%- assign candidates = seed_collection.products -%}
+        {%- endif -%}
+        {%- for candidate in candidates limit: 24 -%}
+          {%- if seed_count >= 8 -%}{%- break -%}{%- endif -%}
+          {%- assign handle_key = candidate.handle | prepend: '|' | append: '|' -%}
+          {%- if seen_handles contains handle_key or candidate.type != product.type or candidate.available != true or candidate.gift_card? or candidate.requires_selling_plan -%}{%- continue -%}{%- endif -%}
+          {%- assign candidate_tags = candidate.tags | join: ' ' -%}
+          {%- assign candidate_title_tags = candidate.title | append: ' ' | append: candidate_tags | downcase -%}
+          {%- if candidate_title_tags contains 'preventa' or candidate_title_tags contains 'pre-order' or candidate_title_tags contains 'preorder' or candidate_title_tags contains 'pre order' -%}{%- continue -%}{%- endif -%}
+          {%- assign candidate_fit = candidate.metafields.bo_details.calce.value | default: '' -%}
+          {%- assign candidate_size_count = 0 -%}
+          {%- assign candidate_size_index = 0 -%}
+          {%- for option in candidate.options_with_values -%}
+            {%- assign option_name = option.name | downcase | strip -%}
+            {%- if size_names contains option_name -%}
+              {%- assign candidate_size_index = forloop.index0 -%}
+              {%- assign candidate_size_count = candidate_size_count | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if candidate_size_count != 1 -%}{%- continue -%}{%- endif -%}
+          {%- if seed_count > 0 -%},{%- endif -%}
+          {"id":{{ candidate.id | json }},"handle":{{ candidate.handle | json | replace: '</', safe_close }},"type":{{ candidate.type | json | replace: '</', safe_close }},"fit":{{ candidate_fit | json | replace: '</', safe_close }},"group":{% if pass == 1 %}true{% else %}false{% endif %},"sizes":[
+            {%- assign size_count = 0 -%}
+            {%- for variant in candidate.variants limit: 24 -%}
+              {%- if variant.available and variant.requires_selling_plan != true -%}
+                {%- if size_count > 0 -%},{%- endif -%}
+                {{ variant.options[candidate_size_index] | json | replace: '</', safe_close }}
+                {%- assign size_count = size_count | plus: 1 -%}
+              {%- endif -%}
+            {%- endfor -%}
+          ]}
+          {%- assign seen_handles = seen_handles | append: candidate.handle | append: '|' -%}
+          {%- assign seed_count = seed_count | plus: 1 -%}
+        {%- endfor -%}
+      {%- endfor -%}
+    ]</script>
+  </details>
+{%- endif -%}

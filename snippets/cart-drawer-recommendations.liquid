@@ -1,0 +1,122 @@
+{% doc %}
+  «Completa tu pedido» rail of the cart drawer. Products come from
+  settings.header_cart_upsell_products (then the search featured collection as filler), minus
+  products already in the cart, gift cards, preorders and sold-out products; max 6. Each card
+  carries its variants as JSON for the size sheet (assets/cart-drawer.js), or adds directly when
+  the product has a single variant.
+
+  @example
+  {% render 'cart-drawer-recommendations' %}
+{% enddoc %}
+{%- liquid
+  assign in_cart = '|'
+  for item in cart.items
+    assign in_cart = in_cart | append: item.product_id | append: '|'
+  endfor
+  assign shown = '|'
+  assign count = 0
+-%}
+{%- capture cards -%}
+  {%- for source in (1..2) -%}
+    {%- liquid
+      if forloop.first
+        assign candidates = settings.header_cart_upsell_products
+      else
+        assign candidates = settings.header_search_collection.products
+      endif
+    -%}
+    {%- for product in candidates limit: 24 -%}
+      {%- liquid
+        if count >= 6
+          break
+        endif
+        assign key = product.id | prepend: '|' | append: '|'
+        if in_cart contains key or shown contains key
+          continue
+        endif
+        if product.available == false or product.gift_card? or product.requires_selling_plan
+          continue
+        endif
+        assign title_lc = product.title | downcase
+        assign tags_lc = product.tags | join: ',' | downcase
+        if title_lc contains 'preventa' or tags_lc contains 'preventa' or tags_lc contains 'preorder' or tags_lc contains 'pre-order'
+          continue
+        endif
+        assign shown = shown | append: product.id | append: '|'
+        assign count = count | plus: 1
+        assign first_variant = product.selected_or_first_available_variant
+      -%}
+      <li class="bo-cart__rec" data-bo-key="rec-{{ product.id }}">
+        <div class="bo-cart__rec-media">
+          <a class="bo-cart__rec-image" href="{{ product.url }}" tabindex="-1" aria-hidden="true" draggable="false">
+            {%- if product.featured_image != blank -%}
+              {{- product.featured_image | image_url: width: 424 | image_tag: widths: '160, 212, 320, 424', sizes: '(min-width: 750px) 212px, 46vw', loading: 'lazy', alt: '', draggable: 'false' -}}
+            {%- endif -%}
+          </a>
+          {%- capture rec_price_text -%}{%- render 'format-price', price: product.price, type: 'plain' -%}{%- endcapture -%}
+          <button
+            type="button"
+            class="bo-cart__rec-save"
+            aria-pressed="false"
+            aria-label="{{ 'bo_card.save' | t: title: product.title | escape }}"
+            data-bo-wishlist-toggle
+            data-handle="{{ product.handle | escape }}"
+            data-title="{{ product.title | escape }}"
+            data-url="{{ product.url }}"
+            data-image="{% if product.featured_image != blank %}{{ product.featured_image | image_url: width: 400 }}{% endif %}"
+            data-price="{{ rec_price_text | strip | escape }}"
+          >
+            {%- render 'header-icon', icon: 'bookmark' -%}
+          </button>
+        </div>
+        <div class="bo-cart__rec-meta">
+          <a href="{{ product.url }}" draggable="false"><strong>{{ product.title | escape }}</strong></a>
+          {%- render 'format-price', price: product.price, compare_at_price: product.compare_at_price, class: 'bo-cart__rec-price' -%}
+        </div>
+        {%- if product.has_only_default_variant -%}
+          <button type="button" class="bo-cart__rec-choice" data-rec-add="{{ first_variant.id }}" data-rec-title="{{ product.title | escape }}">
+            {{- 'products.product.add_to_cart' | t -}}
+          </button>
+        {%- else -%}
+          <button type="button" class="bo-cart__rec-choice" data-rec-choose aria-haspopup="dialog" data-rec-title="{{ product.title | escape }}">
+            {%- if product.options.size == 1 -%}
+              {{- 'bo_conversion.cart_upsell_choose_size' | t -}}
+            {%- else -%}
+              {{- 'bo_conversion.cart_upsell_choose_options' | t -}}
+            {%- endif -%}
+          </button>
+          <script type="application/json" data-rec-variants>
+            [
+              {%- for variant in product.variants -%}
+                {%- capture variant_price -%}{%- render 'format-price', price: variant.price, type: 'plain' -%}{%- endcapture -%}
+                {"id":{{ variant.id }},"title":{{ variant.title | json }},"available":{{ variant.available | json }},"price":{{ variant_price | strip | json }}}{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+            ]
+          </script>
+        {%- endif -%}
+      </li>
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if count > 0 -%}
+  <section class="bo-cart__card bo-cart__recs" aria-labelledby="CartDrawerRecsTitle">
+    <h3 class="bo-cart__recs-title" id="CartDrawerRecsTitle">
+      {%- if cart.item_count > 0 -%}
+        {{- 'bo_header.cart_drawer.recommendations' | t -}}
+      {%- else -%}
+        {{- 'bo_header.cart_drawer.recommended' | t -}}
+      {%- endif -%}
+    </h3>
+    <div class="bo-cart__rail-nav">
+      <button type="button" data-rail-step="-1" aria-label="{{ 'bo_header.cart_drawer.previous' | t | escape }}" disabled>
+        {%- render 'header-icon', icon: 'chevron-left' -%}
+      </button>
+      <button type="button" data-rail-step="1" aria-label="{{ 'bo_header.cart_drawer.next' | t | escape }}">
+        {%- render 'header-icon', icon: 'chevron-right' -%}
+      </button>
+    </div>
+    <ul class="bo-cart__rail" role="list" id="CartDrawerRail" data-bo-keep-scroll data-cart-rail>
+      {{ cards }}
+    </ul>
+  </section>
+{%- endif -%}

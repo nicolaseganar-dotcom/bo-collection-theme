@@ -1,0 +1,16 @@
+{% layout none %}
+{%- comment -%}
+  Fragment: GET <product url>?view=card (OWNER: agent 3, PDP recommendations).
+  Contract: one root [data-bo-fragment="pdp-card"] holding a single <li> with the shared product
+  card (snippets/product-card.liquid, agent 2), ready to append to a .bo-card-grid. Requested by
+  @bo/product-recommendations for each handle returned by the recommendations JSON.
+{%- endcomment -%}
+<ul data-bo-fragment="pdp-card" data-product-id="{{ product.id }}" hidden>
+  <li>
+    {% render 'product-card',
+      card_product: product,
+      sizes: '(min-width: 641px) calc((100vw - 96px) / 4), calc((100vw - 76px) / 2)',
+      id_suffix: 'rec'
+    %}
+  </li>
+</ul>

@@ -1,0 +1,45 @@
+{% doc %}
+  "También te puede gustar": related products under the PDP, drawn with the shared product card
+  (snippets/product-card.liquid, agent 2) so quick add, wishlist and badges behave like every grid.
+  @bo/product-recommendations loads when the block nears the viewport: it reads the
+  recommendations JSON (routes.product_recommendations_url.json, intent related) and then each
+  card from the `?view=card` fragment (templates/product.card.liquid). The heading shows while loading; the block hides itself when nothing comes back.
+  Settings: pdp_recommendations_enabled, pdp_recommendations_heading, pdp_recommendations_limit.
+
+  @param {product} product - Product shown on the page.
+
+  @example
+  {% block 'product-recommendations', product: product %}{% endblock %}
+{% enddoc %}
+{%- if settings.pdp_recommendations_enabled -%}
+  {{ 'product-card.css' | asset_url | stylesheet_tag }}
+  {{ 'product-recommendations.css' | asset_url | stylesheet_tag }}
+  {%- liquid
+    assign heading = settings.pdp_recommendations_heading
+    if heading == blank
+      assign heading = 'bo_pdp.recommendations.heading' | t
+    endif
+  -%}
+  <section
+    class="bo-pdp-rec full-width"
+    aria-labelledby="BoPdpRecHeading"
+    data-bo-module="@bo/product-recommendations"
+    data-bo-load="visible"
+    data-product-id="{{ product.id }}"
+    data-limit="{{ settings.pdp_recommendations_limit }}"
+    aria-busy="true"
+    {{ block.shopify_attributes }}
+  >
+    <div class="bo-pdp-rec__shell">
+      <h2 id="BoPdpRecHeading" class="bo-pdp-rec__heading">{{ heading | escape }}</h2>
+      <ul class="bo-card-grid bo-pdp-rec__grid" role="list" data-rec-grid></ul>
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.recommendations",
+  "settings": []
+}
+{% endschema %}

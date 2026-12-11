@@ -1,0 +1,19 @@
+{% doc %}
+  Prints the card image context for a collection: 'mujer', 'hombre' or 'general', from its handle
+  and title (as on Horizon's eme-collection-reference). OWNER: agent 2.
+
+  @param {object} [context_collection] - Collection (blank → 'general')
+
+  @example
+  {% capture ctx %}{% render 'listing-context', context_collection: collection %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign ctx_key = context_collection.handle | append: ' ' | append: context_collection.title | append: ' ' | downcase
+  if ctx_key contains 'mujer' or ctx_key contains 'women' or ctx_key contains 'girl'
+    echo 'mujer'
+  elsif ctx_key contains 'hombre' or ctx_key contains '-men' or ctx_key contains 'men '
+    echo 'hombre'
+  else
+    echo 'general'
+  endif
+-%}

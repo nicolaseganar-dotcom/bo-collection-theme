@@ -1,0 +1,34 @@
+{% doc %}
+  Mobile/tablet buy bar fixed to the bottom of the screen. @bo/product shows it (under 1024px)
+  while the main add button is out of view, and hides it over the footer or when a dialog or
+  header panel is open. It mirrors price, selection and the button state.
+
+  @param {variant} variant - Selected (or first available) variant.
+
+  @example
+  {% block 'product-sticky-bar', variant: selected_variant %}{% endblock %}
+{% enddoc %}
+<div
+  class="bo-pdp__sticky-purchase"
+  data-sticky-purchase
+  hidden
+  role="group"
+  aria-label="{{ 'bo_conversion.buy_product' | t | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="bo-pdp__sticky-info">
+    <strong data-sticky-price>{% render 'format-price', price: variant.price, type: 'plain' %}</strong>
+    <span data-sticky-selection></span>
+  </div>
+  <button type="button" class="bo-pdp__sticky-button" data-sticky-add>{{ 'bo_conversion.choose_size' | t }}</button>
+  <a class="bo-pdp__sticky-button bo-pdp__sticky-review" href="{{ routes.cart_url }}" data-sticky-review hidden>
+    {{- 'bo_conversion.cart_review_action' | t -}}
+  </a>
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.sticky_bar",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,120 @@
+/* whatsapp-help.css — OWNER: agent 4. Loaded non-blocking by snippets/whatsapp-help.liquid. */
+.bo-whatsapp {
+  --bo-whatsapp-right: max(14px, env(safe-area-inset-right, 0px));
+  --bo-whatsapp-base-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  --bo-whatsapp-bottom: max(var(--bo-whatsapp-base-bottom), calc(14px + var(--bo-whatsapp-sticky-offset, 0px)));
+}
+
+.bo-whatsapp__trigger {
+  position: fixed;
+  right: var(--bo-whatsapp-right);
+  bottom: var(--bo-whatsapp-bottom);
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgb(20 20 20 / 18%);
+  border-radius: 50%;
+  background: var(--color-background);
+  color: #136b45;
+  box-shadow: 0 2px 9px rgb(0 0 0 / 12%);
+  transition: bottom 0.2s var(--bo-ease);
+}
+
+.bo-whatsapp__trigger svg {
+  width: 27px;
+  height: 27px;
+}
+
+.bo-whatsapp__dialog {
+  position: fixed;
+  inset: auto var(--bo-whatsapp-right) var(--bo-whatsapp-base-bottom) auto;
+  width: min(320px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - var(--bo-whatsapp-base-bottom) - 14px);
+  margin: 0;
+  padding: 8px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dad7d1;
+  border-radius: 12px;
+  background: #fcfbf9;
+  color: #171717;
+  font-family: var(--font-body--family);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 14%);
+}
+
+.bo-whatsapp__dialog:not([open]) {
+  display: none;
+}
+
+.bo-whatsapp__dialog::backdrop {
+  background: rgb(0 0 0 / 14%);
+}
+
+.bo-whatsapp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bo-whatsapp__head h2 {
+  font-family: var(--font-body--family);
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.bo-whatsapp__close {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  place-items: center;
+}
+
+.bo-whatsapp__links {
+  display: grid;
+}
+
+.bo-whatsapp__links a {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #dad7d1;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.bo-whatsapp__links a::after {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  margin-right: 6px;
+  border: solid currentcolor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+
+.bo-whatsapp__trigger:focus-visible,
+.bo-whatsapp__dialog :focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bo-whatsapp__trigger:hover {
+    filter: brightness(0.92);
+  }
+
+  .bo-whatsapp__links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

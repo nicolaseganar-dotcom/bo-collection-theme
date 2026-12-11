@@ -1,0 +1,87 @@
+{% doc %}
+  Gifts by price (EME): 22px heading row with "Ver todo", then 3:4 image tiles (radius 4px), each
+  linking to a filtered catalogue with the price as a white headline and a glass button. On
+  mobile the row swipes (scroll-snap, overscroll contained). OWNER: agent 2.
+  Content: theme settings `home_gifts_*` and `home_gift_<1-3>_*`.
+  Self-contained: callers leave the body empty.
+
+
+  @example
+  {% block 'price-tiles' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign tile_count = 0
+  for n in (1..3)
+    assign h_key = 'home_gift_' | append: n | append: '_heading'
+    assign i_key = 'home_gift_' | append: n | append: '_image'
+    if settings[h_key] != blank or settings[i_key] != blank
+      assign tile_count = tile_count | plus: 1
+    endif
+  endfor
+-%}
+{%- if tile_count > 0 -%}
+  <section class="bo-home-gifts" aria-labelledby="BoGiftsTitle" {{ block.shopify_attributes }}>
+    <div class="bo-home-gifts__head">
+      <div>
+        <h2 class="bo-heading" id="BoGiftsTitle">{{ settings.home_gifts_heading | escape }}</h2>
+        {%- if settings.home_gifts_text != blank -%}
+          <p class="bo-home-gifts__text">{{ settings.home_gifts_text | escape }}</p>
+        {%- endif -%}
+      </div>
+      {%- if settings.home_gifts_view_all_url != blank and settings.home_gifts_view_all_label != blank -%}
+        <a class="bo-home-gifts__all" href="{{ settings.home_gifts_view_all_url }}">{{ settings.home_gifts_view_all_label | escape }}</a>
+      {%- endif -%}
+    </div>
+    <ul class="bo-home-gifts__list" role="list">
+      {%- for n in (1..3) -%}
+        {%- liquid
+          assign prefix = 'home_gift_' | append: n | append: '_'
+          assign h_key = prefix | append: 'heading'
+          assign i_key = prefix | append: 'image'
+          assign x_key = prefix | append: 'text'
+          assign l_key = prefix | append: 'link'
+          if settings[h_key] == blank and settings[i_key] == blank
+            continue
+          endif
+          assign tile_url = settings[l_key] | default: routes.all_products_collection_url
+        -%}
+        <li class="bo-home-gifts__item">
+          <a class="bo-home-gifts__tile" href="{{ tile_url }}">
+            {%- if settings[i_key] != blank -%}
+              {% render 'image',
+                image: settings[i_key],
+                bare: true,
+                class: 'bo-home-gifts__img',
+                width: 1200,
+                widths: '300, 450, 600, 800, 1000, 1200',
+                sizes: '(min-width: 750px) calc((100vw - 56px) / 3), 72vw',
+                alt: ''
+              %}
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag: 'bo-home-gifts__img' }}
+            {%- endif -%}
+            <span class="bo-home-gifts__scrim" aria-hidden="true"></span>
+            <span class="bo-home-gifts__copy">
+              {%- if settings[h_key] != blank -%}
+                <span class="bo-home-gifts__price">{{ settings[h_key] | escape }}</span>
+              {%- endif -%}
+              {%- if settings[x_key] != blank -%}
+                <span class="bo-home-gifts__sub">{{ settings[x_key] | escape }}</span>
+              {%- endif -%}
+            </span>
+            {%- if settings.home_gifts_button_label != blank -%}
+              <span class="bo-home-gifts__button">{{ settings.home_gifts_button_label | escape }}</span>
+            {%- endif -%}
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:bo_home.gifts",
+  "settings": []
+}
+{% endschema %}

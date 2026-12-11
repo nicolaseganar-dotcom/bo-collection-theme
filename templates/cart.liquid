@@ -1,0 +1,370 @@
+{%- comment -%}
+  Cart page (OWNER: agent 4). Port of Horizon sections/main-cart.liquid ("Carrito BO Glass"):
+  borderless lines (140px media, 112px on phones), 12px/700 uppercase titles, sale prices in
+  --bo-sale, sticky summary with delivery estimate, preorder notices, discount code, total,
+  tax note and the beige PAGAR button; sticky Total bar on phones/tablets (<990px).
+
+  Works without JS: quantity links hit /cart/change, the cart form posts `updates[]` to /cart,
+  the discount form posts to /cart/update. With JS (@bo/cart-page) every mutation goes through
+  the @bo/cart queue and the whole `cart-page` fragment is re-rendered from /cart.
+  Merchant content: theme settings `cart_*`.
+{%- endcomment -%}
+{%- liquid
+  assign empty_url = settings.empty_cart_button_link | default: routes.all_products_collection_url
+  assign empty_action = 'actions.continue_shopping' | t
+  assign best_sellers = collections['mas-vendidos']
+  assign best_sellers_count = best_sellers.products_count | default: 0
+  if empty_url == '/collections/all'
+    assign empty_url = routes.all_products_collection_url
+  endif
+  if empty_url == routes.all_products_collection_url and best_sellers_count > 0
+    assign empty_url = best_sellers.url
+    assign empty_action = 'bo_conversion.cart_empty_best_sellers' | t
+  endif
+  assign continue_url = settings.cart_continue_link | default: routes.all_products_collection_url
+
+  assign applied_codes = ''
+  for application in cart.discount_applications
+    if application.type == 'discount_code'
+      assign applied_codes = applied_codes | append: application.title | append: ','
+    endif
+  endfor
+-%}
+{{ 'cart-page.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-cart-slot' %}
+  <div
+    class="bo-cart-page full-width{% if cart.empty? %} bo-cart-page--empty{% endif %}"
+    data-bo-cart-page
+    data-bo-fragment="cart-page"
+    data-bo-module="@bo/cart-page"
+    data-bo-load="eager"
+    data-cart-url="{{ routes.cart_url }}"
+    data-discount-codes="{{ applied_codes | escape }}"
+    data-discount-invalid="{{ 'bo_cart_page.discount_invalid' | t | escape }}"
+    data-items-one="{{ 'bo_cart.items_count.one' | t | escape }}"
+    data-items-other="{{ 'bo_cart.items_count.other' | t | escape }}"
+  >
+    <header class="bo-cart-page__page-head">
+      <h1 class="bo-cart-page__title">
+        {{ 'bo_cart.title' | t }}
+        <span class="bo-cart-page__count" aria-hidden="true">{{ cart.item_count }}</span>
+        <span class="visually-hidden">({{ 'bo_cart.items_count' | t: count: cart.item_count }})</span>
+      </h1>
+      {%- unless cart.empty? -%}
+        <a class="bo-cart-page__continue" href="{{ continue_url | escape }}">{{ 'bo_cart.continue' | t }}</a>
+      {%- endunless -%}
+    </header>
+
+    <p class="visually-hidden" role="status" aria-live="polite" data-bo-cart-status></p>
+
+    {%- if cart.empty? -%}
+      <div class="bo-cart-page__empty">
+        <h2>{{ 'bo_conversion.cart_empty_heading' | t }}</h2>
+        <div class="bo-cart-page__empty-actions">
+          <a class="bo-cart-page__button" href="{{ empty_url | escape }}">{{ empty_action }}</a>
+          {%- if empty_url != routes.all_products_collection_url -%}
+            <a class="bo-cart-page__button" href="{{ routes.all_products_collection_url }}">{{ 'bo_conversion.cart_empty_catalog' | t }}</a>
+          {%- endif -%}
+        </div>
+        {%- if shop.customer_accounts_enabled and customer == null -%}
+          <p class="bo-cart-page__empty-login">{{ 'actions.log_in_html' | t: link: routes.account_login_url }}</p>
+        {%- endif -%}
+      </div>
+    {%- else -%}
+      <form id="BoCartForm" action="{{ routes.cart_url }}" method="post" novalidate hidden></form>
+      {%- comment -%} First submit button of the form: Enter in a quantity field updates, never checks out. {%- endcomment -%}
+      <button type="submit" name="update" form="BoCartForm" class="visually-hidden" tabindex="-1">{{ 'cart.update' | t }}</button>
+
+      <div class="bo-cart-page__layout">
+        <section class="bo-cart-page__products" aria-label="{{ 'bo_cart.products_label' | t | escape }}">
+          <ul class="bo-cart-page__lines" role="list">
+            {%- for item in cart.items -%}
+              {%- liquid
+                assign product_title = item.product.title | default: item.title
+                assign max_quantity = ''
+                if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy == 'deny'
+                  assign max_quantity = item.variant.inventory_quantity
+                  if max_quantity < item.quantity
+                    assign max_quantity = item.quantity
+                  endif
+                endif
+                assign step = item.variant.quantity_rule.increment | default: 1
+                assign decrease_to = item.quantity | minus: step
+                if decrease_to < 0
+                  assign decrease_to = 0
+                endif
+                assign increase_to = item.quantity | plus: step
+                assign at_max = false
+                if max_quantity != '' and increase_to > max_quantity
+                  assign at_max = true
+                endif
+              -%}
+              <li
+                class="bo-cart-line"
+                data-bo-key="{{ item.key }}"
+                data-line="{{ forloop.index }}"
+                data-variant-id="{{ item.variant_id }}"
+                data-quantity="{{ item.quantity }}"
+                data-step="{{ step }}"
+                {% if max_quantity != '' %}
+                  data-max="{{ max_quantity }}"
+                {% endif %}
+              >
+                <a class="bo-cart-line__media" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                  {%- if item.image -%}
+                    {%- render 'image', image: item.image, widths: '112, 140, 224, 280, 420', width: 420, sizes: '(min-width: 750px) 140px, 112px', alt: '', bare: true, loading: 'eager' -%}
+                  {%- endif -%}
+                </a>
+
+                <div class="bo-cart-line__details">
+                  <a class="bo-cart-line__title" href="{{ item.url }}">{{ product_title | escape }}</a>
+                  {%- unless item.product.has_only_default_variant -%}
+                    <dl class="bo-cart-line__variant">
+                      {%- for option in item.options_with_values -%}
+                        <div>
+                          <dt>{{ option.name | escape }}:</dt>
+                          <dd>{{ option.value | escape }}</dd>
+                        </div>
+                      {%- endfor -%}
+                    </dl>
+                  {%- endunless -%}
+                  {%- if item.selling_plan_allocation -%}
+                    <p class="bo-cart-line__meta">{{ item.selling_plan_allocation.selling_plan.name | escape }}</p>
+                  {%- endif -%}
+                  {%- for property in item.properties -%}
+                    {%- assign first_char = property.first | slice: 0 -%}
+                    {%- if property.last != blank and first_char != '_' -%}
+                      <p class="bo-cart-line__meta">{{ property.first | escape }}: {{ property.last | escape }}</p>
+                    {%- endif -%}
+                  {%- endfor -%}
+                  <div class="bo-cart-line__unit">
+                    {%- render 'format-price', price: item.final_price, compare_at_price: item.original_price -%}
+                  </div>
+                  {%- for allocation in item.line_level_discount_allocations -%}
+                    <p class="bo-cart-line__meta">{{ allocation.discount_application.title | escape }} (−{% render 'format-price', price: allocation.amount, type: 'plain' %})</p>
+                  {%- endfor -%}
+                  {%- if item.unit_price_measurement -%}
+                    <p class="bo-cart-line__meta">{% render 'format-price', price: item.unit_price, type: 'per_item' %}</p>
+                  {%- endif -%}
+                </div>
+
+                <div class="bo-cart-line__quantity">
+                  <div class="bo-cart-qty">
+                    <a
+                      class="bo-cart-qty__button"
+                      href="{{ routes.cart_change_url }}?line={{ forloop.index }}&amp;quantity={{ decrease_to }}"
+                      role="button"
+                      data-bo-qty="-1"
+                      aria-label="{{ 'bo_cart_page.decrease' | t: product: product_title | escape }}"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
+                    </a>
+                    <input
+                      class="bo-cart-qty__input"
+                      type="number"
+                      name="updates[]"
+                      form="BoCartForm"
+                      id="BoCartQty-{{ forloop.index }}"
+                      value="{{ item.quantity }}"
+                      min="0"
+                      step="{{ step }}"
+                      {% if max_quantity != '' %}
+                        max="{{ max_quantity }}"
+                      {% endif %}
+                      inputmode="numeric"
+                      enterkeyhint="done"
+                      aria-label="{{ 'bo_cart_page.quantity' | t: product: product_title | escape }}"
+                      data-bo-qty-input
+                    >
+                    <a
+                      class="bo-cart-qty__button"
+                      href="{{ routes.cart_change_url }}?line={{ forloop.index }}&amp;quantity={{ increase_to }}"
+                      role="button"
+                      data-bo-qty="1"
+                      aria-label="{{ 'bo_cart_page.increase' | t: product: product_title | escape }}"
+                      {% if at_max %}
+                        aria-disabled="true"
+                      {% endif %}
+                    >
+                      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10M5 0v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                    </a>
+                  </div>
+                  <a
+                    class="bo-cart-line__remove"
+                    href="{{ item.url_to_remove }}"
+                    role="button"
+                    data-bo-remove
+                    aria-label="{{ 'bo_cart_page.remove' | t: product: product_title | escape }}"
+                  >
+                    {{- 'cart.remove' | t -}}
+                  </a>
+                </div>
+
+                <div class="bo-cart-line__price">
+                  {%- render 'format-price', price: item.final_line_price -%}
+                </div>
+                <p class="bo-cart-line__error" role="alert" data-bo-line-error hidden></p>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </section>
+
+        <div class="bo-cart-page__mobile-bar">
+          <div>
+            <small>{{ 'bo_cart_page.total' | t }}</small>
+            <strong>{% render 'format-price', price: cart.total_price, type: 'plain' %}</strong>
+          </div>
+          <a href="#BoCartSummary" data-bo-view-summary>{{ 'bo_cart.view_summary' | t }}</a>
+        </div>
+
+        <aside class="bo-cart-page__summary" aria-label="{{ 'bo_cart.summary_label' | t | escape }}">
+          <div class="bo-cart-page__summary-card" id="BoCartSummary" tabindex="-1">
+            <div class="bo-cart-page__summary-head">
+              <h2 class="bo-cart-page__summary-title">{{ 'bo_cart.summary' | t }}</h2>
+              <span class="bo-cart-page__summary-count">{{ 'bo_cart.items_count' | t: count: cart.item_count }}</span>
+            </div>
+
+            <div class="bo-cart-delivery"{% unless cart.requires_shipping %} hidden{% endunless %}>
+              <div data-bo-morph-skip data-bo-delivery-slot>
+                {%- render 'delivery-region', context: 'cart' -%}
+              </div>
+            </div>
+
+            {%- capture preorder_notices -%}
+              {%- for item in cart.items -%}
+                {%- liquid
+                  assign item_title_lower = item.product.title | default: item.title | downcase
+                  assign item_tags_lower = item.product.tags | join: ',' | downcase
+                  assign item_is_preorder = false
+                  if item_title_lower contains 'preventa' or item_title_lower contains 'pre-order' or item_title_lower contains 'preorder' or item_tags_lower contains 'preventa' or item_tags_lower contains 'pre-order' or item_tags_lower contains 'preorder'
+                    assign item_is_preorder = true
+                  endif
+                  if item.product == blank and item.properties._bo_preorder == 'true'
+                    assign item_is_preorder = true
+                  endif
+                -%}
+                {%- if item_is_preorder -%}
+                  <p class="bo-cart-page__note"><strong>{{ item.product.title | default: item.title | escape }} — {{ 'bo_conversion.preorder_cart_label' | t }}</strong><br>{{ 'bo_conversion.preorder_cart_notice' | t }}</p>
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endcapture -%}
+            {%- if preorder_notices != blank -%}
+              <div class="bo-cart-page__preorder-notices">{{ preorder_notices }}</div>
+            {%- endif -%}
+
+            {%- if settings.cart_discount_enabled -%}
+              {%- liquid
+                assign discount_open = false
+                if applied_codes != blank
+                  assign discount_open = true
+                endif
+              -%}
+              <details class="bo-cart-page__disclosure" data-bo-key="BoCartDiscount" {% if discount_open %}open{% endif %}>
+                <summary>
+                  <span>{{ 'bo_cart_page.discount' | t }}</span>
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10M5 0v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                </summary>
+                <form class="bo-cart-page__discount-form" action="{{ routes.cart_update_url }}" method="post" data-bo-discount-form>
+                  <label class="visually-hidden" for="BoCartDiscountCode">{{ 'bo_cart_page.discount_placeholder' | t }}</label>
+                  <input
+                    id="BoCartDiscountCode"
+                    class="bo-cart-page__input"
+                    type="text"
+                    name="discount"
+                    placeholder="{{ 'bo_cart_page.discount_placeholder' | t | escape }}"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    required
+                    aria-describedby="BoCartDiscountError"
+                  >
+                  <button type="submit" class="bo-cart-page__discount-apply">{{ 'bo_cart_page.discount_apply' | t }}</button>
+                </form>
+                <p id="BoCartDiscountError" class="bo-cart-page__discount-error" role="alert" data-bo-discount-error hidden></p>
+                {%- if applied_codes != blank -%}
+                  <ul class="bo-cart-page__codes" role="list">
+                    {%- for application in cart.discount_applications -%}
+                      {%- if application.type == 'discount_code' -%}
+                        <li>
+                          <span>{{ application.title | escape }}</span>
+                          <button
+                            type="button"
+                            class="bo-cart-page__code-remove"
+                            data-bo-discount-remove="{{ application.title | escape }}"
+                            aria-label="{{ 'bo_cart_page.discount_remove' | t: code: application.title | escape }}"
+                          >
+                            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="m1 1 8 8M9 1 1 9" stroke="currentColor" stroke-width="1.2"/></svg>
+                          </button>
+                        </li>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </ul>
+                {%- endif -%}
+              </details>
+            {%- endif -%}
+
+            {%- if settings.cart_note_enabled -%}
+              <details class="bo-cart-page__disclosure" data-bo-key="BoCartNoteDisclosure" {% if cart.note != blank %}open{% endif %}>
+                <summary>
+                  <span>{{ 'bo_cart_page.note' | t }}</span>
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10M5 0v10" stroke="currentColor" stroke-width="1.2"/></svg>
+                </summary>
+                <label class="visually-hidden" for="BoCartNote">{{ 'bo_cart_page.note' | t }}</label>
+                <textarea id="BoCartNote" class="bo-cart-page__input bo-cart-page__note-field" name="note" form="BoCartForm" rows="3" maxlength="500" data-bo-cart-note>{{ cart.note | escape }}</textarea>
+              </details>
+            {%- endif -%}
+
+            {%- if cart.cart_level_discount_applications.size > 0 -%}
+              <ul class="bo-cart-page__savings" role="list">
+                {%- for application in cart.cart_level_discount_applications -%}
+                  <li>
+                    <span>{{ application.title | escape }}</span>
+                    <span>−{% render 'format-price', price: application.total_allocated_amount, type: 'plain' %}</span>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- endif -%}
+
+            <div class="bo-cart-page__total">
+              <span>{{ 'bo_cart_page.total' | t }}</span>
+              <span class="bo-cart-page__total-value">{% render 'format-price', price: cart.total_price, type: 'plain', with_currency: settings.currency_code_enabled %}</span>
+            </div>
+            <p class="bo-cart-page__note">{{ 'bo_cart_page.tax_note' | t }}</p>
+
+            <button type="submit" name="checkout" form="BoCartForm" class="bo-cart-page__checkout"{% if cart.empty? %} disabled{% endif %}>
+              {{- 'bo_cart_page.checkout' | t -}}
+            </button>
+
+            {%- if settings.cart_summary_message != blank -%}
+              <p class="bo-cart-page__note">{{ settings.cart_summary_message | escape }}</p>
+            {%- endif -%}
+            {%- if settings.cart_trust_one != blank or settings.cart_trust_two != blank -%}
+              <p class="bo-cart-page__note">
+                {%- if settings.cart_trust_one != blank -%}<span>{{ settings.cart_trust_one | escape }}</span>{%- endif -%}
+                {%- if settings.cart_trust_one != blank and settings.cart_trust_two != blank %} • {% endif -%}
+                {%- if settings.cart_trust_two != blank -%}<span>{{ settings.cart_trust_two | escape }}</span>{%- endif -%}
+              </p>
+            {%- endif -%}
+
+            {%- if settings.cart_payment_image != blank -%}
+              <div class="bo-cart-page__payments-image">
+                {%- if settings.cart_payment_caption != blank -%}
+                  <p>{{ settings.cart_payment_caption | escape }}</p>
+                {%- endif -%}
+                {%- render 'image', image: settings.cart_payment_image, widths: '280, 420, 560, 760, 1000', width: 1000, sizes: '(min-width: 990px) 400px, calc(100vw - 32px)', alt: settings.cart_payment_alt, bare: true -%}
+              </div>
+            {%- elsif settings.cart_payment_icons_enabled and shop.enabled_payment_types.size > 0 -%}
+              <div class="bo-cart-page__payment-icons" role="group" aria-label="{{ 'bo_cart.payment_methods' | t | escape }}">
+                {%- for type in shop.enabled_payment_types -%}
+                  {{ type | payment_type_svg_tag: class: 'bo-cart-page__payment-icon' }}
+                {%- endfor -%}
+              </div>
+            {%- endif -%}
+          </div>
+        </aside>
+      </div>
+    {%- endif -%}
+  </div>
+{% endblock %}

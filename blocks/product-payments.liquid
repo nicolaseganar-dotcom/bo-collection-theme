@@ -1,0 +1,71 @@
+{% doc %}
+  Installment banners (Mercado Pago, Venti). Each provider shows its merchant image when set,
+  else a text card. Settings: pdp_show_payment_options, pdp_payment_{mp,venti}_{enabled,image,
+  title,detail}, pdp_payment_terms.
+
+  @example
+  {% block 'product-payments' %}{% endblock %}
+{% enddoc %}
+{%- if settings.pdp_show_payment_options -%}
+  {%- if settings.pdp_payment_mp_enabled or settings.pdp_payment_venti_enabled -%}
+    <div
+      class="bo-pdp__payments"
+      role="group"
+      aria-label="{{ 'bo_pdp.payments.label' | t | escape }}"
+      {{ block.shopify_attributes }}
+    >
+      {%- for payment_index in (1..2) -%}
+        {%- liquid
+          if payment_index == 1
+            assign payment_enabled = settings.pdp_payment_mp_enabled
+            assign payment_image = settings.pdp_payment_mp_image
+            assign payment_title = settings.pdp_payment_mp_title
+            assign payment_detail = settings.pdp_payment_mp_detail
+            assign payment_provider = 'Mercado Pago'
+          else
+            assign payment_enabled = settings.pdp_payment_venti_enabled
+            assign payment_image = settings.pdp_payment_venti_image
+            assign payment_title = settings.pdp_payment_venti_title
+            assign payment_detail = settings.pdp_payment_venti_detail
+            assign payment_provider = 'Venti'
+          endif
+        -%}
+        {%- if payment_enabled -%}
+          {%- if payment_image != blank -%}
+            {%- assign payment_alt = payment_provider | append: ': ' | append: payment_title | append: '. ' | append: payment_detail -%}
+            {% render 'image',
+              image: payment_image,
+              bare: true,
+              class: 'bo-pdp__payment-image',
+              width: 1200,
+              widths: '320, 480, 640, 960, 1200',
+              sizes: '(max-width: 749px) calc(100vw - 40px), 480px',
+              alt: payment_alt
+            %}
+          {%- else -%}
+            <div class="bo-pdp__payment">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 10h18M6 15h4"/></svg>
+              <div class="bo-pdp__payment-copy">
+                <span class="bo-pdp__payment-title">{{ payment_title | escape }}</span>
+                {%- if payment_detail != blank -%}
+                  <span class="bo-pdp__payment-detail">{{ payment_detail | escape }}</span>
+                {%- endif -%}
+              </div>
+              <span class="bo-pdp__payment-provider">{{ payment_provider }}</span>
+            </div>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- if settings.pdp_payment_terms != blank -%}
+        <p class="bo-pdp__payments-note">{{ settings.pdp_payment_terms | escape }}</p>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.payments",
+  "settings": []
+}
+{% endschema %}

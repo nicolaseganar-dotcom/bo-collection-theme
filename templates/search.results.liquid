@@ -1,0 +1,33 @@
+{% layout none %}
+{%- comment -%}
+  Fragment: GET {{ routes.search_url }}?view=results&q=<terms>&type=product[&page=N]
+  (OWNER: agent 1; the listing reuses the same product card snippet as collections).
+  Contract: data-bo-fragment="search-results" with data-count, data-terms, data-performed and
+  data-next-url (infinite scroll appends the next page with fragments.apply mode 'append').
+{%- endcomment -%}
+{%- paginate search.results by 24 -%}
+  {%- assign offset = paginate.current_offset -%}
+  <div
+    class="bo-grid"
+    data-bo-fragment="search-results"
+    data-terms="{{ search.terms | escape }}"
+    data-count="{{ search.results_count }}"
+    data-performed="{{ search.performed }}"
+    {% if paginate.next %}
+      data-next-url="{{ paginate.next.url }}"
+    {% endif %}
+  >
+    {%- for result in search.results -%}
+      {%- if result.object_type == 'product' -%}
+        {%- assign index = offset | plus: forloop.index -%}
+        <div data-bo-key="product-{{ result.id }}">
+          {%- if forloop.first -%}
+            {%- render 'product-card', card_product: result, index: index, css: true, id_suffix: 'search' -%}
+          {%- else -%}
+            {%- render 'product-card', card_product: result, index: index, id_suffix: 'search' -%}
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+{%- endpaginate -%}

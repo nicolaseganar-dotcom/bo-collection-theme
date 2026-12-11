@@ -1,0 +1,167 @@
+{%- comment -%}
+  Product page (owner: agent 3). Port of Horizon sections/eme-pdp-color-fixed.liquid +
+  sections/eme-recomendados.liquid, composed from product-* blocks.
+  Desktop (≥1024px): sticky thumbnail rail · gallery · sticky info panel with its own scroll.
+  Phones/tablets: native scroll-snap slider + thumbnail strip, stacked info, sticky buy bar.
+  Merchant content comes from theme settings (`pdp_*`) and product metafields:
+  custom.grupo_de_productos (colour siblings), custom.guia_de_tallas (size-guide image),
+  bo_conversion.size_guide (verified chart), bo_catalog.canonical_product (presentations).
+  Behaviour: assets/product.js (@bo/product). Product JSON-LD is printed by meta-tags.
+{%- endcomment -%}
+{%- liquid
+  assign has_size_option = false
+  for product_option in product.options_with_values
+    assign option_name = product_option.name | downcase
+    if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida'
+      assign has_size_option = true
+    endif
+  endfor
+
+  # Colour siblings: the product group metaobject (same source as Horizon's color_products setting).
+  assign linked_color_products = product.metafields.custom.grupo_de_productos.value.productos.value
+  assign has_linked_colors = false
+  for color_product in linked_color_products
+    if color_product.id != product.id and color_product.url != blank
+      assign has_linked_colors = true
+    endif
+  endfor
+
+  # Men/women presentations of one canonical garment.
+  assign presentation_original = product.metafields.bo_catalog.canonical_product.value | default: product
+  assign presentation_original_collections = presentation_original.collections | map: 'handle'
+  assign presentation_men_handle = presentation_original.handle | append: '-hombre'
+  assign presentation_women_handle = presentation_original.handle | append: '-mujer'
+  assign presentation_men = all_products[presentation_men_handle]
+  assign presentation_women = all_products[presentation_women_handle]
+  assign presentation_men_original = presentation_men.metafields.bo_catalog.canonical_product.value
+  assign presentation_women_original = presentation_women.metafields.bo_catalog.canonical_product.value
+  assign presentation_men_collections = presentation_men.collections | map: 'handle'
+  assign presentation_women_collections = presentation_women.collections | map: 'handle'
+  unless presentation_men_original.id == presentation_original.id and presentation_men_collections contains 'hombre'
+    assign presentation_men = blank
+    if presentation_original_collections contains 'hombre'
+      assign presentation_men = presentation_original
+    endif
+  endunless
+  unless presentation_women_original.id == presentation_original.id and presentation_women_collections contains 'mujer'
+    assign presentation_women = blank
+    if presentation_original_collections contains 'mujer'
+      assign presentation_women = presentation_original
+    endif
+  endunless
+
+  # Size guide sources: description table, verified chart (bo_conversion.size_guide), image metafield.
+  assign size_chart = product.metafields.bo_conversion.size_guide.value
+  assign size_chart_valid = false
+  assign size_chart_product_id = product.id | prepend: 'gid://shopify/Product/'
+  if size_chart != blank and size_chart.productId == size_chart_product_id and size_chart.source.verified == true
+    assign size_source_hash = product.description | sha256
+    if size_chart.source.kind == 'description_html' and size_chart.source.sha256 == size_source_hash
+      assign size_chart_valid = true
+    endif
+  endif
+  assign guide_image = product.metafields.custom.guia_de_tallas.value
+  assign guide_table = blank
+  assign table_parts = product.description | split: '<table'
+  for table_part in table_parts offset: 1
+    assign table_inner = table_part | split: '</table>' | first
+    assign table_heading = table_inner | split: '</thead>' | first | downcase
+    if table_inner contains 'bo-size-chart' or table_heading contains 'talla'
+      assign guide_table = table_inner | prepend: '<table' | append: '</table>'
+      break
+    endif
+  endfor
+  assign has_size_guide = false
+  if has_size_option or guide_image != blank or guide_table != blank or size_chart_valid
+    assign has_size_guide = true
+  endif
+-%}
+{{ 'product.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-pdp-slot' %}
+  <section
+    id="BoPdp"
+    class="bo-pdp full-width"
+    aria-label="{{ product.title | escape }}"
+    data-bo-pdp
+    data-bo-module="@bo/product"
+    data-bo-load="eager"
+    data-product-id="{{ product.id }}"
+    data-reserve-header-space="{{ settings.pdp_reserve_header_space }}"
+    data-header-safe-gap="{{ settings.pdp_header_safe_gap }}"
+    style="
+      --bo-pdp-canvas: {{ settings.pdp_canvas_color }};
+      --bo-pdp-panel: {{ settings.pdp_panel_color }};
+      --bo-pdp-text: {{ settings.pdp_text_color }};
+      --bo-pdp-muted: {{ settings.pdp_muted_color }};
+      --bo-pdp-line: {{ settings.pdp_line_color }};
+      --bo-pdp-button: {{ settings.pdp_button_color }};
+      --bo-pdp-button-text: {{ settings.pdp_button_text_color }};
+      --bo-pdp-desktop-media-scale: {{ settings.pdp_desktop_media_scale }}%;
+      --bo-pdp-mobile-media-scale: {{ settings.pdp_mobile_media_scale }}%;
+    "
+  >
+    <div class="bo-pdp__shell">
+      {% block 'product-gallery', product: product %}{% endblock %}
+
+      <aside class="bo-pdp__info-wrap">
+        <div class="bo-pdp__info">
+          {% block 'product-header', product: product, variant: product.selected_or_first_available_variant %}{% endblock %}
+          {% block 'product-express', product: product, variant: product.selected_or_first_available_variant %}{% endblock %}
+          {% block 'product-presentations',
+            product: product,
+            men: presentation_men,
+            women: presentation_women,
+            original: presentation_original
+          %}
+          {% endblock %}
+          {% block 'product-model-info' %}{% endblock %}
+          {% if has_linked_colors %}
+            {% block 'product-colors',
+              product: product,
+              siblings: linked_color_products
+            %}
+            {% endblock %}
+          {% endif %}
+          {% block 'product-buy',
+            product: product,
+            variant: product.selected_or_first_available_variant,
+            has_linked_colors: has_linked_colors
+          %}
+          {% endblock %}
+          {% if has_size_guide %}
+            {% block 'product-size-guide', has_size_option: has_size_option %}
+              {% render 'product-measurements',
+                product: product,
+                title: settings.pdp_size_guide_title,
+                guide_table: guide_table,
+                size_chart: size_chart,
+                size_chart_valid: size_chart_valid,
+                image: guide_image
+              %}
+            {% endblock %}
+          {% endif %}
+          {% if has_size_option %}
+            {% block 'product-size-finder', finder_product: presentation_original %}{% endblock %}
+          {% endif %}
+          {% block 'product-delivery', product: product %}
+            {% if has_size_option %}
+              {% render 'size-alternatives', product: product, linked_color_products: linked_color_products %}
+            {% endif %}
+          {% endblock %}
+          {% block 'product-gift-note' %}{% endblock %}
+          {% block 'product-payments' %}{% endblock %}
+          {% block 'product-whatsapp', product: product %}{% endblock %}
+          {% block 'product-accordions', product: product, guide_table: guide_table %}{% endblock %}
+        </div>
+      </aside>
+    </div>
+
+    {% block 'product-sticky-bar', variant: product.selected_or_first_available_variant %}{% endblock %}
+    {% block 'product-data', product: product %}{% endblock %}
+  </section>
+{% endblock %}
+
+{% block 'container', tag: 'div', classes: 'bo-pdp-rec-slot' %}
+  {% block 'product-recommendations', product: product %}{% endblock %}
+{% endblock %}

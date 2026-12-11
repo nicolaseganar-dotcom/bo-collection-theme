@@ -1,0 +1,325 @@
+/*
+ * BO critical CSS. Inlined in <head> by layout/theme.liquid through `inline_asset_content`,
+ * which refuses files of 15 KB or more: keep this file under that budget. Only rules needed for
+ * the first paint of every template live here (reset, typography, layout shell, utilities).
+ * Area styles go in their own asset (header.css, product-card.css, …). Tokens: snippets/css-variables.
+ */
+
+/* ---------- Reset (Horizon base.css essentials the BO CSS assumes) ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* The window is the page scroller. Keep the gutter so scroll lock doesn't shift the page. */
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font-family: var(--font-body--family);
+  font-style: var(--font-body--style);
+  font-weight: var(--font-body--weight);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-foreground);
+  background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variation-settings: 'slnt' 0;
+}
+
+/* Never make a page wrapper a scroll container: sticky, scroll restoration and observers rely on window. */
+main {
+  display: block;
+  flex: 1 0 auto;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  width: 100%;
+  height: auto;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+input,
+textarea,
+select {
+  border-radius: var(--style-border-radius-inputs);
+}
+
+select {
+  background-color: var(--color-background);
+  color: currentcolor;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading--family);
+  font-weight: var(--font-heading--weight);
+  font-size: inherit;
+  line-height: 1.1;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+p:empty {
+  display: none;
+}
+
+strong,
+b {
+  font-weight: var(--font-body--weight-bold);
+}
+
+dialog {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+/* ---------- Layout shell ---------- */
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 10px 14px;
+  border-radius: var(--bo-radius);
+  background: var(--color-foreground);
+  color: var(--color-background);
+  font-weight: var(--font-body--weight-bold);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Header slot: fixed floating bar; the slot reserves its height so content never jumps. */
+.bo-header-slot {
+  position: relative;
+  z-index: 50;
+}
+
+.bo-footer-slot {
+  margin-top: auto;
+}
+
+/*
+ * Container block grid: constrained by default, `.full-width` children span the viewport.
+ * BO uses the 16px gutter at every width.
+ */
+.block-container {
+  --page-margin: var(--bo-gutter);
+  --content-width: min(calc(var(--page-width) - var(--page-margin) * 2), calc(100% - var(--page-margin) * 2));
+  --content-margin: minmax(var(--page-margin), 1fr);
+  --content-grid: var(--content-margin) var(--content-width) var(--content-margin);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--content-grid);
+  text-align: var(--text-align, left);
+  width: 100%;
+}
+
+.block-container > * {
+  grid-column: 2;
+}
+
+.block-container > .full-width {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Utilities ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.bo-gutter {
+  padding-inline: var(--bo-gutter);
+}
+
+.bo-heading {
+  font-family: var(--font-heading--family);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 24px;
+  letter-spacing: -0.5px;
+}
+
+.bo-grid {
+  --bo-cols: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--bo-cols), minmax(0, 1fr));
+  gap: var(--bo-gap-y) var(--bo-gap);
+}
+
+@media (min-width: 750px) {
+  .bo-grid {
+    --bo-cols: 4;
+  }
+}
+
+.bo-tile {
+  background: var(--bo-tile);
+  border-radius: var(--bo-radius);
+  overflow: hidden;
+}
+
+/* Image snippet wrapper */
+.image {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+/* format-price snippet */
+.bo-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bo-price--sale {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.bo-price--sale .bo-price__current {
+  color: var(--bo-sale);
+}
+
+.bo-price__compare {
+  color: var(--bo-compare);
+}
+
+/* Buttons shared by every area */
+.bo-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--bo-radius);
+  background: var(--bo-beige);
+  color: var(--color-foreground);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  transition: opacity 0.16s ease, background-color 0.16s ease;
+}
+
+.bo-button--dark {
+  background: var(--color-foreground);
+  color: var(--color-background);
+}
+
+.bo-button:disabled,
+.bo-button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.bo-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,59 @@
+{% doc %}
+  Dispatch information under the add button: preorder notice (with WhatsApp help when
+  configured), "¿Buscas otra talla?" size alternatives, the delivery region selector
+  (RM / Otra región) and the shipping policy link.
+
+  @param {product} product - Product shown on the page.
+  @param {string} [content] - Size alternatives (snippets/size-alternatives.liquid) rendered by the template.
+
+  @example
+  {% block 'product-delivery', product: product %}{% render 'size-alternatives', product: product %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign preorder_key = product.tags | join: ' ' | prepend: ' ' | prepend: product.title | downcase
+  assign preorder = false
+  if preorder_key contains 'preventa' or preorder_key contains 'pre-order' or preorder_key contains 'preorder'
+    assign preorder = true
+  endif
+-%}
+<div
+  class="bo-pdp__delivery"
+  role="group"
+  aria-label="{{ 'bo_conversion.dispatch_information' | t | escape }}"
+  {{ block.shopify_attributes }}
+>
+  {%- if preorder -%}
+    <strong>{{ 'bo_conversion.preorder_label' | t }}</strong>
+    <p>{{ 'bo_conversion.preorder_prompt' | t }}</p>
+    {%- if settings.pdp_show_whatsapp and settings.pdp_whatsapp_number != blank -%}
+      {%- liquid
+        assign wa_number = settings.pdp_whatsapp_number | remove: ' ' | remove: '+' | remove: '-' | remove: '(' | remove: ')' | remove: '.'
+        assign preorder_intro = 'bo_conversion.preorder_help_message' | t
+      -%}
+      {%- capture preorder_help_message -%}{{ preorder_intro }} {{ product.title }} — {{ canonical_url }}{%- endcapture -%}
+      <a
+        data-whatsapp-link
+        data-message-intro="{{ preorder_intro | escape }}"
+        href="https://wa.me/{{ wa_number }}?text={{ preorder_help_message | strip | url_encode }}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{- 'bo_conversion.preorder_help_label' | t -}}
+      </a>
+    {%- else -%}
+      <a href="#BoProductDetails" data-preorder-details>{{ 'bo_conversion.preorder_details' | t }}</a>
+    {%- endif -%}
+  {%- endif -%}
+  {{- content -}}
+  {% render 'delivery-region', context: 'product', is_preorder: preorder %}
+  {%- if shop.shipping_policy != blank -%}
+    <a href="{{ shop.shipping_policy.url }}">{{ 'bo_conversion.shipping_policy' | t }}</a>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.delivery",
+  "settings": []
+}
+{% endschema %}

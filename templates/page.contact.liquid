@@ -1,0 +1,104 @@
+{%- comment -%}
+  Contact page (OWNER: agent 4). Port of Horizon sections/contacto-eme-studios.liquid:
+  centred 500px column, 16px uppercase heading, underline fields whose labels are the
+  placeholders, beige ENVIAR MENSAJE button (black on hover), legal + WhatsApp lines.
+  Inputs are 16px below 750px (no iOS zoom). Merchant content: theme settings `pages_contact_*`.
+  Behaviour (@bo/pages): textarea auto-resize, focus on the server response, no double submit.
+{%- endcomment -%}
+{%- liquid
+  assign contact_heading = settings.pages_contact_heading | default: page.title
+  assign privacy_url = settings.pages_contact_privacy_url | default: shop.privacy_policy.url
+  assign whatsapp_url = settings.pages_contact_whatsapp_url
+  if whatsapp_url == blank and settings.footer_whatsapp_number != blank
+    assign whatsapp_number = settings.footer_whatsapp_number | remove: ' ' | remove: '+' | remove: '-'
+    assign whatsapp_url = 'https://wa.me/' | append: whatsapp_number
+  endif
+-%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <section class="bo-page-contact" data-bo-page="contact" data-bo-module="@bo/pages" data-bo-load="idle">
+    <h1 class="bo-page-contact__heading">{{ contact_heading | escape }}</h1>
+
+    {%- form 'contact', id: 'BoContactForm', class: 'bo-page-contact__form' -%}
+      {%- if form.posted_successfully? -%}
+        <div class="bo-page-contact__feedback" role="status" tabindex="-1" data-bo-form-response>
+          {{ settings.pages_contact_success | escape }}
+        </div>
+      {%- endif -%}
+      {%- if form.errors -%}
+        <div id="BoContactErrors" class="bo-page-contact__feedback bo-page-contact__feedback--error" role="alert" tabindex="-1" data-bo-form-response>
+          {{ form.errors | default_errors }}
+        </div>
+      {%- endif -%}
+      <div class="bo-page-contact__field">
+        <label class="visually-hidden" for="BoContactName">{{ settings.pages_contact_name_label | escape }}</label>
+        <input
+          id="BoContactName"
+          type="text"
+          name="contact[name]"
+          value="{{ form.name | escape }}"
+          placeholder="{{ settings.pages_contact_name_label | escape }}"
+          autocomplete="name"
+          maxlength="120"
+          required
+        >
+      </div>
+      <div class="bo-page-contact__field">
+        <label class="visually-hidden" for="BoContactEmail">{{ settings.pages_contact_email_label | escape }}</label>
+        <input
+          id="BoContactEmail"
+          type="email"
+          name="contact[email]"
+          value="{{ form.email | escape }}"
+          placeholder="{{ settings.pages_contact_email_label | escape }}"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          inputmode="email"
+          maxlength="254"
+          required
+          {% if form.errors contains 'email' %}
+            aria-invalid="true" aria-describedby="BoContactErrors"
+          {% endif %}
+        >
+      </div>
+      <div class="bo-page-contact__field bo-page-contact__field--message">
+        <label class="visually-hidden" for="BoContactMessage">{{ settings.pages_contact_message_label | escape }}</label>
+        <textarea
+          id="BoContactMessage"
+          name="contact[body]"
+          placeholder="{{ settings.pages_contact_message_label | escape }}"
+          rows="1"
+          maxlength="5000"
+          required
+          data-bo-autoresize
+        >{{ form.body | escape }}</textarea>
+      </div>
+      <button type="submit" class="bo-page-contact__submit" data-bo-submit>
+        {{- settings.pages_contact_button_label | escape -}}
+      </button>
+    {%- endform -%}
+
+    <div class="bo-page-contact__legal">
+      {%- if settings.pages_contact_legal_text != blank -%}
+        <p>
+          {{ settings.pages_contact_legal_text | escape }}
+          {% if privacy_url != blank -%}
+            <a href="{{ privacy_url | escape }}">{{ settings.pages_contact_privacy_label | escape }}</a>
+          {%- endif %}
+        </p>
+      {%- endif -%}
+      {%- if settings.pages_contact_whatsapp_text != blank -%}
+        <p>
+          {{ settings.pages_contact_whatsapp_text | escape }}
+          {% if whatsapp_url != blank and settings.pages_contact_whatsapp_label != blank -%}
+            <a href="{{ whatsapp_url | escape }}" target="_blank" rel="noopener noreferrer">{{ settings.pages_contact_whatsapp_label | escape }}</a>
+          {%- else -%}
+            {{ settings.pages_contact_whatsapp_label | escape }}
+          {%- endif %}
+        </p>
+      {%- endif -%}
+    </div>
+  </section>
+{% endblock %}

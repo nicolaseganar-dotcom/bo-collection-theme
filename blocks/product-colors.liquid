@@ -1,0 +1,88 @@
+{% doc %}
+  Colour selector made of the sibling products in the same product group
+  (custom.grupo_de_productos → productos). Each thumbnail links to its product page; the
+  current one carries aria-current. Siblings with nothing available are dimmed, struck through
+  and announced as "(agotado)".
+
+  @param {product} product - Product shown on the page.
+  @param {product[]} siblings - Products of the colour group (may include the current one).
+
+  @example
+  {% block 'product-colors', product: product, siblings: siblings %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign sold_out_suffix = 'bo_pdp.colors.sold_out_suffix' | t
+  assign current_listed = false
+  for color_product in siblings
+    if color_product.id == product.id
+      assign current_listed = true
+      break
+    endif
+  endfor
+  # "Otros colores" when the product also has several colour variants.
+  assign variant_colors = false
+  for product_option in product.options_with_values
+    assign option_name = product_option.name | downcase
+    if option_name contains 'color' or option_name contains 'colour' or option_name contains 'tono'
+      if product_option.values.size > 1
+        assign variant_colors = true
+      endif
+    endif
+  endfor
+-%}
+<div class="bo-pdp__color-products" role="group" aria-labelledby="BoColorLabel" {{ block.shopify_attributes }}>
+  <div class="bo-pdp__option-head">
+    <span id="BoColorLabel" class="bo-pdp__option-label">
+      {%- if variant_colors -%}
+        {{- 'bo_pdp.colors.other' | t -}}
+      {%- else -%}
+        {{- 'bo_pdp.colors.single' | t -}}
+      {%- endif -%}
+    </span>
+  </div>
+  <nav class="bo-pdp__color-list" aria-label="{{ 'bo_pdp.colors.nav' | t | escape }}">
+    {%- unless current_listed -%}
+      {%- capture color_label -%}{{ product.title | escape }}{% unless product.available %}{{ sold_out_suffix }}{% endunless %}{%- endcapture -%}
+      <a
+        class="bo-pdp__color-link{% unless product.available %} is-soldout{% endunless %}"
+        href="{{ product.url }}"
+        aria-current="page"
+        aria-label="{{ color_label }}"
+        title="{{ color_label }}"
+      >
+        {%- if product.featured_image != blank -%}
+          {% render 'image', image: product.featured_image, bare: true, width: 192, widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', alt: '' %}
+        {%- else -%}
+          <span class="bo-pdp__color-fallback">{{ product.title | escape }}</span>
+        {%- endif -%}
+      </a>
+    {%- endunless -%}
+    {%- for color_product in siblings -%}
+      {%- if color_product.url != blank -%}
+        {%- capture color_label -%}{{ color_product.title | escape }}{% unless color_product.available %}{{ sold_out_suffix }}{% endunless %}{%- endcapture -%}
+        <a
+          class="bo-pdp__color-link{% unless color_product.available %} is-soldout{% endunless %}"
+          href="{{ color_product.url }}"
+          {% if color_product.id == product.id %}
+            aria-current="page"
+          {% endif %}
+          aria-label="{{ color_label }}"
+          title="{{ color_label }}"
+        >
+          {%- if color_product.featured_image != blank -%}
+            {% render 'image', image: color_product.featured_image, bare: true, width: 192, widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', alt: '' %}
+          {%- else -%}
+            <span class="bo-pdp__color-fallback">{{ color_product.title | escape }}</span>
+          {%- endif -%}
+        </a>
+      {%- endif -%}
+    {%- endfor -%}
+  </nav>
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.colors",
+  "settings": []
+}
+{% endschema %}

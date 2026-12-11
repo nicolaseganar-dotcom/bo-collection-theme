@@ -1,0 +1,132 @@
+{% doc %}
+  Home hero (EME): full-bleed 100svh image with separate mobile crop, giant wordmark headline and
+  two captions underneath; the whole hero is one link. The image is the page LCP: preloaded per
+  breakpoint and rendered eager with fetchpriority high. OWNER: agent 2.
+  Content: theme settings `home_hero_*` (Configuración del tema → Inicio).
+  Self-contained: callers leave the body empty.
+
+
+  @example
+  {% block 'hero' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign desktop_image = settings.home_hero_image | default: settings.home_hero_image_mobile
+  assign mobile_image = settings.home_hero_image_mobile | default: desktop_image
+  assign split_mobile = false
+  if mobile_image != blank and mobile_image != desktop_image
+    assign split_mobile = true
+  endif
+  assign hero_tag = 'div'
+  if settings.home_hero_link != blank
+    assign hero_tag = 'a'
+  endif
+  assign label = settings.home_hero_link_label | default: settings.home_hero_heading
+  assign overlay = settings.home_hero_overlay | default: 0 | divided_by: 100.0
+  assign mobile_widths = '430, 640, 860, 1080, 1290' | split: ', '
+  assign desktop_widths = '750, 1000, 1280, 1536, 1920, 2400, 3200'
+-%}
+{%- if split_mobile -%}
+  {%- capture mobile_srcset -%}
+    {%- for w in mobile_widths -%}
+      {%- assign wn = w | plus: 0 -%}
+      {{ mobile_image | image_url: width: wn }} {{ w }}w{% unless forloop.last %}, {% endunless %}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- capture desktop_srcset -%}
+    {%- assign dws = desktop_widths | split: ', ' -%}
+    {%- for w in dws -%}
+      {%- assign wn = w | plus: 0 -%}
+      {{ desktop_image | image_url: width: wn }} {{ w }}w{% unless forloop.last %}, {% endunless %}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- comment -%}
+    Preload only the crop the current breakpoint will use (LCP). image_tag preload cannot carry
+    a media query, so it would fetch both crops on every device.
+  {%- endcomment -%}
+  {% # theme-check-disable AssetPreload %}
+  <link rel="preload" as="image" href="{{ mobile_image | image_url: width: 860 }}" imagesrcset="{{ mobile_srcset | strip }}" imagesizes="100vw" media="(max-width: 749px)" fetchpriority="high">
+  <link rel="preload" as="image" href="{{ desktop_image | image_url: width: 1920 }}" imagesrcset="{{ desktop_srcset | strip }}" imagesizes="100vw" media="(min-width: 750px)" fetchpriority="high">
+  {% # theme-check-enable AssetPreload %}
+{%- endif -%}
+<section
+  class="bo-home-hero full-width"
+  style="--hero-color: {{ settings.home_hero_text_color }}; --hero-overlay: {{ overlay }};"
+  {{ block.shopify_attributes }}
+>
+  <{{ hero_tag }}
+    class="bo-home-hero__frame"
+    {% if hero_tag == 'a' %}
+      href="{{ settings.home_hero_link | escape }}"
+      {% if label != blank %}
+        aria-label="{{ label | escape }}"
+      {% endif %}
+    {% endif %}
+  >
+    <picture class="bo-home-hero__media">
+      {%- if split_mobile -%}
+        <source
+          media="(max-width: 749px)"
+          srcset="{{ mobile_srcset | strip }}"
+          sizes="100vw"
+          width="{{ mobile_image.width }}"
+          height="{{ mobile_image.height }}"
+        >
+      {%- endif -%}
+      {%- if desktop_image != blank -%}
+        {%- if split_mobile -%}
+          {% render 'image',
+            image: desktop_image,
+            bare: true,
+            class: 'bo-home-hero__img',
+            width: 3200,
+            widths: desktop_widths,
+            sizes: '100vw',
+            loading: 'eager',
+            fetchpriority: 'high'
+          %}
+        {%- else -%}
+          {% render 'image',
+            image: desktop_image,
+            bare: true,
+            class: 'bo-home-hero__img',
+            width: 3200,
+            widths: desktop_widths,
+            sizes: '100vw',
+            loading: 'eager',
+            fetchpriority: 'high',
+            preload: true
+          %}
+        {%- endif -%}
+      {%- else -%}
+        {{ 'lifestyle-1' | placeholder_svg_tag: 'bo-home-hero__img bo-home-hero__placeholder' }}
+      {%- endif -%}
+    </picture>
+    {%- if overlay > 0 -%}
+      <span class="bo-home-hero__overlay" aria-hidden="true"></span>
+    {%- endif -%}
+    {%- if settings.home_hero_heading != blank or settings.home_hero_caption_left != blank or settings.home_hero_caption_right != blank -%}
+      <span class="bo-home-hero__content">
+        {%- if settings.home_hero_heading != blank -%}
+          <span class="bo-home-hero__wordmark">{{ settings.home_hero_heading | escape }}</span>
+        {%- endif -%}
+        {%- if settings.home_hero_caption_left != blank or settings.home_hero_caption_right != blank -%}
+          <span class="bo-home-hero__captions">
+            <span>{{ settings.home_hero_caption_left | escape }}</span>
+            <span>{{ settings.home_hero_caption_right | escape }}</span>
+          </span>
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </{{ hero_tag }}>
+  <h1 class="visually-hidden">
+    {{- settings.home_hero_heading | default: shop.name | escape -}}
+    {%- if settings.home_hero_caption_left != blank %} · {{ settings.home_hero_caption_left | escape }}{% endif -%}
+  </h1>
+</section>
+
+{% schema %}
+{
+  "name": "t:bo_home.hero",
+  "settings": []
+}
+{% endschema %}

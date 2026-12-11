@@ -1,0 +1,190 @@
+{% doc %}
+  "Shop the look" (current BO design, ported from Horizon `bo-floating-looks`): each look pairs
+  two products shown as flat garment photos floating on a square board, with both names and
+  prices underneath. Looks are scroll-snap stops (native swipe, overscroll contained); arrow
+  buttons appear only when the track can scroll. OWNER: agent 2. Behaviour: @bo/home (arrows).
+  Content: theme settings `home_looks_title` and `home_look_<1-4>_*`; a look needs both products
+  and both photos. Self-contained: callers leave the body empty.
+
+
+  @example
+  {% block 'shop-the-look' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign look_count = 0
+  for n in (1..4)
+    assign prefix = 'home_look_' | append: n | append: '_'
+    assign k1 = prefix | append: 'outer_product'
+    assign k2 = prefix | append: 'inner_product'
+    assign k3 = prefix | append: 'outer_photo'
+    assign k4 = prefix | append: 'inner_photo'
+    if settings[k1] != blank and settings[k2] != blank and settings[k3] != blank and settings[k4] != blank
+      assign look_count = look_count | plus: 1
+    endif
+  endfor
+  assign uid = 'BoLooks'
+-%}
+{%- if look_count > 0 -%}
+  <section
+    class="bo-home-looks full-width{% if look_count > 1 %} bo-home-looks--scroll-m{% endif %}{% if look_count > 2 %} bo-home-looks--scroll-t{% endif %}{% if look_count > 3 %} bo-home-looks--scroll-d{% endif %}"
+    aria-labelledby="{{ uid }}-title"
+    {% if look_count > 1 %}
+      data-bo-home-looks
+      data-bo-module="@bo/home"
+      data-bo-load="visible"
+    {% endif %}
+    {{ block.shopify_attributes }}
+  >
+    <header class="bo-home-looks__header">
+      <h2 id="{{ uid }}-title" class="bo-home-looks__title">{{ settings.home_looks_title | escape }}</h2>
+      {%- if look_count > 1 -%}
+        <div class="bo-home-looks__controls" hidden>
+          <button type="button" data-step="-1" aria-label="{{ 'bo_home.look_previous' | t }}" aria-controls="{{ uid }}-track" disabled>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m12.5 3.5-6.5 6.5 6.5 6.5"/></svg>
+          </button>
+          <button type="button" data-step="1" aria-label="{{ 'bo_home.look_next' | t }}" aria-controls="{{ uid }}-track">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m7.5 3.5 6.5 6.5-6.5 6.5"/></svg>
+          </button>
+        </div>
+      {%- endif -%}
+    </header>
+    <div
+      class="bo-home-looks__track"
+      id="{{ uid }}-track"
+      style="--look-columns: {{ look_count | at_most: 3 }}; --tablet-look-columns: {{ look_count | at_most: 2 }};"
+      tabindex="0"
+      role="region"
+      aria-labelledby="{{ uid }}-title"
+    >
+      {%- for n in (1..4) -%}
+        {%- liquid
+          assign prefix = 'home_look_' | append: n | append: '_'
+          assign k_name = prefix | append: 'name'
+          assign k1 = prefix | append: 'outer_product'
+          assign k2 = prefix | append: 'inner_product'
+          assign k3 = prefix | append: 'outer_photo'
+          assign k4 = prefix | append: 'inner_photo'
+          assign outer = settings[k1]
+          assign inner = settings[k2]
+          assign outer_photo = settings[k3]
+          assign inner_photo = settings[k4]
+          if outer == blank or inner == blank or outer_photo == blank or inner_photo == blank
+            continue
+          endif
+        -%}
+        <article class="bo-home-looks__look" data-bo-look>
+          {%- if settings[k_name] != blank -%}
+            <h3 class="bo-home-looks__look-title">{{ settings[k_name] | escape }}</h3>
+          {%- endif -%}
+          <div class="bo-home-looks__board">
+            {%- for position in (1..2) -%}
+              {%- liquid
+                if position == 1
+                  assign item = outer
+                  assign shot = outer_photo
+                else
+                  assign item = inner
+                  assign shot = inner_photo
+                endif
+              -%}
+              <a class="bo-home-looks__garment bo-home-looks__garment--{{ position }}" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                {% render 'image',
+                  image: shot,
+                  bare: true,
+                  width: 1000,
+                  widths: '180, 260, 360, 480, 640, 800, 1000',
+                  sizes: '(min-width: 1024px) 23vw, (min-width: 640px) 29vw, 41vw',
+                  alt: ''
+                %}
+              </a>
+            {%- endfor -%}
+          </div>
+          <div class="bo-home-looks__items">
+            {%- for position in (1..2) -%}
+              {%- liquid
+                if position == 1
+                  assign item = outer
+                else
+                  assign item = inner
+                endif
+                assign variant = item.selected_or_first_available_variant
+                assign on_sale = false
+                if variant.compare_at_price > variant.price
+                  assign on_sale = true
+                endif
+              -%}
+              <a class="bo-home-looks__item" href="{{ item.url }}">
+                {%- comment -%} Express badge (eligibility ported from Horizon bo-express-badge). {%- endcomment -%}
+                {%- liquid
+                  assign eligible = false
+                  if settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' and item.available
+                    assign preorder = false
+                    assign canonical = item.metafields.bo_catalog.canonical_product.value
+                    for level in (1..2)
+                      assign source = item
+                      if level == 2
+                        if canonical == blank or canonical.id == item.id
+                          break
+                        endif
+                        assign source = canonical
+                      endif
+                      assign title_key = source.title | handleize
+                      assign template_key = source.template_suffix | handleize
+                      assign modality = source.metafields.bo_filters.modalidad_compra.value.system.handle
+                      assign preorder_note = source.metafields.custom.preventa.value
+                      if modality == 'preventa' or preorder_note != blank or title_key contains 'preventa' or title_key contains 'pre-order' or title_key contains 'preorder' or template_key contains 'preventa'
+                        assign preorder = true
+                        break
+                      endif
+                      for tag in source.tags
+                        assign key = tag | handleize
+                        if key contains 'preventa' or key contains 'pre-order' or key contains 'preorder'
+                          assign preorder = true
+                          break
+                        endif
+                      endfor
+                      if preorder
+                        break
+                      endif
+                    endfor
+                    unless preorder
+                      for purchasable_variant in item.variants
+                        if purchasable_variant.available and purchasable_variant.requires_shipping and purchasable_variant.inventory_management != blank and purchasable_variant.inventory_quantity > 0
+                          assign eligible = true
+                          break
+                        endif
+                      endfor
+                    endunless
+                  endif
+                -%}
+                {%- if eligible -%}
+                  <span class="bo-express-badge" data-bo-express-badge>
+                    {{- 'bo-express-truck.svg' | inline_asset_content -}}
+                    {{ 'bo_home.express_badge' | t }}
+                  </span>
+                {%- endif -%}
+                <span class="bo-home-looks__name">{{ item.title | escape }}</span>
+                <span class="bo-home-looks__money">
+                  {%- if on_sale -%}
+                    <s><span class="visually-hidden">{{ 'content.price_regular' | t }} </span>{% render 'format-price', price: variant.compare_at_price, type: 'plain' %}</s>
+                  {%- endif -%}
+                  <strong {% if on_sale %}class="bo-home-looks__sale"{% endif %}>
+                    <span class="visually-hidden">{% if on_sale %}{{ 'content.price_sale' | t }}{% else %}{{ 'content.price_regular' | t }}{% endif %} </span>
+                    {%- render 'format-price', price: variant.price, type: 'plain' -%}
+                  </strong>
+                </span>
+              </a>
+            {%- endfor -%}
+          </div>
+        </article>
+      {%- endfor -%}
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:bo_home.looks",
+  "settings": []
+}
+{% endschema %}

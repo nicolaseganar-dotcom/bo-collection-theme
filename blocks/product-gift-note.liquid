@@ -1,0 +1,30 @@
+{% doc %}
+  Seasonal note under the delivery block ("Ideal para regalar"). Text: pdp_gift_note; hidden
+  after pdp_gift_note_until (ISO date, e.g. 2026-12-22T23:59:00-03:00) or when empty.
+
+  @example
+  {% block 'product-gift-note' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign show_gift_note = false
+  if settings.pdp_gift_note != blank
+    assign show_gift_note = true
+    if settings.pdp_gift_note_until != blank
+      assign gift_note_now = 'now' | date: '%s' | plus: 0
+      assign gift_note_end = settings.pdp_gift_note_until | date: '%s' | plus: 0
+      if gift_note_end > 0 and gift_note_now > gift_note_end
+        assign show_gift_note = false
+      endif
+    endif
+  endif
+-%}
+{%- if show_gift_note -%}
+  <p class="bo-pdp__gift-note" {{ block.shopify_attributes }}>{{ settings.pdp_gift_note | escape }}</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.gift_note",
+  "settings": []
+}
+{% endschema %}

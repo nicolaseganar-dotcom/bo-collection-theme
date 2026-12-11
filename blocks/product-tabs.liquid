@@ -1,0 +1,142 @@
+{% doc %}
+  EME home product grid: "Heading Tab 1 / Tab 2 / Tab 3" (22px, inactive tabs at 30 %) with a
+  "Ver todo" link, above a 4 (desktop) / 2 (mobile) column grid of product cards. Inactive panels
+  stay in a <template> until first opened (no extra image requests). With one collection it is a
+  plain grid. OWNER: agent 2. Behaviour: @bo/home (tabs). Content: theme settings
+  `home_tabs_<slot>_*`. Self-contained: callers leave the body empty.
+
+  @param {string} slot - Settings slot: 'a' or 'b' (reads settings.home_tabs_<slot>_*)
+
+  @example
+  {% block 'product-tabs', slot: 'a' %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign key = 'home_tabs_' | append: slot | append: '_'
+  assign heading_key = key | append: 'heading'
+  assign limit_key = key | append: 'limit'
+  assign heading = settings[heading_key]
+  assign limit = settings[limit_key] | default: 8
+  assign uid = 'BoTabs-' | append: slot
+
+  assign tab_count = 0
+  assign first_url = ''
+  for n in (1..3)
+    assign c_key = key | append: 'tab' | append: n | append: '_collection'
+    if settings[c_key] != blank
+      assign tab_count = tab_count | plus: 1
+      if first_url == blank
+        assign first_url = settings[c_key].url
+      endif
+    endif
+  endfor
+-%}
+{%- if tab_count > 0 -%}
+  <div
+    id="{{ uid }}"
+    class="bo-home-tabs"
+    {% if tab_count > 1 %}
+      data-bo-home-tabs
+      data-bo-module="@bo/home"
+      data-bo-load="interaction"
+    {% endif %}
+    {{ block.shopify_attributes }}
+  >
+    <div class="bo-home-tabs__head">
+      <div class="bo-home-tabs__titles">
+        {%- if heading != blank -%}
+          <h2 class="bo-heading bo-home-tabs__heading" id="{{ uid }}-heading">{{ heading | escape }}</h2>
+        {%- endif -%}
+        {%- if tab_count > 1 -%}
+          <div
+            class="bo-heading bo-home-tabs__list"
+            role="tablist"
+            {% if heading != blank %}
+              aria-labelledby="{{ uid }}-heading"
+            {% endif %}
+          >
+            {%- assign tab_index = 0 -%}
+            {%- for n in (1..3) -%}
+              {%- liquid
+                assign c_key = key | append: 'tab' | append: n | append: '_collection'
+                assign l_key = key | append: 'tab' | append: n | append: '_label'
+                assign tab_collection = settings[c_key]
+                if tab_collection == blank
+                  continue
+                endif
+                assign tab_index = tab_index | plus: 1
+                assign tab_label = settings[l_key] | default: tab_collection.title
+              -%}
+              {%- if tab_index > 1 -%}
+                <span class="bo-home-tabs__sep" aria-hidden="true">/</span>
+              {%- endif -%}
+              <button
+                type="button"
+                role="tab"
+                id="{{ uid }}-tab-{{ tab_index }}"
+                class="bo-home-tabs__tab"
+                aria-controls="{{ uid }}-panel-{{ tab_index }}"
+                aria-selected="{% if tab_index == 1 %}true{% else %}false{% endif %}"
+                tabindex="{% if tab_index == 1 %}0{% else %}-1{% endif %}"
+                data-url="{{ tab_collection.url }}"
+              >
+                {{- tab_label | escape -}}
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+      {%- if settings.home_view_all_label != blank -%}
+        <a class="bo-home-tabs__all" href="{{ first_url }}" data-bo-view-all>{{ settings.home_view_all_label | escape }}</a>
+      {%- endif -%}
+    </div>
+
+    {%- assign tab_index = 0 -%}
+    {%- for n in (1..3) -%}
+      {%- liquid
+        assign c_key = key | append: 'tab' | append: n | append: '_collection'
+        assign panel_collection = settings[c_key]
+        if panel_collection == blank
+          continue
+        endif
+        assign tab_index = tab_index | plus: 1
+        assign card_suffix = uid | append: '-' | append: tab_index
+        assign ctx_key = panel_collection.handle | append: ' ' | append: panel_collection.title | downcase
+        assign ctx = 'general'
+        if ctx_key contains 'mujer' or ctx_key contains 'women' or ctx_key contains 'girl'
+          assign ctx = 'mujer'
+        elsif ctx_key contains 'hombre' or ctx_key contains '-men' or ctx_key contains ' men'
+          assign ctx = 'hombre'
+        endif
+      -%}
+      <div
+        id="{{ uid }}-panel-{{ tab_index }}"
+        class="bo-home-tabs__panel"
+        {% if tab_count > 1 %}
+          role="tabpanel" aria-labelledby="{{ uid }}-tab-{{ tab_index }}" tabindex="0"
+        {% endif %}
+        {% if tab_index > 1 %}
+          hidden
+        {% endif %}
+      >
+        {%- if tab_index > 1 -%}<template>{%- endif -%}
+        <ul class="bo-card-grid" role="list">
+          {%- for product in panel_collection.products limit: limit -%}
+            <li>
+              {% render 'product-card', card_product: product, context: ctx, id_suffix: card_suffix, index: forloop.index %}
+            </li>
+          {%- else -%}
+            <li class="bo-home-tabs__empty">{{ 'bo_conversion.collection_empty' | t }}</li>
+          {%- endfor -%}
+        </ul>
+        {%- if tab_index > 1 -%}</template>{%- endif -%}
+      </div>
+    {%- endfor -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:bo_home.tabs_a",
+  "settings": []
+}
+{% endschema %}

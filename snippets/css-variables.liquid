@@ -1,0 +1,57 @@
+{% doc %}
+  Emits the @font-face rules and every global CSS custom property (`--font-*`, colours and the
+  BO design tokens `--bo-*`). Rendered once in the <head> of each layout, before any stylesheet.
+  Area CSS must read these variables instead of hard-coding hex values or font families.
+
+  @example
+  {% render 'css-variables' %}
+{% enddoc %}
+
+{%- liquid
+  assign body_font = settings.type_body_font
+  assign body_font_bold = body_font | font_modify: 'weight', 'bold'
+  assign heading_font = settings.type_heading_font
+-%}
+
+{% style %}
+  {{ body_font | font_face: font_display: 'swap' }}
+  {{ body_font_bold | font_face: font_display: 'swap' }}
+  {%- if heading_font.family != body_font.family or heading_font.weight != body_font_bold.weight %}
+    {{ heading_font | font_face: font_display: 'swap' }}
+  {%- endif %}
+
+  :root {
+    --font-body--family: {{ body_font.family }}, {{ body_font.fallback_families }};
+    --font-body--style: {{ body_font.style }};
+    --font-body--weight: {{ body_font.weight }};
+    --font-body--weight-bold: {{ body_font_bold.weight | default: 700 }};
+    --font-heading--family: {{ heading_font.family }}, {{ heading_font.fallback_families }};
+    --font-heading--style: {{ heading_font.style }};
+    --font-heading--weight: {{ heading_font.weight }};
+
+    --page-width: {{ settings.max_page_width }};
+    --color-background: {{ settings.background_color }};
+    --color-foreground: {{ settings.foreground_color }};
+    --color-foreground-rgb: {{ settings.foreground_color.red }} {{ settings.foreground_color.green }} {{ settings.foreground_color.blue }};
+    --color-muted: {{ settings.muted_color }};
+    --color-line: {{ settings.line_color }};
+
+    --bo-ink: {{ settings.foreground_color }};
+    --bo-beige: {{ settings.bo_beige }};
+    --bo-sale: {{ settings.bo_sale_color }};
+    --bo-compare: rgb(0 0 0 / 20%);
+    --bo-tile: {{ settings.bo_tile_color }};
+    --bo-gutter: {{ settings.bo_gutter }}px;
+    --bo-gap: {{ settings.bo_grid_gap }}px;
+    --bo-gap-y: 24px;
+    --bo-radius: {{ settings.bo_radius }}px;
+    --bo-radius-pill: 6px;
+    --bo-radius-panel: 10px;
+    --bo-logo-height: {{ settings.logo_height }}px;
+    --bo-header-height: 92px;
+    --bo-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+    --bo-glass: rgb(255 255 255 / 78%);
+    --bo-glass-blur: 26px;
+    --style-border-radius-inputs: {{ settings.bo_radius }}px;
+  }
+{% endstyle %}

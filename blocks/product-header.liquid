@@ -1,0 +1,86 @@
+{% doc %}
+  PDP heading: breadcrumb back to home, product title with the wishlist bookmark, and the
+  price row (sale saving badge, struck-through compare-at, current price). @bo/product keeps the
+  price row and the bookmark in sync with the selected variant and `eme_wishlist_v1`.
+  Settings: pdp_show_breadcrumb, pdp_home_url, pdp_home_label, pdp_show_saving_percent.
+
+  @param {product} product - Product shown on the page.
+  @param {variant} variant - Selected (or first available) variant.
+
+  @example
+  {% block 'product-header', product: product, variant: selected_variant %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign on_sale = false
+  if variant.compare_at_price > variant.price
+    assign on_sale = true
+  endif
+  assign saving_percent = 0
+  if on_sale and variant.available
+    assign saving_percent = variant.compare_at_price | minus: variant.price | times: 100.0 | divided_by: variant.compare_at_price | round
+  endif
+  assign product_title = product.title | escape
+  assign home_label = settings.pdp_home_label
+  if home_label == blank
+    assign home_label = 'bo_pdp.home' | t
+  endif
+-%}
+<div class="bo-pdp__header" {{ block.shopify_attributes }}>
+  {%- if settings.pdp_show_breadcrumb -%}
+    <div class="bo-pdp__top-row">
+      <a class="bo-pdp__breadcrumb" href="{{ settings.pdp_home_url | default: routes.root_url }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>{{ home_label | escape }}</span>
+      </a>
+    </div>
+  {%- endif -%}
+
+  <div class="bo-pdp__heading-row">
+    <h1 class="bo-pdp__title">{{ product_title }}</h1>
+    <button
+      class="bo-pdp__wish"
+      type="button"
+      data-wishlist-button
+      data-label-save="{{ 'bo_pdp.wishlist.save' | t: title: product_title }}"
+      data-label-remove="{{ 'bo_pdp.wishlist.remove' | t: title: product_title }}"
+      aria-label="{{ 'bo_pdp.wishlist.save' | t: title: product_title }}"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6.75 3.75h10.5a.75.75 0 0 1 .75.75v16.76a.75.75 0 0 1-1.18.616L12 18.67l-4.82 3.21A.75.75 0 0 1 6 21.26V4.5a.75.75 0 0 1 .75-.75Z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="bo-pdp__price-row{% if on_sale %} is-sale{% endif %}" data-price-row aria-live="polite">
+    {%- if settings.pdp_show_saving_percent -%}
+      <span
+        class="bo-pdp__saving"
+        data-bo-saving
+        data-template="{{ 'bo_pdp.saving' | t: percent: '__PERCENT__' }}"
+        {% if saving_percent < 1 %}
+          hidden
+        {% endif %}
+      >
+        {{- 'bo_pdp.saving' | t: percent: saving_percent -}}
+      </span>
+    {%- endif -%}
+    <s class="bo-pdp__compare-price{% unless on_sale %} is-hidden{% endunless %}" data-compare-price>
+      {%- if on_sale -%}
+        {%- render 'format-price', price: variant.compare_at_price, type: 'plain' -%}
+      {%- endif -%}
+    </s>
+    <span class="bo-pdp__price" data-product-price>
+      {%- render 'format-price', price: variant.price, type: 'plain' -%}
+    </span>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.header",
+  "settings": []
+}
+{% endschema %}

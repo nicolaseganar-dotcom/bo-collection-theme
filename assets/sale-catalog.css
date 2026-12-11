@@ -1,0 +1,307 @@
+/*
+ * sale-catalog.css — OWNER: agent 2. Sale catalogue (templates/collection.bo-black.liquid),
+ * ported from Horizon bo-black-catalog. Cards: product-card.css. Without JS the tier and
+ * discount links filter with :target; with JS @bo/sale-catalog sets [data-filter-ready].
+ */
+.bo-sale {
+  --bo-sale-ink: #080808;
+  padding: calc(var(--bo-header-height, 92px) + 16px - var(--bo-header-overlap, 0px)) 0 52px;
+  color: var(--bo-sale-ink);
+}
+
+.bo-sale__toolbar,
+.bo-sale__categories,
+.bo-sale__tools,
+.bo-sale__modes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bo-sale__tools[hidden] {
+  display: none;
+}
+
+.bo-sale__toolbar {
+  justify-content: space-between;
+  min-width: 0;
+  padding: 16px;
+  background: var(--bo-tile);
+}
+
+.bo-sale__categories {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.bo-sale__categories::-webkit-scrollbar {
+  display: none;
+}
+
+.bo-sale__categories a {
+  position: relative;
+  padding: 9px 11px;
+  border-radius: var(--bo-radius-pill);
+  background: rgb(255 255 255 / 87%);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.bo-sale__categories a[aria-current='page'] {
+  background: #151515;
+  color: #fff;
+}
+
+.bo-sale__modes {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #e7e6e3;
+}
+
+.bo-sale__modes button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 28px;
+  padding: 5px;
+  border-radius: var(--bo-radius-pill);
+  color: #606060;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bo-sale__modes button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+
+.bo-sale__modes svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.25;
+}
+
+.bo-sale__narrow {
+  display: none;
+}
+
+.bo-sale__intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px;
+}
+
+.bo-sale__intro p {
+  margin: 0;
+  color: #535353;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bo-sale:not([data-filter-ready]):has(:target:not(#ofertas-todo)) [data-offer-count] {
+  visibility: hidden;
+}
+
+.bo-sale__filters {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.bo-sale__filters a,
+.bo-sale__percentages a {
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 37px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: #dedede;
+  color: #191919;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  scroll-margin-block-start: 10rem;
+}
+
+.bo-sale :is(.bo-sale__filters, .bo-sale__percentages) a[aria-current='true'],
+.bo-sale:not([data-filter-ready]) :is(.bo-sale__filters, .bo-sale__percentages) a:target,
+.bo-sale:not([data-filter-ready]):not(:has(a:target)) .bo-sale__filters a:first-child {
+  background: #151515;
+  color: #fff;
+}
+
+.bo-sale__percentages {
+  display: flex;
+  gap: 6px;
+  margin: 6px 16px 0;
+  padding: 3px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.bo-sale__percentages a {
+  flex: 0 0 auto;
+  min-width: 62px;
+  background: #f2f2f2;
+  scroll-snap-align: start;
+}
+
+.bo-sale .bo-sale__products {
+  --bo-cols: 4;
+  margin-top: 16px;
+  padding: 0 var(--bo-gutter);
+}
+
+.bo-sale[data-columns='1'] .bo-sale__products {
+  --bo-cols: 2;
+}
+
+.bo-sale[data-columns='3'] .bo-sale__products {
+  --bo-cols: 6;
+}
+
+.bo-sale__item {
+  min-width: 0;
+}
+
+.bo-sale__item[hidden],
+.bo-sale:not([data-filter-ready]):has(#hasta-19990:target) .bo-sale__item:not([data-tier='1']),
+.bo-sale:not([data-filter-ready]):has(#hasta-29990:target) .bo-sale__item:is([data-tier='3'], [data-tier='4']),
+.bo-sale:not([data-filter-ready]):has(#hasta-39990:target) .bo-sale__item[data-tier='4'],
+.bo-sale__empty-budget {
+  display: none;
+}
+
+.bo-sale:not([data-filter-ready]):has(#hasta-19990:target) .bo-sale__empty-low,
+.bo-sale:not([data-filter-ready]):has(#hasta-29990:target) .bo-sale__empty-mid,
+.bo-sale:not([data-filter-ready]):has(#hasta-39990:target) .bo-sale__empty-high,
+.bo-sale[data-filter-empty] .bo-sale__empty-budget {
+  display: block;
+}
+
+.bo-sale__empty-budget,
+.bo-sale__empty,
+.bo-sale__pages {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px 16px;
+  font-size: 14px;
+}
+
+.bo-sale__empty-budget a,
+.bo-sale__pages a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.bo-sale__pages {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.bo-sale :is(a, button):focus-visible {
+  outline: 2px solid var(--bo-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 749px) {
+  .bo-sale__toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .bo-sale__categories {
+    flex-basis: 100%;
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+
+  .bo-sale__categories a {
+    padding: 9px;
+  }
+
+  .bo-sale__categories a::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  .bo-sale__tools {
+    margin-left: auto;
+  }
+
+  .bo-sale__wide {
+    display: none;
+  }
+
+  .bo-sale__narrow {
+    display: inline;
+  }
+
+  .bo-sale__modes button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .bo-sale__intro {
+    margin: 16px 8px 12px;
+  }
+
+  .bo-sale__filters {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .bo-sale__filters a {
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .bo-sale__filters a,
+  .bo-sale__percentages a {
+    min-height: 44px;
+  }
+
+  .bo-sale__percentages {
+    margin-inline: 8px;
+  }
+
+  .bo-sale .bo-sale__products {
+    --bo-cols: 2;
+    row-gap: 20px;
+  }
+
+  .bo-sale[data-columns='1'] .bo-sale__products {
+    --bo-cols: 1;
+  }
+
+  .bo-sale[data-columns='3'] .bo-sale__products {
+    --bo-cols: 3;
+  }
+}
+
+@media (max-width: 749px) and (scripting: enabled) {
+  /* Keeps the toolbar height stable until the tools are revealed (no layout shift). */
+  .bo-sale__toolbar:has([data-tools][hidden]) {
+    padding-bottom: 60px;
+  }
+}

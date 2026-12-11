@@ -1,0 +1,929 @@
+{% doc %}
+  BO header (EME style), rebuilt from the Horizon `sections/header.liquid` monolith.
+  Floating glass bar with the beige ticker (Christmas countdown + express RM popover), desktop
+  hover panels (Hombre / Mujer link grids, Colecciones card rail, language), the mobile menu
+  (tabs, links, promos, payment benefits, account, language), and the shells of the search
+  overlay, cart drawer and wishlist drawer.
+
+  Behaviour is split into on-demand modules (assets/header.js, search-overlay.js,
+  cart-drawer.js, wishlist-drawer.js) loaded through @bo/loader. Merchant content lives in theme
+  settings with the `header_` prefix (group «Encabezado»). The regions below (category links,
+  express popover, mobile menu, search overlay, cart and wishlist drawer shells) are inline so
+  Theme Check can follow them; the cart drawer content is the `cart.drawer` fragment.
+
+  @param {string} [content] - Unused. Callers leave the body empty.
+
+  @example
+  {% block 'header' %}{% endblock %}
+{% enddoc %}
+
+{%- liquid
+  assign men = settings.header_men_collection
+  assign women = settings.header_women_collection
+  assign featured_menu = settings.header_featured_menu
+  assign fallback_menu = settings.header_search_menu
+  assign logo = settings.header_logo | default: settings.logo
+  assign language_label = localization.language.iso_code | upcase
+
+  assign show_express = false
+  if settings.bo_express_rm_enabled and localization.country.iso_code == 'CL'
+    assign show_express = true
+  endif
+
+  comment
+    Christmas countdown: Liquid renders the current phase (no empty flash, no layout shift),
+    header.js keeps it ticking. Before the regions cut-off -> message_before; until the RM
+    cut-off -> message_rm; afterwards hidden.
+  endcomment
+  assign xmas_text = ''
+  assign xmas_sr = ''
+  assign xmas_on = false
+  if settings.bo_xmas_enabled and settings.bo_xmas_cutoff_rm != blank and settings.bo_xmas_cutoff_regiones != blank
+    assign xmas_on = true
+    assign xmas_now = 'now' | date: '%s' | plus: 0
+    assign xmas_regiones = settings.bo_xmas_cutoff_regiones | date: '%s' | plus: 0
+    assign xmas_rm = settings.bo_xmas_cutoff_rm | date: '%s' | plus: 0
+    assign xmas_message = ''
+    if xmas_now < xmas_regiones
+      assign xmas_left = xmas_regiones | minus: xmas_now
+      assign xmas_message = settings.header_xmas_message_before
+    elsif xmas_now < xmas_rm
+      assign xmas_left = xmas_rm | minus: xmas_now
+      assign xmas_message = settings.header_xmas_message_rm
+    endif
+    if xmas_message != blank
+      assign xmas_days = xmas_left | divided_by: 86400
+      assign xmas_hours = xmas_left | modulo: 86400 | divided_by: 3600 | prepend: '0' | slice: -2, 2
+      assign xmas_minutes = xmas_left | modulo: 3600 | divided_by: 60 | prepend: '0' | slice: -2, 2
+      assign xmas_seconds = xmas_left | modulo: 60 | prepend: '0' | slice: -2, 2
+      if xmas_days > 0
+        assign xmas_time = xmas_days | append: 'D ' | append: xmas_hours | append: 'H ' | append: xmas_minutes | append: 'M'
+      else
+        assign xmas_time = xmas_hours | append: 'H ' | append: xmas_minutes | append: 'M ' | append: xmas_seconds | append: 'S'
+      endif
+      assign xmas_text = xmas_message | replace: '{tiempo}', xmas_time | upcase
+      assign months = 'bo_header.months' | t | split: ','
+      assign rm_month = settings.bo_xmas_cutoff_rm | slice: 5, 2 | plus: 0 | minus: 1
+      assign regiones_month = settings.bo_xmas_cutoff_regiones | slice: 5, 2 | plus: 0 | minus: 1
+      assign rm_day = settings.bo_xmas_cutoff_rm | slice: 8, 2 | plus: 0
+      assign regiones_day = settings.bo_xmas_cutoff_regiones | slice: 8, 2 | plus: 0
+      assign rm_date = 'bo_header.xmas_date' | t: day: rm_day, month: months[rm_month]
+      assign regiones_date = 'bo_header.xmas_date' | t: day: regiones_day, month: months[regiones_month]
+      if xmas_now < xmas_regiones
+        assign xmas_sr = 'bo_header.xmas_sr' | t: rm: rm_date, regiones: regiones_date
+      else
+        assign xmas_sr = 'bo_header.xmas_sr_rm' | t: rm: rm_date
+      endif
+    endif
+  endif
+
+  comment
+    Colecciones rail: collection links of the collections menu (and their children), then the two
+    promo collections; de-duplicated, max 16.
+  endcomment
+  assign rail_handles = '|'
+  for link in featured_menu.links
+    if link.type == 'collection_link' and link.object != blank
+      assign key = link.object.handle | prepend: '|' | append: '|'
+      unless rail_handles contains key
+        assign rail_handles = rail_handles | append: link.object.handle | append: '|'
+      endunless
+    endif
+    for child in link.links
+      if child.type == 'collection_link' and child.object != blank
+        assign key = child.object.handle | prepend: '|' | append: '|'
+        unless rail_handles contains key
+          assign rail_handles = rail_handles | append: child.object.handle | append: '|'
+        endunless
+      endif
+    endfor
+  endfor
+  assign promo_urls = settings.header_promo_1_link | append: ' ' | append: settings.header_promo_2_link | split: ' '
+  for promo_url in promo_urls
+    if promo_url contains '/collections/'
+      assign handle = promo_url | split: '/collections/' | last | split: '?' | first | split: '/' | first
+      assign key = handle | prepend: '|' | append: '|'
+      if handle != blank and handle != 'all' and collections[handle] != blank
+        unless rail_handles contains key
+          assign rail_handles = rail_handles | append: handle | append: '|'
+        endunless
+      endif
+    endif
+  endfor
+  assign rail_list = rail_handles | split: '|' | compact
+-%}
+
+{%- assign men_links = '' -%}
+{%- assign women_links = '' -%}
+{%- for i in (1..2) -%}
+  {%- if i == 1 -%}
+    {%- assign category = men -%}
+  {%- else -%}
+    {%- assign category = women -%}
+  {%- endif -%}
+  {%- if category == blank -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- capture category_markup -%}
+{%- # Category link grid (desktop panel + mobile tab) -%}
+{%- liquid
+  assign category_links = blank
+  for link in featured_menu.links
+    if link.url == category.url and link.links != blank
+      assign category_links = link.links
+      break
+    endif
+  endfor
+-%}
+{%- capture secondary -%}
+  {%- if category_links != blank -%}
+    {%- for link in category_links -%}
+      <a href="{{ link.url }}">{{ link.title | escape }}</a>
+      {%- for child in link.links -%}
+        <a href="{{ child.url }}">{{ child.title | escape }}</a>
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- else -%}
+    {%- for filter in category.filters -%}
+      {%- if filter.param_name == 'filter.p.product_type' or filter.param_name == 'filter.p.t.category' -%}
+        {%- for value in filter.values -%}
+          {%- if value.count > 0 -%}
+            <a href="{{ category.url }}?{{ filter.param_name | url_encode }}={{ value.value | url_encode }}">{{ value.label | escape }}</a>
+          {%- endif -%}
+        {%- endfor -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign secondary = secondary | strip -%}
+{%- if secondary == blank -%}
+  {%- capture secondary -%}
+    {%- for product_type in category.all_types -%}
+      {%- if product_type != blank -%}
+        <a href="{{ category.url }}?filter.p.product_type={{ product_type | url_encode }}">{{ product_type | escape }}</a>
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if category.all_types == empty -%}
+      {%- for link in fallback_menu.links -%}
+        <a href="{{ link.url }}">{{ link.title | escape }}</a>
+      {%- endfor -%}
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- assign secondary = secondary | strip -%}
+{%- endif -%}
+<div class="bo-header-links">
+  <nav class="bo-header-links__primary" aria-label="{{ category.title | escape }}">
+    <a href="{{ category.url }}?sort_by=best-selling">{{ 'bo_header.best_sellers' | t }}</a>
+    <a href="{{ category.url }}?sort_by=created-descending">{{ 'bo_header.new_arrivals' | t }}</a>
+    <a href="{{ category.url }}">{{ 'bo_header.view_all' | t }}</a>
+    {%- if settings.header_event_label != blank -%}
+      <a class="bo-header__event" href="{{ settings.header_event_link | default: routes.all_products_collection_url }}">
+        {{- settings.header_event_label | escape -}}
+      </a>
+    {%- endif -%}
+  </nav>
+  {%- if secondary != blank -%}
+    <nav class="bo-header-links__secondary" aria-label="{{ 'bo_header.categories' | t | escape }}">
+      {{ secondary }}
+    </nav>
+  {%- endif -%}
+</div>
+  {%- endcapture -%}
+  {%- if i == 1 -%}
+    {%- assign men_links = category_markup -%}
+  {%- else -%}
+    {%- assign women_links = category_markup -%}
+  {%- endif -%}
+{%- endfor -%}
+
+<div class="bo-header-block" {{ block.shopify_attributes }}>
+  <header
+    class="bo-header"
+    id="BoHeader"
+    data-bo-header
+    data-bo-module="@bo/header"
+    data-bo-load="idle"
+    {% if xmas_on %}
+      data-xmas-rm="{{ settings.bo_xmas_cutoff_rm | escape }}"
+      data-xmas-regiones="{{ settings.bo_xmas_cutoff_regiones | escape }}"
+      data-xmas-before="{{ settings.header_xmas_message_before | escape }}"
+      data-xmas-after="{{ settings.header_xmas_message_rm | escape }}"
+    {% endif %}
+  >
+    <div class="bo-header__shell">
+      <div class="bo-header__ticker">
+        <div class="bo-header__ticker-track">
+          {%- for i in (1..8) -%}
+            <span{% unless forloop.first %} aria-hidden="true"{% endunless %}>
+              {%- if forloop.first and xmas_on -%}
+                <span class="visually-hidden" data-bo-xmas-sr{% if xmas_sr == blank %} hidden{% endif %}>{{ xmas_sr | escape }}</span>
+              {%- endif -%}
+              {%- if xmas_on -%}
+                <b class="bo-header__xmas" data-bo-xmas aria-hidden="true"{% if xmas_text == blank %} hidden{% endif %}>
+                  {{- xmas_text | escape }} ·{{ ' ' -}}
+                </b>
+              {%- endif -%}
+              {%- if show_express -%}
+                <b data-bo-express-badge>{{ 'bo_header.express_header' | t }} ·{{ ' ' }}</b>
+              {%- endif -%}
+              {{- settings.header_ticker_text | escape -}}
+            </span>
+          {%- endfor -%}
+        </div>
+        {%- # Express RM popover -%}
+{%- if settings.bo_express_rm_enabled and localization.country.iso_code == 'CL' -%}
+  <button
+    type="button"
+    class="bo-header__express-trigger"
+    popovertarget="BoExpressPopover"
+    aria-controls="BoExpressPopover"
+    data-bo-express-badge
+  >
+    <span class="visually-hidden">{{ 'bo_header.express_open' | t }}</span>
+  </button>
+  <div
+    popover="auto"
+    id="BoExpressPopover"
+    class="bo-express"
+    role="dialog"
+    aria-labelledby="BoExpressPopoverTitle"
+    data-bo-express-badge
+  >
+    <p class="bo-express__title" id="BoExpressPopoverTitle">{{ 'bo_header.express_title' | t }}</p>
+    <button
+      type="button"
+      class="bo-express__close"
+      popovertarget="BoExpressPopover"
+      popovertargetaction="hide"
+      aria-label="{{ 'bo_header.express_close' | t | escape }}"
+    >
+      {%- render 'header-icon', icon: 'close' -%}
+    </button>
+    <p>{{ 'bo_header.express_coverage' | t }}</p>
+    {%- if pages.informacion != blank -%}
+      <a href="{{ pages.informacion.url }}">{{ 'bo_header.express_more' | t }} <span aria-hidden="true">↗</span></a>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+      </div>
+
+      <div class="bo-header__bar" data-bo-module="@bo/header" data-bo-load="interaction">
+        <button
+          type="button"
+          class="bo-header__menu-toggle bo-header__icon-button"
+          aria-label="{{ 'bo_header.menu_open' | t | escape }}"
+          aria-expanded="false"
+          aria-controls="BoHeaderDrawer"
+          data-label-open="{{ 'bo_header.menu_open' | t | escape }}"
+          data-label-close="{{ 'bo_header.menu_close' | t | escape }}"
+          data-bo-drawer-toggle
+        >
+          {%- render 'header-icon', icon: 'menu' -%}
+        </button>
+
+        <nav class="bo-header__nav" aria-label="{{ 'bo_header.main_nav' | t | escape }}">
+          {%- if men != blank -%}
+            <button type="button" class="bo-header__link" aria-expanded="false" aria-controls="BoHeaderPanelMen" data-bo-panel-trigger>
+              {{- 'bo_header.men' | t -}}
+            </button>
+          {%- endif -%}
+          {%- if women != blank -%}
+            <button type="button" class="bo-header__link" aria-expanded="false" aria-controls="BoHeaderPanelWomen" data-bo-panel-trigger>
+              {{- 'bo_header.women' | t -}}
+            </button>
+          {%- endif -%}
+          {%- if rail_list.size > 0 -%}
+            <button type="button" class="bo-header__link" aria-expanded="false" aria-controls="BoHeaderPanelCollections" data-bo-panel-trigger>
+              {{- 'bo_header.collections' | t -}}
+            </button>
+          {%- endif -%}
+          {%- if settings.header_contact_label != blank -%}
+            <a class="bo-header__link" href="{{ settings.header_contact_link | default: routes.root_url }}">
+              {{- settings.header_contact_label | escape -}}
+            </a>
+          {%- endif -%}
+          {%- if settings.header_event_label != blank -%}
+            <a class="bo-header__link bo-header__event" href="{{ settings.header_event_link | default: routes.all_products_collection_url }}">
+              {{- settings.header_event_label | escape -}}
+            </a>
+          {%- endif -%}
+        </nav>
+
+        <a class="bo-header__logo" href="{{ routes.root_url }}" style="--bo-logo-width: {{ settings.header_logo_width }}px;">
+          {%- if logo != blank -%}
+            {%- assign logo_alt = 'bo_header.home' | t: shop: shop.name -%}
+            {{
+              logo
+              | image_url: width: 520
+              | image_tag:
+                widths: '130, 260, 390, 520',
+                sizes: '130px',
+                alt: logo_alt,
+                fetchpriority: 'high',
+                class: 'bo-header__logo-image'
+            }}
+          {%- else -%}
+            <span class="bo-header__logo-text">{{ shop.name | escape }}</span>
+          {%- endif -%}
+        </a>
+
+        <div class="bo-header__actions">
+          <button
+            type="button"
+            class="bo-header__wishlist bo-header__icon-button"
+            aria-label="{{ 'bo_header.wishlist_open' | t | escape }}"
+            aria-controls="WishlistDrawer"
+            aria-expanded="false"
+            data-bo-wishlist-open
+          >
+            {%- render 'header-icon', icon: 'bookmark' -%}
+            <span class="bo-header__wishlist-count" data-bo-wishlist-count hidden></span>
+          </button>
+          <button
+            type="button"
+            class="bo-header__link bo-header__language"
+            aria-expanded="false"
+            aria-controls="BoHeaderPanelLanguage"
+            data-bo-panel-trigger
+          >
+            {{- localization.country.name | escape }} | {{ language_label -}}
+            {%- render 'header-icon', icon: 'chevron-down' -%}
+          </button>
+          <a class="bo-header__link bo-header__account" href="{{ routes.account_url }}">{{ 'bo_header.account' | t }}</a>
+          <a
+            class="bo-header__link bo-header__search"
+            href="{{ routes.search_url }}"
+            aria-controls="SearchOverlay"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            data-bo-search-open
+          >
+            <span class="bo-header__label">{{ 'bo_header.search' | t }}</span>
+            {%- render 'header-icon', icon: 'search' -%}
+          </a>
+          <a
+            class="bo-header__link bo-header__cart"
+            href="{{ routes.cart_url }}"
+            aria-label="{{ 'bo_header.cart_open' | t: count: cart.item_count | escape }}"
+            data-label-one="{{ 'bo_header.cart_open.one' | t: count: '[count]' | escape }}"
+            data-label-other="{{ 'bo_header.cart_open.other' | t: count: '[count]' | escape }}"
+            aria-controls="CartDrawer"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            data-bo-cart-open
+            {% if cart.item_count > 0 %}
+              data-filled
+            {% endif %}
+          >
+            <span class="bo-header__label">{{ 'bo_header.cart' | t }}</span>
+            <span class="bo-header__count" data-bo-cart-count>{{ cart.item_count }}</span>
+            {%- render 'header-icon', icon: 'bag' -%}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    {%- comment -%} Desktop hover panels (≥1024px, fine pointer). {%- endcomment -%}
+    {%- for category in (1..2) -%}
+      {%- liquid
+        if forloop.first
+          assign category_collection = men
+          assign panel_id = 'BoHeaderPanelMen'
+          assign panel_links = men_links
+          assign fallback_image = settings.header_promo_1_image
+        else
+          assign category_collection = women
+          assign panel_id = 'BoHeaderPanelWomen'
+          assign panel_links = women_links
+          assign fallback_image = settings.header_promo_2_image
+        endif
+        if category_collection == blank
+          continue
+        endif
+        assign promo_image = category_collection.featured_image
+        if promo_image == blank
+          for item in category_collection.products limit: 6
+            if item.featured_image != blank
+              assign promo_image = item.featured_image
+              break
+            endif
+          endfor
+        endif
+        if promo_image == blank
+          assign promo_image = fallback_image
+        endif
+      -%}
+      <div class="bo-header__panel bo-header__panel--category" id="{{ panel_id }}" data-bo-panel hidden>
+        <div class="bo-header__panel-links">{{ panel_links }}</div>
+        {%- if promo_image != blank -%}
+          <a class="bo-header__promo" href="{{ category_collection.url }}">
+            {{- promo_image | image_url: width: 765 | image_tag: widths: '255, 510, 765', sizes: '255px', loading: 'lazy', alt: '' -}}
+            <span>{{ category_collection.title | escape }}</span>
+          </a>
+        {%- endif -%}
+      </div>
+    {%- endfor -%}
+
+    {%- if rail_list.size > 0 -%}
+      <div class="bo-header__panel bo-header__panel--collections" id="BoHeaderPanelCollections" data-bo-panel hidden>
+        <ul class="bo-header__rail" role="list" data-bo-rail>
+          {%- for handle in rail_list limit: 16 -%}
+            {%- assign rail_collection = collections[handle] -%}
+            {%- if rail_collection == blank -%}{%- continue -%}{%- endif -%}
+            <li>
+              <a class="bo-header__rail-card" href="{{ rail_collection.url }}" draggable="false">
+                <span class="bo-header__rail-media">
+                  {%- if rail_collection.featured_image != blank -%}
+                    {{- rail_collection.featured_image | image_url: width: 654 | image_tag: widths: '218, 436, 654', sizes: '218px', loading: 'lazy', alt: '', draggable: 'false' -}}
+                  {%- endif -%}
+                </span>
+                <span class="bo-header__rail-title">{{ rail_collection.title | escape }}</span>
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+
+    <div class="bo-header__panel bo-header__panel--language" id="BoHeaderPanelLanguage" data-bo-panel hidden>
+      <p class="bo-header__panel-heading">{{ 'bo_header.language' | t }}</p>
+      {%- form 'localization', id: 'BoHeaderLanguageForm' -%}
+        {%- for language in localization.available_languages -%}
+          <button
+            type="submit"
+            name="language_code"
+            value="{{ language.iso_code }}"
+            lang="{{ language.iso_code }}"
+            {% if language.iso_code == localization.language.iso_code %}
+              aria-current="true"
+            {% endif %}
+          >
+            {{- language.endonym_name | capitalize -}}
+          </button>
+        {%- endfor -%}
+      {%- endform -%}
+    </div>
+
+    {%- # Mobile menu -%}
+{%- liquid
+  assign first_tab = 'collections'
+  if women != blank
+    assign first_tab = 'women'
+  endif
+  if men != blank
+    assign first_tab = 'men'
+  endif
+-%}
+<div class="bo-header__drawer" id="BoHeaderDrawer" data-bo-drawer hidden>
+  <div class="bo-header__drawer-inner">
+    <div class="bo-header__tabs" role="tablist" aria-label="{{ 'bo_header.mobile_tabs' | t | escape }}">
+      {%- if men != blank -%}
+        <button type="button" role="tab" id="BoHeaderTabMen" aria-controls="BoHeaderTabpanelMen" aria-selected="{% if first_tab == 'men' %}true{% else %}false{% endif %}"{% unless first_tab == 'men' %} tabindex="-1"{% endunless %}>
+          {{- 'bo_header.men' | t -}}
+        </button>
+      {%- endif -%}
+      {%- if women != blank -%}
+        <button type="button" role="tab" id="BoHeaderTabWomen" aria-controls="BoHeaderTabpanelWomen" aria-selected="{% if first_tab == 'women' %}true{% else %}false{% endif %}"{% unless first_tab == 'women' %} tabindex="-1"{% endunless %}>
+          {{- 'bo_header.women' | t -}}
+        </button>
+      {%- endif -%}
+      <button type="button" role="tab" id="BoHeaderTabCollections" aria-controls="BoHeaderTabpanelCollections" aria-selected="{% if first_tab == 'collections' %}true{% else %}false{% endif %}"{% unless first_tab == 'collections' %} tabindex="-1"{% endunless %}>
+        {{- 'bo_header.collections' | t -}}
+      </button>
+    </div>
+
+    {%- if men != blank -%}
+      <div class="bo-header__card bo-header__tabpanel" role="tabpanel" id="BoHeaderTabpanelMen" aria-labelledby="BoHeaderTabMen"{% unless first_tab == 'men' %} hidden{% endunless %}>
+        {%- if settings.header_event_label != blank -%}
+          <a class="bo-header__campaign bo-header__event" href="{{ men.url }}">
+            <span>{{ settings.header_event_label | escape }} <span class="visually-hidden">· {{ 'bo_header.men' | t }}</span></span>
+            {%- render 'header-icon', icon: 'arrow-right' -%}
+          </a>
+        {%- endif -%}
+        {{ men_links }}
+      </div>
+    {%- endif -%}
+    {%- if women != blank -%}
+      <div class="bo-header__card bo-header__tabpanel" role="tabpanel" id="BoHeaderTabpanelWomen" aria-labelledby="BoHeaderTabWomen"{% unless first_tab == 'women' %} hidden{% endunless %}>
+        {%- if settings.header_event_label != blank -%}
+          <a class="bo-header__campaign bo-header__event" href="{{ women.url }}">
+            <span>{{ settings.header_event_label | escape }} <span class="visually-hidden">· {{ 'bo_header.women' | t }}</span></span>
+            {%- render 'header-icon', icon: 'arrow-right' -%}
+          </a>
+        {%- endif -%}
+        {{ women_links }}
+      </div>
+    {%- endif -%}
+    <div class="bo-header__card bo-header__tabpanel bo-header__tabpanel--collections" role="tabpanel" id="BoHeaderTabpanelCollections" aria-labelledby="BoHeaderTabCollections"{% unless first_tab == 'collections' %} hidden{% endunless %}>
+      <p class="bo-header__eyebrow">{{ 'bo_header.collections' | t }}</p>
+      <nav class="bo-header__featured" aria-label="{{ 'bo_header.collections' | t | escape }}">
+        {%- for link in featured_menu.links -%}
+          {%- case link.type -%}
+            {%- when 'page_link', 'policy_link', 'blog_link', 'article_link' -%}
+              {%- continue -%}
+          {%- endcase -%}
+          <a href="{{ link.url }}">{{ link.title | escape }}</a>
+        {%- endfor -%}
+      </nav>
+      {%- if fallback_menu.links != blank -%}
+        <p class="bo-header__eyebrow">{{ 'bo_header.categories' | t }}</p>
+        <nav class="bo-header__plain-links" aria-label="{{ 'bo_header.categories' | t | escape }}">
+          {%- for link in fallback_menu.links -%}
+            <a href="{{ link.url }}">{{ link.title | escape }}</a>
+          {%- endfor -%}
+        </nav>
+      {%- endif -%}
+      {%- capture help_links -%}
+        {%- for link in featured_menu.links -%}
+          {%- case link.type -%}
+            {%- when 'page_link', 'policy_link', 'blog_link', 'article_link' -%}
+              <a href="{{ link.url }}">{{ link.title | escape }}</a>
+          {%- endcase -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- if help_links != blank -%}
+        <p class="bo-header__eyebrow">{{ 'bo_header.help' | t }}</p>
+        <nav class="bo-header__plain-links" aria-label="{{ 'bo_header.help' | t | escape }}">{{ help_links }}</nav>
+      {%- endif -%}
+    </div>
+
+    <nav class="bo-header__card bo-header__secondary" aria-label="{{ 'bo_header.main_nav' | t | escape }}">
+      {%- if settings.header_contact_label != blank -%}
+        <a href="{{ settings.header_contact_link | default: routes.root_url }}">{{ settings.header_contact_label | escape }}</a>
+      {%- endif -%}
+      {%- if settings.header_mobile_link_1_label != blank -%}
+        <a href="{{ settings.header_mobile_link_1 | default: routes.all_products_collection_url }}">{{ settings.header_mobile_link_1_label | escape }}</a>
+      {%- endif -%}
+      {%- if settings.header_mobile_link_2_label != blank -%}
+        <a href="{{ settings.header_mobile_link_2 | default: routes.all_products_collection_url }}">{{ settings.header_mobile_link_2_label | escape }}</a>
+      {%- endif -%}
+    </nav>
+
+    {%- if settings.header_promo_1_image != blank or settings.header_promo_2_image != blank -%}
+      <div class="bo-header__promos">
+        {%- for i in (1..2) -%}
+          {%- liquid
+            if forloop.first
+              assign promo_image = settings.header_promo_1_image
+              assign promo_title = settings.header_promo_1_title
+              assign promo_link = settings.header_promo_1_link
+            else
+              assign promo_image = settings.header_promo_2_image
+              assign promo_title = settings.header_promo_2_title
+              assign promo_link = settings.header_promo_2_link
+            endif
+          -%}
+          {%- if promo_image != blank -%}
+            <a class="bo-header__promo bo-header__promo--tile" href="{{ promo_link | default: routes.all_products_collection_url }}">
+              {{- promo_image | image_url: width: 700 | image_tag: widths: '300, 450, 600, 700', sizes: '(min-width: 750px) 360px, 46vw', loading: 'lazy', alt: '' -}}
+              <span>{{ promo_title | escape }}</span>
+            </a>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    {%- if settings.header_payment_mp_logo != blank or settings.header_payment_venti_logo != blank -%}
+      <section class="bo-header__card bo-header__payment" aria-labelledby="BoHeaderPaymentHeading">
+        <p class="bo-header__payment-heading" id="BoHeaderPaymentHeading">{{ 'bo_header.payment_heading' | t }}</p>
+        <div class="bo-header__payment-grid">
+          {%- if settings.header_payment_mp_logo != blank -%}
+            {{- settings.header_payment_mp_logo | image_url: width: 800 | image_tag: widths: '320, 480, 640, 800', sizes: '(min-width: 750px) 380px, 45vw', loading: 'lazy', alt: settings.header_payment_mp_alt -}}
+          {%- endif -%}
+          {%- if settings.header_payment_venti_logo != blank -%}
+            {{- settings.header_payment_venti_logo | image_url: width: 800 | image_tag: widths: '320, 480, 640, 800', sizes: '(min-width: 750px) 380px, 45vw', loading: 'lazy', alt: settings.header_payment_venti_alt -}}
+          {%- endif -%}
+        </div>
+        {%- if settings.header_payment_terms != blank -%}
+          <details class="bo-header__terms">
+            <summary>{{ 'bo_header.payment_terms' | t }}{% render 'header-icon', icon: 'chevron-down' %}</summary>
+            <div class="bo-header__terms-content">{{ settings.header_payment_terms }}</div>
+          </details>
+        {%- endif -%}
+      </section>
+    {%- endif -%}
+
+    <button type="button" class="bo-header__card bo-header__drawer-row" aria-controls="WishlistDrawer" aria-expanded="false" data-bo-wishlist-open>
+      {{- 'bo_header.favorites' | t -}}
+    </button>
+    <a class="bo-header__card bo-header__drawer-row" href="{{ routes.account_url }}">{{ 'bo_header.account' | t }}</a>
+    <details class="bo-header__card bo-header__drawer-language">
+      <summary>
+        <span>{{ 'bo_header.language' | t }}</span>
+        <span>{{ language_label }}</span>
+      </summary>
+      {%- form 'localization', id: 'BoHeaderMobileLanguageForm' -%}
+        {%- for language in localization.available_languages -%}
+          <button
+            type="submit"
+            name="language_code"
+            value="{{ language.iso_code }}"
+            lang="{{ language.iso_code }}"
+            {% if language.iso_code == localization.language.iso_code %}
+              aria-current="true"
+            {% endif %}
+          >
+            {{- language.endonym_name | capitalize -}}
+          </button>
+        {%- endfor -%}
+      {%- endform -%}
+    </details>
+  </div>
+</div>
+
+  </header>
+
+  <div class="bo-header__backdrop" data-bo-header-backdrop hidden></div>
+
+  {%- # Search overlay -%}
+{%- liquid
+  assign search_menu = settings.header_search_menu
+  assign search_collection = settings.header_search_collection
+  assign default_heading = 'bo_header.best_sellers' | t
+-%}
+<dialog
+  id="SearchOverlay"
+  class="bo-dialog bo-search"
+  aria-labelledby="SearchOverlayTitle"
+  data-bo-module="@bo/search-overlay"
+  data-bo-load="interaction"
+  data-suggest-url="{{ routes.predictive_search_url }}"
+  data-search-url="{{ routes.search_url }}"
+  data-css="{{ 'search-overlay.css' | asset_url }}"
+>
+  <div class="bo-dialog__panel bo-search__panel" tabindex="-1">
+    <h2 class="visually-hidden" id="SearchOverlayTitle">{{ 'bo_header.search_overlay.title' | t }}</h2>
+    <div class="bo-search__shell">
+      <div class="bo-search__top">
+        <button type="button" class="bo-search__close" data-bo-dialog-close aria-label="{{ 'bo_header.search_overlay.close' | t | escape }}">
+          {%- render 'header-icon', icon: 'close' -%}
+        </button>
+        <form class="bo-search__form" action="{{ routes.search_url }}" method="get" role="search">
+          <input type="hidden" name="type" value="product">
+          <input type="hidden" name="options[prefix]" value="last">
+          <label class="visually-hidden" for="SearchOverlayInput">{{ 'bo_header.search_overlay.placeholder' | t }}</label>
+          <div class="bo-search__field">
+            <span class="bo-search__ghost" aria-hidden="true"><span data-ghost-typed></span><span data-ghost-rest></span></span>
+            <input
+              id="SearchOverlayInput"
+              class="bo-search__input"
+              type="search"
+              name="q"
+              placeholder="{{ 'bo_header.search_overlay.placeholder' | t | escape }}"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              enterkeyhint="search"
+              role="combobox"
+              aria-autocomplete="both"
+              aria-expanded="false"
+              aria-controls="SearchOverlayResults"
+              data-bo-autofocus
+            >
+          </div>
+          <button type="button" class="bo-search__clear" data-search-clear hidden>{{ 'bo_header.search_overlay.clear' | t }}</button>
+          <button type="submit" class="bo-search__submit" aria-label="{{ 'bo_header.search_overlay.submit' | t | escape }}">
+            {%- render 'header-icon', icon: 'search' -%}
+          </button>
+        </form>
+      </div>
+
+      <div class="bo-search__grid" id="SearchOverlayResults">
+        <section class="bo-search__card bo-search__links" aria-label="{{ 'bo_header.categories' | t | escape }}">
+          <div class="bo-search__links-live" data-search-links hidden></div>
+          <div class="bo-search__links-default" data-search-default-links>
+            <nav class="bo-search__primary-links">
+              {%- for link in search_menu.links -%}
+                {%- case link.type -%}
+                  {%- when 'collection_link', 'catalog_link', 'collections_link', 'product_link', 'search_link' -%}
+                    <a href="{{ link.url }}">{{ link.title | escape }}</a>
+                {%- endcase -%}
+              {%- endfor -%}
+            </nav>
+            <nav class="bo-search__secondary-links">
+              {%- for link in search_menu.links -%}
+                {%- case link.type -%}
+                  {%- when 'collection_link', 'catalog_link', 'collections_link', 'product_link', 'search_link' -%}
+                    {%- continue -%}
+                {%- endcase -%}
+                <a href="{{ link.url }}">{{ link.title | escape }}</a>
+              {%- endfor -%}
+            </nav>
+          </div>
+        </section>
+
+        <section class="bo-search__card bo-search__products" aria-labelledby="SearchOverlayProductsHeading">
+          <div class="bo-search__products-head">
+            <h3 id="SearchOverlayProductsHeading" data-search-heading data-default="{{ default_heading | escape }}">{{ default_heading | escape }}</h3>
+            <a
+              href="{% if search_collection != blank %}{{ search_collection.url }}{% else %}{{ routes.all_products_collection_url }}{% endif %}"
+              data-search-view-all
+              data-default="{% if search_collection != blank %}{{ search_collection.url }}{% else %}{{ routes.all_products_collection_url }}{% endif %}"
+            >
+              {{- 'bo_header.search_overlay.view_all' | t -}}
+            </a>
+          </div>
+          <div class="bo-search__rail" data-search-rail data-bo-keep-scroll>
+            {%- for product in search_collection.products limit: 8 -%}
+              {%- assign card_product = product -%}
+{%- # Search card (assets/search-overlay.js renders the same markup) -%}
+{%- liquid
+  assign image = card_product.featured_image
+  assign badge = ''
+  if card_product.available == false
+    assign badge = 'bo_header.search_overlay.sold_out' | t
+  elsif card_product.compare_at_price > card_product.price
+    assign saving = card_product.compare_at_price | minus: card_product.price | times: 100 | divided_by: card_product.compare_at_price
+    if saving > 0
+      assign badge = 'bo_header.search_overlay.discount' | t: percent: saving
+    endif
+  endif
+  assign price_plain = card_product.price
+  capture price_text
+    render 'format-price', price: price_plain, type: 'plain'
+  endcapture
+-%}
+<article class="bo-search-card" data-bo-key="product-{{ card_product.id }}">
+  <a class="bo-search-card__media" href="{{ card_product.url }}" tabindex="-1" aria-hidden="true">
+    {%- if image != blank -%}
+      {{- image | image_url: width: 448 | image_tag: widths: '160, 224, 320, 448', sizes: '(min-width: 750px) 224px, 160px', loading: 'lazy', alt: '' -}}
+    {%- endif -%}
+    {%- if badge != blank -%}
+      <span class="bo-search-card__badge">{{ badge }}</span>
+    {%- endif -%}
+  </a>
+  <button
+    type="button"
+    class="bo-search-card__save"
+    aria-pressed="false"
+    aria-label="{{ 'bo_card.save' | t: title: card_product.title | escape }}"
+    data-bo-wishlist-toggle
+    data-handle="{{ card_product.handle | escape }}"
+    data-title="{{ card_product.title | escape }}"
+    data-url="{{ card_product.url }}"
+    data-image="{% if image != blank %}{{ image | image_url: width: 400 }}{% endif %}"
+    data-price="{{ price_text | strip | escape }}"
+  >
+    {%- render 'header-icon', icon: 'bookmark' -%}
+  </button>
+  <a class="bo-search-card__meta" href="{{ card_product.url }}">
+    <span class="bo-search-card__title">{{ card_product.title | escape }}</span>
+    {%- render 'format-price', price: card_product.price, compare_at_price: card_product.compare_at_price, class: 'bo-search-card__price' -%}
+  </a>
+</article>
+
+            {%- endfor -%}
+          </div>
+          <p class="bo-search__empty" data-search-empty hidden></p>
+          <p class="visually-hidden" data-search-status role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" data-search-strings>
+    {
+      "results": {{ 'bo_header.search_overlay.results' | t | json }},
+      "loading": {{ 'bo_header.search_overlay.loading' | t | json }},
+      "empty": {{ 'bo_header.search_overlay.empty' | t: terms: '[terms]' | json }},
+      "summary": {{ 'bo_header.search_overlay.summary' | t: products: '[products]', collections: '[collections]' | json }},
+      "products_one": {{ 'bo_header.search_overlay.products_count.one' | t: count: '[count]' | json }},
+      "products_other": {{ 'bo_header.search_overlay.products_count.other' | t: count: '[count]' | json }},
+      "collections_one": {{ 'bo_header.search_overlay.collections_count.one' | t: count: '[count]' | json }},
+      "collections_other": {{ 'bo_header.search_overlay.collections_count.other' | t: count: '[count]' | json }},
+      "sold_out": {{ 'bo_header.search_overlay.sold_out' | t | json }},
+      "discount": {{ 'bo_header.search_overlay.discount' | t: percent: '[percent]' | json }},
+      "save": {{ 'bo_card.save' | t: title: '[title]' | json }},
+      "unavailable": {{ 'bo_conversion.search_unavailable' | t | json }}
+    }
+  </script>
+</dialog>
+
+  {%- # Cart drawer shell -%}
+<dialog
+  id="CartDrawer"
+  class="bo-dialog bo-dialog--drawer bo-cart"
+  aria-labelledby="CartDrawerTitle"
+  data-bo-module="@bo/cart-drawer"
+  data-bo-load="idle"
+  data-cart-url="{{ routes.cart_url }}"
+  data-css="{{ 'cart-drawer.css' | asset_url }}"
+>
+  <div class="bo-dialog__panel bo-cart__panel" tabindex="-1">
+    <div class="bo-cart__scroll" data-cart-scroll>
+      <div class="bo-cart__notice" data-cart-notice hidden>
+        <p role="alert" data-cart-notice-text></p>
+        <button type="button" data-cart-recheck>{{ 'bo_conversion.cart_check_again' | t }}</button>
+      </div>
+      <div class="bo-cart__stack" data-bo-fragment="cart-drawer" data-skeleton>
+        <div class="bo-cart__card bo-cart__main">
+          <div class="bo-cart__head">
+            <h2 id="CartDrawerTitle">{{ 'bo_cart.title' | t }}</h2>
+            <button type="button" class="bo-cart__close" data-bo-dialog-close aria-label="{{ 'bo_header.cart_drawer.close' | t | escape }}">
+              {%- render 'header-icon', icon: 'close' -%}
+            </button>
+          </div>
+          <div class="bo-cart__skeleton" aria-hidden="true">
+            {%- for i in (1..2) -%}
+              <div><span></span><i></i></div>
+            {%- endfor -%}
+          </div>
+          <p class="visually-hidden" role="status">{{ 'bo_header.cart_drawer.loading' | t }}</p>
+        </div>
+      </div>
+    </div>
+    <p class="visually-hidden" role="status" aria-live="polite" data-cart-live></p>
+
+    <div class="bo-cart__sheet" data-cart-sheet hidden>
+      <div class="bo-cart__sheet-backdrop" data-cart-sheet-close></div>
+      <div class="bo-cart__sheet-panel" role="dialog" aria-modal="true" aria-labelledby="CartDrawerSheetTitle" tabindex="-1">
+        <p class="bo-cart__sheet-title" id="CartDrawerSheetTitle" data-cart-sheet-title></p>
+        <button type="button" class="bo-cart__sheet-close" data-cart-sheet-close aria-label="{{ 'accessibility.close' | t | escape }}">
+          {%- render 'header-icon', icon: 'close' -%}
+        </button>
+        <p class="bo-cart__sheet-hint">{{ 'bo_conversion.cart_upsell_tap_size' | t }}</p>
+        <div class="bo-cart__sheet-options" data-cart-sheet-options></div>
+        <p class="bo-cart__sheet-notice" role="status" data-cart-sheet-notice></p>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+  {%- # Wishlist drawer -%}
+<dialog
+  id="WishlistDrawer"
+  class="bo-dialog bo-dialog--drawer bo-wishlist"
+  aria-labelledby="WishlistDrawerTitle"
+  data-bo-module="@bo/wishlist-drawer"
+  data-bo-load="idle"
+  data-css="{{ 'wishlist-drawer.css' | asset_url }}"
+  data-count-one="{{ 'bo_cart.items_count.one' | t: count: '[count]' | escape }}"
+  data-count-other="{{ 'bo_cart.items_count.other' | t: count: '[count]' | escape }}"
+>
+  <div class="bo-dialog__panel bo-wishlist__panel" tabindex="-1">
+    <div class="bo-wishlist__head">
+      <div>
+        <h2 class="bo-wishlist__title" id="WishlistDrawerTitle">{{ 'bo_header.wishlist.title' | t }}</h2>
+        <span class="bo-wishlist__summary" data-wishlist-summary></span>
+      </div>
+      <button type="button" class="bo-wishlist__close" data-bo-dialog-close aria-label="{{ 'bo_header.wishlist.close' | t | escape }}">
+        {%- render 'header-icon', icon: 'close' -%}
+      </button>
+    </div>
+    <div class="bo-dialog__body bo-wishlist__body">
+      <div class="bo-wishlist__empty" data-wishlist-empty>
+        {%- render 'header-icon', icon: 'bookmark' -%}
+        <h3>{{ 'bo_header.wishlist.empty_title' | t }}</h3>
+        <p>{{ 'bo_header.wishlist.empty_text' | t }}</p>
+        <a class="bo-wishlist__browse" href="{{ settings.header_wishlist_browse_link | default: routes.all_products_collection_url }}">
+          {{- 'bo_header.wishlist.browse' | t -}}
+        </a>
+      </div>
+      <ul class="bo-wishlist__items" role="list" data-wishlist-items></ul>
+    </div>
+    <div class="bo-wishlist__feedback" data-wishlist-feedback hidden>
+      <span role="status" aria-live="polite" data-wishlist-status></span>
+      <button type="button" data-wishlist-undo hidden>{{ 'bo_header.wishlist.undo' | t }}</button>
+    </div>
+    <p class="bo-wishlist__footer">{{ 'bo_header.wishlist.footer' | t }}</p>
+  </div>
+  <template data-wishlist-item-template>
+    <li class="bo-wishlist__item">
+      <a class="bo-wishlist__image" data-item-link tabindex="-1" aria-hidden="true">
+        <img data-item-image alt="" loading="lazy" width="112" height="112">
+        <span class="bo-wishlist__placeholder" data-item-placeholder>{{ 'bo_ui.no_image' | t }}</span>
+      </a>
+      <div class="bo-wishlist__info">
+        <a class="bo-wishlist__item-title" data-item-link data-item-title></a>
+        <span class="bo-wishlist__price" data-item-price></span>
+        <div class="bo-wishlist__actions">
+          <a class="bo-wishlist__view" data-item-link>{{ 'bo_header.wishlist.view' | t }}</a>
+          <button
+            type="button"
+            class="bo-wishlist__remove"
+            data-wishlist-remove
+            data-label="{{ 'bo_header.wishlist.remove_label' | t: title: '[title]' | escape }}"
+          >
+            {{- 'bo_header.wishlist.remove' | t -}}
+          </button>
+        </div>
+      </div>
+    </li>
+  </template>
+</dialog>
+  {{- content -}}
+</div>
+
+{% schema %}
+{
+  "name": "t:general.header",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:info.header_block"
+    }
+  ]
+}
+{% endschema %}

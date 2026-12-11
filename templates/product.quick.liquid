@@ -1,0 +1,83 @@
+{% layout none %}
+{%- comment -%}
+  Fragment: GET <product url>?view=quick — OWNER: agent 2 (quick add for any consumer: cart
+  upsells, wishlist, search overlay). The product card's own sheet uses the card's size buttons
+  and does not need it.
+  Contract: data-bo-fragment="quick-add"; one button per variant with data-variant-id,
+  data-available and data-bo-card-add (the card module's add handler works on it as is).
+{%- endcomment -%}
+{%- liquid
+  assign size_index = nil
+  for option in product.options_with_values
+    assign option_key = option.name | downcase
+    if option_key contains 'talla' or option_key contains 'size' or option_key contains 'talle'
+      assign size_index = forloop.index0
+    endif
+  endfor
+  assign variant = product.selected_or_first_available_variant
+-%}
+<div
+  class="bo-card-quick-fragment"
+  data-bo-fragment="quick-add"
+  data-product-id="{{ product.id }}"
+  data-handle="{{ product.handle }}"
+  data-url="{{ product.url }}"
+  data-available="{{ product.available }}"
+>
+  <div class="bo-card-sheet__head">
+    <p class="bo-card-sheet__title">{{ product.title | escape }}</p>
+    <p class="bo-card__price bo-card-sheet__price">
+      {%- if variant.compare_at_price > variant.price -%}
+        <s><span class="visually-hidden">{{ 'content.price_regular' | t }} </span>{% render 'format-price', price: variant.compare_at_price, type: 'plain' %}</s>
+        <span class="bo-card__price-sale"><span class="visually-hidden">{{ 'content.price_sale' | t }} </span>{% render 'format-price', price: variant.price, type: 'plain' %}</span>
+      {%- else -%}
+        {% render 'format-price', price: variant.price, type: 'plain' %}
+      {%- endif -%}
+    </p>
+  </div>
+  {%- if product.has_only_default_variant -%}
+    <div class="bo-card-sheet__sizes">
+      <button
+        type="button"
+        class="bo-card__size bo-card__size--single"
+        data-bo-card-add="{{ variant.id }}"
+        data-variant-id="{{ variant.id }}"
+        data-available="{{ variant.available }}"
+        {% unless variant.available %}
+          disabled
+        {% endunless %}
+      >
+        {%- if variant.available %}{{ 'bo_card.add' | t }}{% else %}{{ 'products.product.sold_out' | t }}{% endif -%}
+      </button>
+    </div>
+  {%- else -%}
+    <p class="bo-card-sheet__label">{{ 'bo_conversion.choose_size' | t }}</p>
+    <div class="bo-card-sheet__sizes" role="list">
+      {%- for v in product.variants -%}
+        {%- liquid
+          if size_index != nil
+            assign v_label = v.options[size_index]
+          else
+            assign v_label = v.title
+          endif
+          assign v_aria = 'bo_card.add_size' | t: size: v_label
+        -%}
+        <button
+          type="button"
+          role="listitem"
+          class="bo-card__size"
+          data-bo-card-add="{{ v.id }}"
+          data-variant-id="{{ v.id }}"
+          data-available="{{ v.available }}"
+          aria-label="{% if v.available %}{{ v_aria | escape }}{% else %}{{ v_label | escape }}, {{ 'products.product.sold_out' | t }}{% endif %}"
+          {% unless v.available %}
+            disabled
+          {% endunless %}
+        >
+          {{- v_label | escape -}}
+        </button>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+  <a class="bo-card-sheet__link" href="{{ product.url }}">{{ 'bo_conversion.collection_view_product' | t }}</a>
+</div>

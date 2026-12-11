@@ -1,0 +1,111 @@
+/*
+ * Delivery region selector (snippets/delivery-region.liquid, owner agent 3). Pill segmented
+ * control ported verbatim from Horizon snippets/bo-delivery-region.liquid. Used on the PDP,
+ * in the cart drawer (.bo-cart-delivery--drawer) and on the cart page (.bo-cart__summary-card).
+ */
+.bo-delivery-region { display: block; font-size: 12px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+.bo-delivery-region__ui,
+.bo-delivery-region__result,
+.bo-delivery-region[data-delivery-ready] > [data-delivery-fallback],
+.bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__choices {
+  display: none;
+}
+.bo-delivery-region[data-delivery-ready] > .bo-delivery-region__ui { display: block; }
+
+/* Question and a pill segmented control on one quiet line */
+.bo-delivery-region__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-block: 6px;
+}
+.bo-delivery-region__label { color: #6b6b6b; letter-spacing: .01em; }
+.bo-delivery-region__buttons {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bo-beige, #f1ede7);
+}
+.bo-delivery-region .bo-delivery-region__buttons button {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  color: #1a1a1a;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .2s ease, box-shadow .2s ease, transform .12s ease;
+}
+/* 44px touch target without a bulky look */
+.bo-delivery-region__buttons button::after { content: ''; position: absolute; inset: -6px -1px; }
+.bo-delivery-region .bo-delivery-region__buttons button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .06);
+}
+.bo-delivery-region .bo-delivery-region__buttons button:active { transform: scale(.97); }
+@media (hover: hover) {
+  .bo-delivery-region .bo-delivery-region__buttons button:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / .6); }
+}
+
+/* Chosen zone: icon, estimate and a quiet "Cambiar" */
+.bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 4px;
+  animation: boDeliveryIn .22s ease both;
+}
+.bo-delivery-region__icon { color: #6b6b6b; }
+.bo-delivery-region [data-delivery-estimate] { font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
+.bo-delivery-region [data-delivery-change] {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -10px;
+  padding: 0 2px;
+  border: 0;
+  color: #6b6b6b;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) { .bo-delivery-region [data-delivery-change]:hover { color: #1a1a1a; } }
+.bo-delivery-region button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@keyframes boDeliveryIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bo-delivery-region .bo-delivery-region__buttons button { transition: none; }
+  .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { animation: none; }
+}
+
+/* Product page: shipping-policy link reads as a quiet footnote */
+.bo-pdp .bo-pdp__delivery:has(.bo-delivery-region[data-delivery-ready]) > a[href] {
+  display: inline-block;
+  margin-top: 2px;
+  color: #6b6b6b;
+  font-size: 11px;
+}
+
+.bo-cart-delivery--drawer { padding: 0 17px 8px; }
+.bo-cart__summary-card > .bo-cart-delivery { padding: 4px 16px 8px; }
+.bo-cart-delivery .bo-delivery-region__note { margin: 0; font-size: 11px; line-height: 1.4; color: #6b6b6b; }
+.bo-delivery-region:not([data-delivery-rm-paid]) .bo-delivery-region__paid-note { display: none; }
+.bo-delivery-region:not([data-delivery-zone="rm"]) .bo-delivery-region__discount-note,
+.bo-delivery-region[data-delivery-editing] .bo-delivery-region__discount-note { display: none; }
+.bo-cart-delivery .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { gap: 8px; }

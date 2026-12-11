@@ -1,0 +1,51 @@
+{%- comment -%}
+  Search page (EME listing, products only) — OWNER: agent 2. Markup: snippets/product-listing.
+  Live updates come from templates/search.grid.liquid (agent 1's search.results fragment serves
+  the header overlay and is left untouched).
+{%- endcomment -%}
+{{ 'product-card.css' | asset_url | stylesheet_tag }}
+{{ 'product-listing.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign product_only = false
+  if search.types.size == 1 and search.types.first == 'product'
+    assign product_only = true
+  endif
+  # Not a product-only search: results_count includes pages and articles, so the count is hidden.
+  assign count_unknown = false
+  if search.performed and product_only == false
+    assign count_unknown = true
+  endif
+  assign listing_title = 'bo_listing.search_title' | t
+  if search.terms != blank
+    assign listing_title = 'bo_listing.search_title_terms' | t: terms: search.terms
+  endif
+  assign per_page = settings.listing_products_per_page | default: 24
+-%}
+{%- if search.performed and product_only == false -%}
+  {%- comment -%} Old links and other resource types: reload as a product search. {%- endcomment -%}
+  <script>
+    (function () {
+      var url = new URL(location.href);
+      if (url.searchParams.get('type') === 'product') return;
+      url.searchParams.set('type', 'product');
+      url.searchParams.delete('page');
+      location.replace(url.toString());
+    })();
+  </script>
+{%- endif -%}
+{% block 'container', tag: 'div' %}
+  {%- paginate search.results by per_page -%}
+    {% render 'product-listing',
+      results: search,
+      items: search.results,
+      pager: paginate,
+      title: listing_title,
+      total: search.results_count,
+      base_url: routes.search_url,
+      context: 'general',
+      mode: 'search',
+      terms: search.terms,
+      count_unknown: count_unknown
+    %}
+  {%- endpaginate -%}
+{% endblock %}

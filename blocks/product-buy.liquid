@@ -1,0 +1,288 @@
+{% doc %}
+  Variant options and the add-to-cart form. A real product form (works without JS) that
+  @bo/product submits itself through @bo/cart: states "Añadiendo…" / "no confirmado", no double
+  submit, beige 4px button. Sizes: selected underlined on desktop, boxed under 1024px; sold-out
+  sizes grey and struck through; "Últ. unids" for low stock (pdp_low_stock_threshold). When the
+  customer must still choose a size the button reads "Selecciona tu talla" and moves focus to
+  the sizes. The size row carries the "¿Cuál es mi talla?" and "Guía de tallas" pills.
+
+  @param {product} product - Product shown on the page.
+  @param {variant} variant - Selected (or first available) variant.
+  @param {boolean} [has_linked_colors] - Colour siblings are shown, so a single-value colour option is hidden.
+
+  @example
+  {% block 'product-buy', product: product, variant: selected_variant, has_linked_colors: true %}{% endblock %}
+{% enddoc %}
+{%- liquid
+  assign quantity_min = variant.quantity_rule.min | default: 1
+  assign add_label = settings.pdp_add_label
+  if add_label == blank
+    assign add_label = 'products.product.add_to_cart' | t
+  endif
+  assign soldout_label = settings.pdp_soldout_label
+  if soldout_label == blank
+    assign soldout_label = 'products.product.sold_out' | t
+  endif
+  assign low_stock_threshold = settings.pdp_low_stock_threshold | at_least: 1
+  assign guide_title = settings.pdp_size_guide_title
+  # A size must be chosen first when there is no ?variant= and several sizes.
+  assign size_pending = false
+  if product.selected_variant == blank and product.available
+    for product_option in product.options_with_values
+      assign option_name = product_option.name | downcase
+      if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida'
+        if product_option.values.size > 1
+          assign size_pending = true
+        endif
+      endif
+    endfor
+  endif
+  # Preorders carry the _bo_preorder line property.
+  assign preorder_key = product.tags | join: ' ' | prepend: ' ' | prepend: product.title | downcase
+  assign preorder = false
+  if preorder_key contains 'preventa' or preorder_key contains 'pre-order' or preorder_key contains 'preorder'
+    assign preorder = true
+  endif
+-%}
+<div class="bo-pdp__buy" {{ block.shopify_attributes }}>
+  <div
+    id="BoProductStatus"
+    class="bo-pdp__selection-status visually-hidden"
+    data-selection-status
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+  {%- form 'product', product, id: 'BoProductForm', class: 'bo-pdp__form' -%}
+    <input
+      type="hidden"
+      name="id"
+      value="{{ variant.id }}"
+      data-variant-id
+      {% if size_pending or variant.available != true %}
+        disabled
+      {% endif %}
+    >
+    <input type="hidden" name="quantity" value="{{ quantity_min }}" data-quantity-input>
+    {%- if preorder -%}
+      <input type="hidden" name="properties[_bo_preorder]" value="true">
+    {%- endif -%}
+
+    {%- if product.selling_plan_groups.size > 0 -%}
+      <div class="bo-pdp__purchase-plan">
+        <label for="BoSellingPlan">{{ 'bo_pdp.purchase_plan.label' | t }}</label>
+        <select
+          id="BoSellingPlan"
+          name="selling_plan"
+          data-selling-plan
+          {% if product.requires_selling_plan %}
+            required
+          {% endif %}
+        >
+          {%- unless product.requires_selling_plan -%}
+            <option value="">{{ 'bo_pdp.purchase_plan.one_time' | t }}</option>
+          {%- endunless -%}
+          {%- for allocation in variant.selling_plan_allocations -%}
+            <option
+              value="{{ allocation.selling_plan.id }}"
+              {% if variant.selected_selling_plan_allocation.selling_plan.id == allocation.selling_plan.id %}
+                selected
+              {% endif %}
+            >
+              {{ allocation.selling_plan.name | escape }}
+            </option>
+          {%- endfor -%}
+        </select>
+      </div>
+    {%- endif -%}
+
+    {%- unless product.has_only_default_variant -%}
+      {%- for option in product.options_with_values -%}
+        {%- liquid
+          assign option_index = forloop.index0
+          assign selected_option_value = option.selected_value
+          assign option_name = option.name | downcase
+          assign is_color_option = false
+          assign is_size_option = false
+          assign is_single_value = false
+          if option.values.size == 1
+            assign is_single_value = true
+          endif
+          if option_name contains 'color' or option_name contains 'colour' or option_name contains 'tono'
+            assign is_color_option = true
+          endif
+          if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida'
+            assign is_size_option = true
+          endif
+          # Visible label only; Shopify and JS keep using option.name.
+          assign option_display_label = option.name
+          if is_size_option
+            if settings.pdp_size_option_display == 'talla'
+              assign option_display_label = 'bo_pdp.size_label.talla' | t
+            elsif settings.pdp_size_option_display == 'size'
+              assign option_display_label = 'bo_pdp.size_label.size' | t
+            endif
+          endif
+        -%}
+        {%- unless is_color_option and is_single_value and has_linked_colors -%}
+          <fieldset
+            class="bo-pdp__option-group{% if is_color_option %} is-color{% endif %}{% if is_size_option %} is-size{% endif %}{% if is_single_value %} is-single-value{% endif %}"
+            data-option-group
+            data-option-index="{{ option_index }}"
+            data-option-name="{{ option.name | escape }}"
+            aria-label="{{ option_display_label | escape }}"
+          >
+            <div class="bo-pdp__option-head">
+              <span class="bo-pdp__option-label" aria-hidden="true">{{ option_display_label | escape }}</span>
+              {%- if is_size_option -%}
+                <span class="bo-pdp__option-tools">
+                  {%- if option.values.size > 1 -%}
+                    <button
+                      type="button"
+                      class="bo-pdp__finder-link"
+                      data-size-finder-trigger
+                      aria-haspopup="dialog"
+                      aria-controls="BoSizeFinder"
+                      hidden
+                    >
+                      <span data-size-finder-label>{{ 'bo_conversion.size_finder.link' | t }}</span>
+                    </button>
+                  {%- endif -%}
+                  <a class="bo-pdp__guide-link" href="#BoProductMeasurements">{{ guide_title | escape }}</a>
+                </span>
+              {%- endif -%}
+            </div>
+
+            <div class="bo-pdp__values">
+              {%- for value in option.values -%}
+                {%- liquid
+                  assign value_name = value.name | default: value
+                  assign is_selected = false
+                  if value_name == selected_option_value
+                    assign is_selected = true
+                    if is_size_option and size_pending
+                      assign is_selected = false
+                    endif
+                  endif
+                  assign color_image = blank
+                  if is_color_option
+                    assign color_image = value.variant.featured_image
+                    if color_image == blank and value.swatch.image != blank
+                      assign color_image = value.swatch.image
+                    endif
+                    if color_image == blank and is_single_value
+                      assign color_image = product.featured_image
+                    endif
+                  endif
+                -%}
+                <button
+                  class="bo-pdp__option-value{% if is_selected %} is-selected{% endif %}{% if is_color_option %} bo-pdp__option-value--color{% endif %}"
+                  type="button"
+                  data-option-value
+                  data-value="{{ value_name | escape }}"
+                  data-option-value-id="{{ value.id }}"
+                  data-server-available="{{ value.available }}"
+                  aria-pressed="{{ is_selected }}"
+                  {% unless value.available %}
+                    disabled
+                  {% endunless %}
+                  {% if is_color_option %}
+                    aria-label="{{ option_display_label | escape }}: {{ value_name | escape }}"
+                  {% endif %}
+                >
+                  {%- if is_color_option -%}
+                    <span class="bo-pdp__swatch-media" data-swatch-media aria-hidden="true">
+                      {%- if color_image != blank -%}
+                        {% render 'image', image: color_image, bare: true, width: 192, widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', alt: '' %}
+                      {%- elsif value.swatch.color != blank -%}
+                        <span class="bo-pdp__color-fallback" style="background: {{ value.swatch.color }};"></span>
+                      {%- else -%}
+                        <span class="bo-pdp__color-fallback">{{ value_name | escape }}</span>
+                      {%- endif -%}
+                    </span>
+                    <span class="visually-hidden">{{ value_name | escape }}</span>
+                  {%- else -%}
+                    <span class="bo-pdp__option-value-text">{{ value_name | escape }}</span>
+                    {%- if is_size_option and settings.pdp_show_low_stock -%}
+                      {%- liquid
+                        # Same rule as @bo/product updateOptions(); rendered up front so it never pops in.
+                        assign low_variant = value.variant
+                        assign low_visible = false
+                        assign low_min = low_variant.quantity_rule.min | default: 1 | at_least: 1
+                        if low_variant.available and low_variant.inventory_management != blank and low_variant.inventory_policy != 'continue'
+                          if low_variant.inventory_quantity >= low_min and low_variant.inventory_quantity <= low_stock_threshold
+                            assign low_visible = true
+                          endif
+                        endif
+                      -%}
+                      <small
+                        class="bo-pdp__low-stock"
+                        data-low-stock
+                        {% unless low_visible %}
+                          hidden
+                        {% endunless %}
+                      >
+                        {{- settings.pdp_low_stock_label | escape -}}
+                      </small>
+                    {%- endif -%}
+                  {%- endif -%}
+                </button>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+        {%- endunless -%}
+      {%- endfor -%}
+    {%- endunless -%}
+
+    <div class="bo-pdp__form-status hidden" data-form-error role="alert">
+      <span class="visually-hidden">{{ 'bo_pdp.form.error_prefix' | t }}</span>
+      <span data-form-error-text></span>
+    </div>
+    <div class="bo-pdp__form-status" data-add-recovery hidden role="alert">
+      <p>{{ 'bo_conversion.cart_add_unconfirmed' | t }}</p>
+      <p>
+        <a href="{{ routes.cart_url }}">{{ 'bo_conversion.cart_review_action' | t }}</a> ·
+        <a href="{{ product.url }}" data-product-reload>{{ 'bo_conversion.product_reload_action' | t }}</a>
+      </p>
+    </div>
+
+    <div class="bo-pdp__add-wrap" data-add-wrap>
+      <button
+        class="bo-pdp__add-button"
+        type="submit"
+        name="add"
+        data-add-button
+        aria-describedby="BoProductStatus"
+        {% if size_pending or variant.available != true %}
+          disabled
+        {% endif %}
+      >
+        <span data-add-button-text>
+          {%- if size_pending -%}
+            {{- 'bo_conversion.choose_size' | t -}}
+          {%- elsif variant.available -%}
+            {{- add_label | escape -}}
+          {%- else -%}
+            {{- soldout_label | escape -}}
+          {%- endif -%}
+        </span>
+      </button>
+    </div>
+    <button
+      class="bo-pdp__add-button"
+      type="button"
+      data-size-prompt-button
+      aria-describedby="BoProductStatus"
+      hidden
+    >
+      {{- 'bo_conversion.choose_size' | t -}}
+    </button>
+  {%- endform -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.buy",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,40 @@
+/*
+ * "También te puede gustar" under the PDP (blocks/product-recommendations.liquid, owner agent 3).
+ * Frame of the Horizon eme-recomendados section: grey band, white rounded shell, bold heading,
+ * 2 columns on phones and 4 from 641px. The cards themselves are agent 2's product card.
+ */
+.bo-pdp-rec {
+  width: 100%;
+  padding: 16px;
+  background: var(--bo-tile, #efefef);
+  color: var(--bo-pdp-text, #0b0b0b);
+}
+
+.bo-pdp-rec__shell {
+  width: 100%;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--color-background, #fff);
+}
+
+.bo-pdp-rec__heading {
+  margin: 0 0 12px;
+  font: 700 18px/22px var(--font-body--family);
+  letter-spacing: -0.5px;
+  text-transform: none;
+}
+
+.bo-pdp-rec[aria-busy='true'] .bo-pdp-rec__heading::after {
+  content: ' ·';
+}
+
+.bo-pdp-rec .bo-pdp-rec__grid {
+  --bo-cols: 2;
+  gap: 12px;
+}
+
+@media (min-width: 641px) {
+  .bo-pdp-rec .bo-pdp-rec__grid {
+    --bo-cols: 4;
+  }
+}

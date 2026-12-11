@@ -1,0 +1,9 @@
+{%- comment -%}
+  Foundation diagnostics page: /?view=probe. Shows how template-called blocks resolve
+  settings (see docs/ARCHITECTURE.md §1a). Safe to keep; nothing links to it.
+{%- endcomment -%}
+{% block 'container' %}
+  {% block 'dev-probe', label: 'A-no-params' %}{% endblock %}
+  {% block 'dev-probe', label: 'B-template-heading', heading: 'Template value' %}{% endblock %}
+  {% block 'dev-probe', label: 'C-no-params' %}{% endblock %}
+{% endblock %}

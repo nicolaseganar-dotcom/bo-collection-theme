@@ -1,0 +1,77 @@
+{% doc %}
+  Renders a responsive <img> (optionally wrapped in a link) with srcset, sizes, width and height.
+  Lazy by default. For the LCP image pass `loading: 'eager', fetchpriority: 'high'` (and
+  optionally `preload: true`, which also sends a Link preload header). Never make more than one
+  image per page `fetchpriority: 'high'`.
+
+  When `width`, `height` and `crop` are given the image is cropped to that aspect ratio.
+
+  @param {image} image - The image to render
+  @param {string} [url] - Wraps the image in a link to this URL
+  @param {string} [class] - Class for the wrapper (or for the <img> when `bare` is true)
+  @param {string} [img_class] - Class for the <img>
+  @param {string} [alt] - Alt text; defaults to image.alt. Pass '' for decorative images
+  @param {string} [sizes] - `sizes` attribute. Default: '100vw'
+  @param {string} [widths] - Comma-separated srcset widths. Default: '360, 540, 720, 900, 1080, 1440, 1920'
+  @param {number} [width] - Largest width to request (and crop width)
+  @param {number} [height] - Crop height (requires width)
+  @param {string} [crop] - Crop position: 'center', 'top', …
+  @param {string} [loading] - 'lazy' (default) or 'eager'
+  @param {string} [fetchpriority] - 'high', 'low' or 'auto' (default)
+  @param {boolean} [preload] - Adds a preload Link header for this image (LCP only)
+  @param {boolean} [bare] - Output only the <img>, without the wrapper
+
+  @example
+  {% render 'image', image: product.featured_image, sizes: '(min-width: 750px) 25vw, 50vw' %}
+  {% render 'image', image: hero, loading: 'eager', fetchpriority: 'high', preload: true, bare: true %}
+  {% render 'image', image: product.featured_image, width: 900, height: 1200, crop: 'center', url: product.url %}
+{% enddoc %}
+
+{%- if image != blank -%}
+{%- liquid
+  assign img_loading = loading | default: 'lazy'
+  assign img_priority = fetchpriority | default: 'auto'
+  assign img_sizes = sizes | default: '100vw'
+  assign img_widths = widths | default: '360, 540, 720, 900, 1080, 1440, 1920'
+  assign img_alt = alt | default: image.alt | escape
+  if alt == ''
+    assign img_alt = ''
+  endif
+
+  assign max_width = width | default: image.width | at_most: 3840
+  if preload
+    assign img_preload = true
+  else
+    assign img_preload = false
+  endif
+
+  if bare
+    assign img_class = class | append: ' ' | append: img_class | strip
+  endif
+
+  if url
+    assign wrapper = 'a'
+  else
+    assign wrapper = 'div'
+  endif
+
+  if height and width
+    assign image_markup = image | image_url: width: width, height: height, crop: crop | image_tag: widths: img_widths, sizes: img_sizes, loading: img_loading, fetchpriority: img_priority, preload: img_preload, alt: img_alt, class: img_class
+  else
+    assign image_markup = image | image_url: width: max_width | image_tag: widths: img_widths, sizes: img_sizes, loading: img_loading, fetchpriority: img_priority, preload: img_preload, alt: img_alt, class: img_class
+  endif
+-%}
+
+{%- if bare -%}
+  {{- image_markup -}}
+{%- else -%}
+  <{{ wrapper }}
+    class="image {{ class }}"
+    {% if url %}
+      href="{{ url }}"
+    {% endif %}
+  >
+    {{- image_markup -}}
+  </{{ wrapper }}>
+{%- endif -%}
+{%- endif -%}

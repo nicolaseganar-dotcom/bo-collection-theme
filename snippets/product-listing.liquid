@@ -1,0 +1,446 @@
+{% doc %}
+  EME product listing shared by the collection page, the search page and their `?view=grid`
+  fragments. OWNER: agent 2. Styles: assets/product-listing.css (+ product-card.css).
+  Behaviour: @bo/product-listing (assets/product-listing.js).
+
+  Sticky bar with category pills (collections) or a search field (search), density 2·4·6 /
+  1·2·3 and model / product photo toggles, filter button; title + count; active filter chips;
+  card grid; pager ("Ver más productos" link, infinite scroll with JS); "Filtrar y ordenar"
+  drawer with Search & Discovery filters and sorting as a plain GET form.
+  Without JS: pagination is links and the filter form is shown inline under the grid.
+
+  Fragment regions (docs/ARCHITECTURE.md §5): `listing-grid` (data-page, data-pages,
+  data-next-url, data-count), `listing-pager`, `listing-results`, `listing-count`,
+  `listing-tools`, `listing-filters`, `listing-submit`.
+
+  A size filter only makes sense for sizes that can be bought: while one is active the request
+  also carries filter.v.availability=1 (added by the JS), the availability facet is shown locked
+  and its chip is folded into the size chips.
+
+  @param {object} results - `collection` or `search` (filters, sort options)
+  @param {object} items - Current page of products (collection.products or search.results)
+  @param {object} pager - The `paginate` object
+  @param {string} title - Heading text
+  @param {number} total - Total number of products
+  @param {string} base_url - URL the filter form submits to
+  @param {string} [context] - Card image context: general / mujer / hombre
+  @param {string} [mode] - 'collection' (default) or 'search'
+  @param {string} [terms] - Search terms (search mode)
+  @param {boolean} [count_unknown] - Hide the number (search results mixing other resource types)
+
+  @example
+  {% paginate collection.products by 24 %}
+    {% render 'product-listing', results: collection, items: collection.products, pager: paginate, title: collection.title, total: collection.products_count, base_url: collection.url %}
+  {% endpaginate %}
+{% enddoc %}
+{%- liquid
+  assign is_search = false
+  if mode == 'search'
+    assign is_search = true
+  endif
+  assign default_d = settings.listing_density_desktop | default: '4'
+  assign default_m = settings.listing_density_mobile | default: '2'
+  assign sort_by = results.sort_by | default: results.default_sort_by
+
+  assign size_active = 0
+  for filter in results.filters
+    assign f_key = filter.label | downcase
+    if f_key contains 'talla' or f_key contains 'size' or f_key contains 'talle'
+      assign size_active = size_active | plus: filter.active_values.size
+    endif
+  endfor
+
+  assign active_count = 0
+  for filter in results.filters
+    if size_active > 0 and filter.param_name == 'filter.v.availability'
+      continue
+    endif
+    if filter.type == 'price_range'
+      if filter.min_value.value != nil or filter.max_value.value != nil
+        assign active_count = active_count | plus: 1
+      endif
+    else
+      assign active_count = active_count | plus: filter.active_values.size
+    endif
+  endfor
+
+  assign clear_url = base_url
+  if is_search
+    assign encoded_terms = terms | url_encode
+    assign clear_url = base_url | append: '?type=product&q=' | append: encoded_terms
+  endif
+
+  assign d_cols = default_d | plus: 0
+  assign m_cols = default_m | plus: 0
+  # Card width = (viewport - 2 x 16px gutter - gaps) / columns; the JS keeps it in sync.
+  assign d_gaps = d_cols | minus: 1 | times: 12 | plus: 32
+  assign m_gaps = m_cols | minus: 1 | times: 12 | plus: 32
+  capture card_sizes
+    echo '(min-width: 750px) calc((100vw - ' | append: d_gaps | append: 'px) / ' | append: d_cols | append: '), calc((100vw - ' | append: m_gaps | append: 'px) / ' | append: m_cols | append: ')'
+  endcapture
+
+  assign eager = 0
+  if pager.current_page == 1
+    assign eager = 4
+  endif
+  assign shown = pager.current_offset | plus: items.size
+  if shown > total
+    assign shown = total
+  endif
+  assign all_alias = settings.listing_all_alias | strip
+  assign current_handle = collection.handle | default: ''
+  assign pill_labels = settings.listing_pill_labels | split: ','
+-%}
+{%- capture tools -%}
+  {%- if total > 0 -%}
+    <div class="bo-listing-tools__group" role="group" aria-label="{{ 'bo_listing.grid_label' | t }}">
+      {%- for d in (1..3) -%}
+        {%- assign dv = d | times: 2 -%}
+        <button type="button" class="bo-listing-tools__seg" data-bo-density="{{ dv }}" data-mobile="{{ d }}" aria-pressed="false">
+          <span class="bo-listing-tools__d" aria-hidden="true">{{ dv }}</span><span class="bo-listing-tools__m" aria-hidden="true">{{ d }}</span>
+          <span class="visually-hidden"><span class="bo-listing-tools__d">{{ dv }}</span><span class="bo-listing-tools__m">{{ d }}</span> {{ 'bo_listing.per_row' | t }}</span>
+        </button>
+      {%- endfor -%}
+    </div>
+    <div class="bo-listing-tools__group" role="group" aria-label="{{ 'bo_listing.photo_view' | t }}">
+      <button type="button" class="bo-listing-tools__seg" data-bo-image-mode="model" aria-pressed="true" aria-label="{{ 'bo_listing.photo_model' | t }}" title="{{ 'bo_listing.photo_model' | t }}">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3.2" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 15v-4.6C3.5 8 5.5 6.6 8 6.6s4.5 1.4 4.5 3.8V15" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button type="button" class="bo-listing-tools__seg" data-bo-image-mode="product" aria-pressed="false" aria-label="{{ 'bo_listing.photo_product' | t }}" title="{{ 'bo_listing.photo_product' | t }}">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5.6 1.8 1.5 3.7l1.3 3.4 1.8-.6V14h6.8V6.5l1.8.6 1.3-3.4-4.1-1.9C9.9 3 9.1 3.6 8 3.6S6.1 3 5.6 1.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  {%- endif -%}
+  {%- if total > 0 or active_count > 0 -%}
+    <button type="button" class="bo-listing-tools__filter" data-bo-filter-open data-bo-dialog-open="FiltersSheet" aria-haspopup="dialog" aria-controls="FiltersSheet">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 4h9M13 4h2M1 12h3M7 12h8" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5.5" cy="12" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      <span class="bo-listing-tools__filter-label">{{ 'bo_listing.filter' | t }}</span>
+      {%- if active_count > 0 -%}
+        <span class="bo-listing-tools__count"><span aria-hidden="true">{{ active_count }}</span><span class="visually-hidden">, {{ 'bo_listing.filter_count' | t: count: active_count }}</span></span>
+      {%- endif -%}
+    </button>
+  {%- endif -%}
+{%- endcapture -%}
+
+<div
+  class="bo-listing full-width"
+  data-bo-listing
+  data-bo-module="@bo/product-listing"
+  data-bo-load="eager"
+  data-density-d="{{ d_cols }}"
+  data-density-m="{{ m_cols }}"
+  data-image-mode="model"
+  data-load-mode="{{ settings.listing_load_mode | default: 'infinite' }}"
+>
+  {%- comment -%} Saved density / photo mode before first paint (no layout shift). Not in fragments. {%- endcomment -%}
+  {%- unless template.suffix == 'grid' -%}
+  <script>
+    (function (r) {
+      try {
+        var d = localStorage.getItem('bo-eme-density-d'), m = localStorage.getItem('bo-eme-density-m'), i = localStorage.getItem('bo-eme-image-mode');
+        if (/^[246]$/.test(d)) r.setAttribute('data-density-d', d);
+        if (/^[123]$/.test(m)) r.setAttribute('data-density-m', m);
+        if (i === 'product' || i === 'model') r.setAttribute('data-image-mode', i);
+      } catch (e) {}
+    })(document.currentScript.parentNode);
+  </script>
+  {%- endunless -%}
+
+  <div class="bo-listing__bar">
+    {%- if is_search -%}
+      <form class="bo-listing__search" action="{{ routes.search_url }}" method="get" role="search">
+        <input type="hidden" name="type" value="product">
+        <input type="hidden" name="options[prefix]" value="last">
+        <label class="visually-hidden" for="ListingSearch">{{ 'bo_listing.search_label' | t }}</label>
+        <input
+          id="ListingSearch"
+          class="bo-listing__search-input"
+          type="search"
+          name="q"
+          value="{{ terms | escape }}"
+          placeholder="{{ 'bo_listing.search_placeholder' | t }}"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        >
+        <button type="submit" class="bo-listing__pill">{{ 'bo_listing.search_button' | t }}</button>
+      </form>
+    {%- elsif settings.listing_pills.size > 0 -%}
+      <nav class="bo-listing__pills" aria-label="{{ 'bo_listing.categories_label' | t }}">
+        {%- for pill in settings.listing_pills -%}
+          {%- liquid
+            assign pill_label = pill_labels[forloop.index0] | strip | default: pill.title
+            assign pill_active = false
+            if pill.handle == current_handle
+              assign pill_active = true
+            elsif current_handle == 'all' and pill.handle == all_alias
+              assign pill_active = true
+            elsif current_handle == all_alias and pill.handle == 'all'
+              assign pill_active = true
+            endif
+          -%}
+          <a
+            class="bo-listing__pill{% if pill_active %} bo-listing__pill--active{% endif %}"
+            href="{{ pill.url }}"
+            {% if pill_active %}
+              aria-current="page"
+            {% endif %}
+          >
+            {{- pill_label | escape -}}
+          </a>
+        {%- endfor -%}
+      </nav>
+    {%- endif -%}
+    <div class="bo-listing-tools bo-listing-tools--bar" data-bo-fragment="listing-tools">{{ tools }}</div>
+  </div>
+
+  <div class="bo-listing__results" data-bo-fragment="listing-results">
+    <div class="bo-listing__titlebar">
+      <div class="bo-listing__heading">
+        <h1 class="bo-heading bo-listing__title">{{ title | escape }}</h1>
+        <p class="bo-listing__count" role="status" data-bo-fragment="listing-count">
+          {%- unless count_unknown %}{{ 'bo_conversion.collection_results' | t: count: total }}{% endunless -%}
+        </p>
+      </div>
+      <div class="bo-listing-tools bo-listing-tools--title" data-bo-fragment="listing-tools-title">{{ tools }}</div>
+    </div>
+
+    {%- if active_count > 0 -%}
+      <ul class="bo-listing__chips" role="list" aria-label="{{ 'bo_listing.active_filters' | t }}">
+        {%- for filter in results.filters -%}
+          {%- if filter.type == 'price_range' -%}
+            {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+              {%- assign price_max = filter.max_value.value | default: filter.range_max -%}
+              {%- capture price_label -%}{% render 'format-price', price: filter.min_value.value, type: 'plain' %} – {% render 'format-price', price: price_max, type: 'plain' %}{%- endcapture -%}
+              {%- assign price_label = price_label | strip -%}
+              <li>
+                <a class="bo-listing__chip" href="{{ filter.url_to_remove }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: price_label }}">
+                  {{- price_label }} <span aria-hidden="true">×</span>
+                </a>
+              </li>
+            {%- endif -%}
+          {%- elsif size_active > 0 and filter.param_name == 'filter.v.availability' -%}
+            {%- continue -%}
+          {%- else -%}
+            {%- for value in filter.active_values -%}
+              {%- liquid
+                assign chip_url = value.url_to_remove
+                assign chip_key = filter.label | downcase
+                if size_active == 1
+                  if chip_key contains 'talla' or chip_key contains 'size' or chip_key contains 'talle'
+                    # Removing the last size also removes the availability it implied.
+                    assign chip_url = chip_url | replace: '&filter.v.availability=1', '' | replace: '?filter.v.availability=1&', '?' | replace: '?filter.v.availability=1', ''
+                  endif
+                endif
+              -%}
+              <li>
+                <a class="bo-listing__chip" href="{{ chip_url }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: value.label }}">
+                  {{- value.label | escape }} <span aria-hidden="true">×</span>
+                </a>
+              </li>
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        <li>
+          <a class="bo-listing__clear" href="{{ clear_url }}" data-bo-filter-link>{{ 'bo_conversion.collection_clear_filters' | t }}</a>
+        </li>
+      </ul>
+    {%- endif -%}
+
+    {%- if total > 0 -%}
+      <h2 class="visually-hidden">{{ 'bo_listing.products_heading' | t }}</h2>
+      <ul
+        class="bo-card-grid bo-listing__grid"
+        role="list"
+        data-bo-fragment="listing-grid"
+        data-page="{{ pager.current_page }}"
+        data-pages="{{ pager.pages }}"
+        data-count="{{ total }}"
+        {% if pager.next %}
+          data-next-url="{{ pager.next.url }}"
+        {% endif %}
+      >
+        {%- for item in items -%}
+          {%- if item.object_type != blank and item.object_type != 'product' -%}{%- continue -%}{%- endif -%}
+          <li data-bo-key="p-{{ item.id }}">
+            {% render 'product-card',
+              card_product: item,
+              context: context,
+              index: forloop.index,
+              eager_count: eager,
+              sizes: card_sizes,
+              id_suffix: pager.current_page
+            %}
+          </li>
+        {%- endfor -%}
+      </ul>
+      <nav class="bo-listing__pager" data-bo-fragment="listing-pager" aria-label="{{ 'bo_listing.pagination_label' | t }}">
+        <p class="bo-listing__shown">{{ 'bo_listing.shown' | t: shown: shown, total: total }}</p>
+        {%- if pager.previous -%}
+          <a class="bo-listing__prev" href="{{ pager.previous.url }}" rel="prev">{{ 'bo_listing.previous' | t }}</a>
+        {%- endif -%}
+        {%- if pager.next -%}
+          <a class="bo-listing__more" href="{{ pager.next.url }}" rel="next" data-bo-load-more>{{ 'bo_conversion.collection_load_more' | t }}</a>
+        {%- endif -%}
+      </nav>
+    {%- else -%}
+      <div class="bo-listing__empty">
+        {%- if active_count > 0 -%}
+          <p>{{ 'bo_conversion.collection_no_results' | t }}</p>
+          <a class="bo-listing__pill" href="{{ clear_url }}" data-bo-filter-link>{{ 'bo_conversion.collection_clear_filters' | t }}</a>
+        {%- elsif is_search and terms != blank -%}
+          <p>{{ 'bo_listing.no_results' | t: terms: terms }}</p>
+          <a class="bo-listing__pill" href="{{ routes.all_products_collection_url }}">{{ 'bo_listing.catalog' | t }}</a>
+        {%- elsif is_search -%}
+          <p>{{ 'bo_listing.prompt' | t }}</p>
+        {%- else -%}
+          <p>{{ 'bo_conversion.collection_empty' | t }}</p>
+          <a class="bo-listing__pill" href="{{ routes.all_products_collection_url }}">{{ 'bo_listing.catalog' | t }}</a>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  <dialog class="bo-dialog bo-dialog--drawer bo-listing-drawer" id="FiltersSheet" aria-labelledby="FiltersSheetTitle">
+    <form class="bo-dialog__panel bo-listing-drawer__form" tabindex="-1" action="{{ base_url }}" method="get" data-bo-filter-form data-default-sort="{{ results.default_sort_by | escape }}">
+      <div class="bo-listing-drawer__head">
+        <h2 class="bo-listing-drawer__title" id="FiltersSheetTitle">{{ 'bo_listing.drawer_title' | t }}</h2>
+        <button type="button" class="bo-listing-drawer__close" data-bo-dialog-close aria-label="{{ 'actions.close' | t }}">
+          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="m1 1 10 10M11 1 1 11" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+      </div>
+      <div class="bo-dialog__body bo-listing-drawer__body" data-bo-fragment="listing-filters" data-bo-keep-scroll>
+        {%- if is_search -%}
+          <input type="hidden" name="q" value="{{ terms | escape }}">
+          <input type="hidden" name="type" value="product">
+          <input type="hidden" name="options[prefix]" value="last">
+        {%- endif -%}
+        {%- if results.sort_options.size > 0 -%}
+          <fieldset class="bo-listing-drawer__group">
+            <legend class="bo-listing-drawer__label">{{ 'bo_listing.sort' | t }}</legend>
+            <div class="bo-listing-drawer__options bo-listing-drawer__options--list">
+              {%- for option in results.sort_options -%}
+                <label class="bo-listing-drawer__radio">
+                  <input
+                    type="radio"
+                    name="sort_by"
+                    value="{{ option.value | escape }}"
+                    {% if option.value == sort_by %}
+                      checked
+                    {% endif %}
+                  >
+                  <span>{% if option.value == 'manual' %}{{ 'bo_listing.sort_featured' | t }}{% else %}{{ option.name | escape }}{% endif %}</span>
+                </label>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+        {%- endif -%}
+        {%- for filter in results.filters -%}
+          {%- liquid
+            assign f_key = filter.label | downcase
+            assign f_kind = 'list'
+            if filter.type == 'price_range'
+              assign f_kind = 'price'
+            elsif filter.presentation == 'swatch' or f_key contains 'color' or f_key contains 'colour'
+              assign f_kind = 'color'
+            elsif f_key contains 'talla' or f_key contains 'size' or f_key contains 'talle'
+              assign f_kind = 'size'
+            endif
+          -%}
+          <fieldset class="bo-listing-drawer__group" data-bo-key="{{ filter.param_name | escape }}">
+            <legend class="bo-listing-drawer__label">{{ filter.label | escape }}</legend>
+            {%- if f_kind == 'price' -%}
+              {%- liquid
+                assign min_major = filter.min_value.value | divided_by: 100
+                assign max_major = filter.max_value.value | divided_by: 100
+                assign range_major = filter.range_max | divided_by: 100
+              -%}
+              <div class="bo-listing-drawer__price">
+                <label>
+                  <span>{{ 'bo_listing.price_min' | t }}</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="{{ range_major }}"
+                    step="1"
+                    name="{{ filter.min_value.param_name }}"
+                    {% if filter.min_value.value != nil %}
+                      value="{{ min_major }}"
+                    {% endif %}
+                    placeholder="0"
+                  >
+                </label>
+                <label>
+                  <span>{{ 'bo_listing.price_max' | t }}</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="{{ range_major }}"
+                    step="1"
+                    name="{{ filter.max_value.param_name }}"
+                    {% if filter.max_value.value != nil %}
+                      value="{{ max_major }}"
+                    {% endif %}
+                    placeholder="{{ range_major }}"
+                  >
+                </label>
+              </div>
+            {%- else -%}
+              <div class="bo-listing-drawer__options bo-listing-drawer__options--{{ f_kind }}">
+                {%- for value in filter.values -%}
+                  {%- comment -%} Values without results stay in the DOM (hidden) so live updates sync counts in place. {%- endcomment -%}
+                  <label
+                    class="bo-listing-drawer__choice bo-listing-drawer__choice--{{ f_kind }}"
+                    {% if value.count == 0 and value.active == false %}
+                      hidden
+                    {% endif %}
+                  >
+                    <input
+                      type="checkbox"
+                      name="{{ value.param_name }}"
+                      value="{{ value.value | escape }}"
+                      {% if value.active %}
+                        checked
+                      {% endif %}
+                      {% if size_active > 0 and value.param_name == 'filter.v.availability' %}
+                        disabled
+                      {% endif %}
+                    >
+                    {%- if f_kind == 'color' -%}
+                      {%- if value.swatch.color != blank -%}
+                        {%- assign swatch_color = value.swatch.color -%}
+                      {%- else -%}
+                        {%- capture swatch_color -%}{% render 'color-value', name: value.label %}{%- endcapture -%}
+                      {%- endif -%}
+                      <span class="bo-listing-drawer__swatch" aria-hidden="true" style="--dot: {{ swatch_color }};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 48 }});{% endif %}"></span>
+                    {%- endif -%}
+                    <span class="bo-listing-drawer__choice-label">{{ value.label | escape }}</span>
+                    {%- if f_kind == 'list' or f_kind == 'color' -%}
+                      <span class="bo-listing-drawer__choice-count" data-bo-facet-count>{{ value.count }}</span>
+                    {%- endif -%}
+                  </label>
+                {%- endfor -%}
+              </div>
+            {%- endif -%}
+          </fieldset>
+        {%- endfor -%}
+      </div>
+      <div class="bo-listing-drawer__foot">
+        <a class="bo-listing-drawer__reset" href="{{ clear_url }}" data-bo-filter-link>{{ 'bo_listing.reset' | t }}</a>
+        <button type="submit" class="bo-listing-drawer__submit" data-bo-fragment="listing-submit">
+          {{- 'bo_listing.submit' | t -}}
+          {%- unless count_unknown %} {{ 'bo_conversion.collection_results' | t: count: total }}{% endunless -%}
+        </button>
+      </div>
+    </form>
+  </dialog>
+  <noscript>
+    <style>
+      .bo-listing-drawer.bo-dialog { position: static; display: block; height: auto; max-height: none; }
+      .bo-listing-drawer .bo-dialog__panel { position: static; transform: none; width: auto; max-width: 640px; margin-inline: var(--bo-gutter); }
+      .bo-listing [data-bo-filter-open], .bo-listing-drawer__close, .bo-listing-tools__group { display: none; }
+    </style>
+  </noscript>
+</div>

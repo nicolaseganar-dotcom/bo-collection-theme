@@ -1,0 +1,17 @@
+{% doc %}
+  Model height / size note in a soft grey box (theme setting pdp_model_info, rich text allowed).
+  Hidden when empty, as on the live store.
+
+  @example
+  {% block 'product-model-info' %}{% endblock %}
+{% enddoc %}
+{%- if settings.pdp_model_info != blank -%}
+  <div class="bo-pdp__model-info" {{ block.shopify_attributes }}>{{ settings.pdp_model_info }}</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:pdp.blocks.model_info",
+  "settings": []
+}
+{% endschema %}

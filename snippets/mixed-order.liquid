@@ -1,0 +1,187 @@
+{% doc %}
+  OWNER: agent 2 (ported unchanged from Horizon bo-mixed-order). Used by the sale catalogue.
+  Orders products from a single available assortment by the shop's audience collections.
+  Emits CSV handles by default or source-array indexes for direct product access.
+  Men's products prioritize complete multi-size runs, then the number of purchasable sizes.
+  In offer mode only discounted sizes count. Equally ranked garment types take turns.
+  @param {product[]} products - Products from the same collection page or source array.
+  @param {boolean} [offers_only] - Require a purchasable variant with a genuine markdown.
+  @param {boolean} [return_indices] - Emit zero-based indexes within the input.
+  @param {boolean} [men_only] - Rank men's and shared men's products together by size availability.
+  @example
+  {% render 'mixed-order', products: collection.products, offers_only: true, return_indices: true %}
+{% enddoc %}
+{%- liquid
+  assign women_csv = ''
+  assign men_csv = ''
+  assign men_category_history = '|'
+  assign shared_csv = ''
+  assign seen = '|'
+  assign source_ids = products | map: 'id' | join: '|' | prepend: '|' | append: '|'
+  for candidate in products
+    unless candidate.available
+      continue
+    endunless
+    assign original = candidate.metafields.bo_catalog.canonical_product.value
+    assign original_id = original.id | default: candidate.id
+    assign identity = original_id | prepend: '|' | append: '|'
+    if original != blank and original.id != candidate.id and original.available and source_ids contains identity
+      unless offers_only
+        continue
+      endunless
+      assign original_has_offer = false
+      for original_variant in original.variants
+        if original_variant.available and original_variant.compare_at_price > original_variant.price
+          assign original_has_offer = true
+          break
+        endif
+      endfor
+      if original_has_offer
+        continue
+      endif
+    endif
+    if seen contains identity
+      continue
+    endif
+    if offers_only
+      assign eligible = false
+      for option in candidate.variants
+        if option.available and option.compare_at_price > option.price
+          assign eligible = true
+          break
+        endif
+      endfor
+      unless eligible
+        continue
+      endunless
+    endif
+    assign audience_product = original | default: candidate
+    assign audience_choices = audience_product.metafields.bo_filters.seleccion.value
+    assign for_women = false
+    assign for_men = false
+    for audience_choice in audience_choices
+      case audience_choice.system.handle
+        when 'girls'
+          assign for_women = true
+        when 'men'
+          assign for_men = true
+      endcase
+    endfor
+    unless for_women or for_men
+      assign memberships = candidate.collections | map: 'handle'
+      if memberships contains 'mujer'
+        assign for_women = true
+      endif
+      if memberships contains 'hombre'
+        assign for_men = true
+      endif
+    endunless
+    if men_only
+      unless for_men
+        continue
+      endunless
+      assign for_women = false
+    endif
+    assign seen = seen | append: original_id | append: '|'
+    assign key = candidate.handle
+    if return_indices
+      assign key = forloop.index0
+    endif
+    if for_women and for_men
+      assign shared_csv = shared_csv | append: key | append: ','
+    elsif for_women
+      assign release_date = audience_product.metafields.bo_catalog.release_at.value | default: audience_product.published_at
+      assign epoch = release_date | date: '%s'
+      assign women_csv = women_csv | append: epoch | append: ':' | append: key | append: ','
+    elsif for_men
+      assign size_index = nil
+      assign total_sizes = 0
+      for product_option in candidate.options_with_values
+        assign option_name = product_option.name | strip | downcase
+        if option_name contains 'talla' or option_name contains 'size' or option_name contains 'tamano' or option_name contains 'tamaño' or option_name == 'talle' or option_name == 'medida'
+          assign size_index = product_option.position | minus: 1
+          assign total_sizes = product_option.values.size
+          break
+        endif
+      endfor
+
+      assign size_count = 0
+      if size_index != nil
+        assign seen_sizes = '|'
+        for variant in candidate.variants
+          unless variant.available
+            continue
+          endunless
+          if offers_only
+            unless variant.compare_at_price > variant.price
+              continue
+            endunless
+          endif
+          assign size_name = variant.options[size_index]
+          if size_name != blank
+            assign size_token = size_name | url_encode | prepend: '|' | append: '|'
+            unless seen_sizes contains size_token
+              assign seen_sizes = seen_sizes | append: size_token
+              assign size_count = size_count | plus: 1
+            endunless
+          endif
+        endfor
+      endif
+
+      assign tier = 2
+      if total_sizes > 1
+        if size_count == total_sizes
+          assign tier = 0
+        elsif size_count > 0
+          assign tier = 1
+        endif
+      endif
+      # Fixed-width keys sort numerically in Liquid's string sort.
+      assign size_rank = 9999 | minus: size_count | prepend: '0000' | slice: -4, 4
+      assign quality = tier | append: ':' | append: size_rank
+      assign category = candidate.type | default: audience_product.type | handleize
+      assign category_token = quality | append: '/' | append: category | prepend: '[' | append: ']'
+      # First entries from each type go first, then second entries, in the same type order.
+      assign previous_visits = men_category_history | split: category_token
+      assign category_round = previous_visits.size | prepend: '000' | slice: -3, 3
+      assign category_order = previous_visits.first | size | prepend: '00000' | slice: -5, 5
+      assign men_category_history = men_category_history | append: category_token | append: '|'
+      assign men_csv = men_csv | append: quality | append: ':' | append: category_round | append: ':' | append: category_order | append: ':' | append: key | append: ','
+    else
+      assign shared_csv = shared_csv | append: key | append: ','
+    endif
+  endfor
+  assign women = women_csv | split: ',' | sort | reverse
+  assign men = men_csv | split: ',' | sort
+  assign shared = shared_csv | split: ','
+  assign w = 0
+  assign m = 0
+  assign s = 0
+  assign output = ''
+  for candidate in products
+    for slot in (1..3)
+      if w >= women.size
+        break
+      endif
+      assign woman_key = women[w] | split: ':' | last
+      assign output = output | append: woman_key | append: ','
+      assign w = w | plus: 1
+    endfor
+    assign rotation = forloop.index | modulo: 3
+    if rotation == 0 and s < shared.size
+      assign output = output | append: shared[s] | append: ','
+      assign s = s | plus: 1
+    elsif m < men.size
+      assign man_key = men[m] | split: ':' | last
+      assign output = output | append: man_key | append: ','
+      assign m = m | plus: 1
+    elsif s < shared.size
+      assign output = output | append: shared[s] | append: ','
+      assign s = s | plus: 1
+    endif
+    if w >= women.size and m >= men.size and s >= shared.size
+      break
+    endif
+  endfor
+  echo output | split: ',' | join: ','
+-%}

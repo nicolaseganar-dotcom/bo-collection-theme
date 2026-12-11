@@ -1,0 +1,236 @@
+{%- comment -%}
+  Wholesale / B2B page (OWNER: agent 4). Port of Horizon sections/bo-b2b-eme.liquid: full-bleed
+  hero (desktop + mobile art direction, 16% overlay), meta row, giant uppercase title,
+  introduction + 4 numbered benefits, proof metrics, a pausable black marquee and the
+  wholesale request form. Without JS the form sits inline at the end of the page; with JS
+  (@bo/pages, `data-bo-page="b2b"`) it moves into a right-hand drawer (`bo-dialog--drawer`),
+  and the drawer reopens on the server response (sessionStorage `bo-wholesale-pending`).
+  Fonts: Arimo only (the source's optional external font URLs are dropped).
+  Merchant content: theme settings `pages_b2b_*`; form labels are locale strings.
+{%- endcomment -%}
+{%- liquid
+  assign hero_desktop = settings.pages_b2b_image_desktop | default: settings.pages_b2b_image_mobile
+  assign hero_mobile = settings.pages_b2b_image_mobile
+  assign store_types = 'bo_pages.b2b.store_types' | t | split: '|'
+-%}
+{{ 'pages.css' | asset_url | stylesheet_tag }}
+
+{% block 'container', tag: 'div', classes: 'bo-page-slot' %}
+  <div class="bo-page-b2b full-width" data-bo-page="b2b" data-bo-module="@bo/pages" data-bo-load="eager">
+    <div class="bo-page-b2b__hero">
+      <div class="bo-page-b2b__media" aria-hidden="true">
+        {%- if hero_desktop != blank -%}
+          <picture>
+            {%- if hero_mobile != blank -%}
+              <source
+                media="(max-width: 989px)"
+                srcset="{{ hero_mobile | image_url: width: 375 }} 375w, {{ hero_mobile | image_url: width: 550 }} 550w, {{ hero_mobile | image_url: width: 750 }} 750w, {{ hero_mobile | image_url: width: 990 }} 990w, {{ hero_mobile | image_url: width: 1500 }} 1500w"
+                sizes="100vw"
+              >
+            {%- endif -%}
+            {%- render 'image', image: hero_desktop, widths: '750, 1100, 1500, 2000, 2400, 2800', width: 2800, sizes: '100vw', alt: '', loading: 'eager', fetchpriority: 'high', bare: true, class: 'bo-page-b2b__image' -%}
+          </picture>
+        {%- endif -%}
+      </div>
+      <div class="bo-page-b2b__meta">
+        <span>{{ settings.pages_b2b_top_left | escape }}</span>
+        <span class="bo-page-b2b__meta-center">{{ settings.pages_b2b_top_center | escape }}</span>
+        <span class="bo-page-b2b__meta-right">{{ settings.pages_b2b_top_right | escape }}</span>
+      </div>
+      <div class="bo-page-b2b__hero-copy">
+        {%- if settings.pages_b2b_eyebrow != blank -%}
+          <p class="bo-page-b2b__eyebrow">{{ settings.pages_b2b_eyebrow | escape }}</p>
+        {%- endif -%}
+        <h1 class="bo-page-b2b__title">{{ settings.pages_b2b_title | default: page.title | escape | newline_to_br }}</h1>
+        <a class="bo-page-b2b__hero-link" href="#BoB2BForm" data-bo-b2b-open>
+          <span>{{ settings.pages_b2b_button_label | escape }}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="bo-page-b2b__content">
+      <div class="bo-page-b2b__introduction">
+        {%- if settings.pages_b2b_text != blank -%}
+          <div class="bo-page-b2b__description">{{ settings.pages_b2b_text }}</div>
+        {%- endif -%}
+        <div class="bo-page-b2b__actions">
+          <a class="bo-page-b2b__button bo-page-b2b__button--primary" href="#BoB2BForm" data-bo-b2b-open>
+            <span>{{ settings.pages_b2b_button_label | escape }}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          {%- if settings.pages_b2b_whatsapp_url != blank -%}
+            <a class="bo-page-b2b__button" href="{{ settings.pages_b2b_whatsapp_url | escape }}" target="_blank" rel="noopener noreferrer">
+              <span>{{ settings.pages_b2b_whatsapp_label | escape }}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          {%- endif -%}
+        </div>
+      </div>
+      <div class="bo-page-b2b__benefits">
+        <span class="bo-page-b2b__brand-mark" aria-hidden="true">BO®</span>
+        {%- if settings.pages_b2b_panel_overline != blank -%}
+          <p class="bo-page-b2b__overline">{{ settings.pages_b2b_panel_overline | escape }}</p>
+        {%- endif -%}
+        {%- if settings.pages_b2b_panel_title != blank -%}
+          <h2 class="bo-page-b2b__subtitle">{{ settings.pages_b2b_panel_title | escape }}</h2>
+        {%- endif -%}
+        <ol class="bo-page-b2b__benefit-list">
+          {%- for i in (1..4) -%}
+            {%- liquid
+              assign title_key = 'pages_b2b_benefit_' | append: i | append: '_title'
+              assign text_key = 'pages_b2b_benefit_' | append: i | append: '_text'
+            -%}
+            {%- if settings[title_key] != blank or settings[text_key] != blank -%}
+              <li class="bo-page-b2b__benefit">
+                <span class="bo-page-b2b__benefit-number" aria-hidden="true">0{{ i }}</span>
+                <div>
+                  {%- if settings[title_key] != blank -%}<h3>{{ settings[title_key] | escape }}</h3>{%- endif -%}
+                  {%- if settings[text_key] != blank -%}<p>{{ settings[text_key] | escape }}</p>{%- endif -%}
+                </div>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ol>
+        <a class="bo-page-b2b__text-link" href="#BoB2BForm" data-bo-b2b-open>
+          <span>{{ 'bo_pages.b2b.conditions' | t }}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="bo-page-b2b__proof">
+      {%- if settings.pages_b2b_proof_label != blank -%}
+        <p class="bo-page-b2b__overline">{{ settings.pages_b2b_proof_label | escape }}</p>
+      {%- endif -%}
+      {%- for i in (1..3) -%}
+        {%- liquid
+          assign number_key = 'pages_b2b_metric_' | append: i | append: '_number'
+          assign label_key = 'pages_b2b_metric_' | append: i | append: '_label'
+        -%}
+        {%- if settings[number_key] != blank or settings[label_key] != blank -%}
+          <div class="bo-page-b2b__metric">
+            <strong>{{ settings[number_key] | escape }}</strong>
+            <span>{{ settings[label_key] | escape }}</span>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+
+    {%- if settings.pages_b2b_marquee != blank -%}
+      <div class="bo-page-b2b__ticker" data-bo-ticker>
+        <div class="bo-page-b2b__ticker-window" aria-hidden="true">
+          <div class="bo-page-b2b__ticker-track">
+            {%- for group in (1..2) -%}
+              <div class="bo-page-b2b__ticker-group">
+                {%- for repeat in (1..4) -%}<span>{{ settings.pages_b2b_marquee | escape }}</span><span> / </span>{%- endfor -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+        <button class="bo-page-b2b__ticker-toggle" type="button" data-bo-pause aria-label="{{ 'bo_pages.b2b.pause' | t | escape }}" aria-pressed="false" hidden>
+          <svg class="bo-page-b2b__pause-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
+          <svg class="bo-page-b2b__play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 5 10 7-10 7Z"/></svg>
+        </button>
+      </div>
+    {%- endif -%}
+
+    <div class="bo-page-b2b__form-panel" data-bo-b2b-panel>
+      <div class="bo-page-b2b__form-header">
+        <span>{{ settings.pages_b2b_top_center | default: shop.name | escape }}</span>
+        <button class="bo-page-b2b__close" type="button" data-bo-b2b-close aria-label="{{ 'accessibility.close' | t | escape }}" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <div class="bo-page-b2b__form-content">
+        <div class="bo-page-b2b__form-intro">
+          <p class="bo-page-b2b__overline">{{ 'bo_pages.b2b.form_overline' | t }}</p>
+          <h2 id="BoB2BDrawerTitle" class="bo-page-b2b__subtitle">{{ settings.pages_b2b_form_title | escape }}</h2>
+          {%- if settings.pages_b2b_form_intro != blank -%}
+            <p>{{ settings.pages_b2b_form_intro | escape | newline_to_br }}</p>
+          {%- endif -%}
+        </div>
+        {%- form 'contact', id: 'BoB2BForm', class: 'bo-page-b2b__form' -%}
+          {%- if form.posted_successfully? -%}
+            <div class="bo-page-b2b__form-success" data-bo-form-response role="status" tabindex="-1">
+              <h3>{{ 'bo_pages.b2b.success_title' | t }}</h3>
+              <p>{{ 'bo_pages.b2b.success_text' | t }}</p>
+            </div>
+          {%- else -%}
+            {%- if form.errors -%}
+              <div id="BoB2BErrors" class="bo-page-b2b__form-errors" data-bo-form-response role="alert" tabindex="-1">
+                {{ form.errors | default_errors }}
+              </div>
+            {%- endif -%}
+            <input type="hidden" name="contact[Tipo de contacto]" value="Solicitud BO Collection B2B / Wholesale">
+            <div class="bo-page-b2b__form-grid">
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BName">{{ 'bo_pages.b2b.name' | t }} <span aria-hidden="true">*</span></label>
+                <input id="BoB2BName" type="text" name="contact[name]" value="{{ form.name | default: customer.name | escape }}" autocomplete="name" maxlength="120" placeholder="{{ 'bo_pages.b2b.name_placeholder' | t | escape }}" required>
+              </div>
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BStore">{{ 'bo_pages.b2b.store' | t }} <span aria-hidden="true">*</span></label>
+                <input id="BoB2BStore" type="text" name="contact[Tienda]" value="{{ form.Tienda | escape }}" autocomplete="organization" maxlength="150" placeholder="{{ 'bo_pages.b2b.store_placeholder' | t | escape }}" required>
+              </div>
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BEmail">{{ 'bo_pages.b2b.email' | t }} <span aria-hidden="true">*</span></label>
+                <input
+                  id="BoB2BEmail"
+                  type="email"
+                  name="contact[email]"
+                  value="{{ form.email | default: customer.email | escape }}"
+                  autocomplete="email"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  maxlength="254"
+                  placeholder="{{ 'bo_pages.b2b.email_placeholder' | t | escape }}"
+                  {% if form.errors contains 'email' %}
+                    aria-invalid="true" aria-describedby="BoB2BErrors"
+                  {% endif %}
+                  required
+                >
+              </div>
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BPhone">{{ 'bo_pages.b2b.phone' | t }} <span aria-hidden="true">*</span></label>
+                <input id="BoB2BPhone" type="tel" name="contact[WhatsApp]" value="{{ form.WhatsApp | escape }}" autocomplete="tel" inputmode="tel" maxlength="40" placeholder="{{ 'bo_pages.b2b.phone_placeholder' | t | escape }}" required>
+              </div>
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BCity">{{ 'bo_pages.b2b.city' | t }}</label>
+                <input id="BoB2BCity" type="text" name="contact[Ciudad / Región]" value="{{ form['Ciudad / Región'] | escape }}" autocomplete="address-level2" maxlength="120" placeholder="{{ 'bo_pages.b2b.city_placeholder' | t | escape }}">
+              </div>
+              <div class="bo-page-b2b__field">
+                <label for="BoB2BType">{{ 'bo_pages.b2b.store_type' | t }}</label>
+                <select id="BoB2BType" name="contact[Tipo de tienda]">
+                  <option value="">{{ 'bo_pages.b2b.select' | t }}</option>
+                  {%- for store_type in store_types -%}
+                    <option value="{{ store_type | escape }}" {% if form['Tipo de tienda'] == store_type %}selected{% endif %}>{{ store_type | escape }}</option>
+                  {%- endfor -%}
+                </select>
+              </div>
+              <div class="bo-page-b2b__field bo-page-b2b__field--full">
+                <label for="BoB2BSocial">{{ 'bo_pages.b2b.social' | t }}</label>
+                <input id="BoB2BSocial" type="text" name="contact[Instagram / Web]" value="{{ form['Instagram / Web'] | escape }}" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="{{ 'bo_pages.b2b.social_placeholder' | t | escape }}">
+              </div>
+              <div class="bo-page-b2b__field bo-page-b2b__field--full">
+                <label for="BoB2BMessage">{{ 'bo_pages.b2b.message' | t }}</label>
+                <textarea id="BoB2BMessage" name="contact[body]" rows="4" maxlength="5000" placeholder="{{ 'bo_pages.b2b.message_placeholder' | t | escape }}">{{ form.body | escape }}</textarea>
+              </div>
+            </div>
+            <p class="bo-page-b2b__required-note">{{ 'bo_pages.b2b.required' | t }}</p>
+            <button class="bo-page-b2b__button bo-page-b2b__button--primary bo-page-b2b__submit" type="submit" data-bo-submit>
+              <span>{{ 'bo_pages.b2b.submit' | t }}</span><span aria-hidden="true">↗</span>
+            </button>
+            <p class="bo-page-b2b__legal">
+              {{ 'bo_pages.b2b.legal' | t }}
+              {% if shop.privacy_policy != blank -%}
+                <a href="{{ shop.privacy_policy.url }}">{{ 'bo_pages.b2b.privacy' | t }}</a>.
+              {%- endif %}
+            </p>
+          {%- endif -%}
+        {%- endform -%}
+      </div>
+    </div>
+
+    <dialog id="BoB2BDrawer" class="bo-page-b2b__dialog" aria-labelledby="BoB2BDrawerTitle" data-bo-b2b-dialog></dialog>
+  </div>
+{% endblock %}

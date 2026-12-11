@@ -1,0 +1,466 @@
+{% doc %}
+  BO footer (EME style), ported from Horizon `sections/footer-bo-eme.liquid`: newsletter form with
+  floating label and a 44px consent hit area, three menu columns on desktop / accordions on mobile,
+  language (and optional country) selector, optional payment icons, copyright and the cropped
+  wordmark. Also renders the BOCLUB newsletter popup (assets/newsletter-popup.*) and the floating
+  WhatsApp help (assets/whatsapp-help.*), inlined here so they ship with the footer on every page.
+
+  Merchant content lives in theme settings (`footer_*`, group «Pie de página BO»). Menus come from
+  Online Store → Navigation; without a menu setting the handles `bo-footer-general`, `politicas`
+  and `redes-sociales` are used.
+
+  @param {string} [content] - Optional extra markup printed at the end of the footer; callers normally leave it empty.
+
+  @example
+  {% block 'footer' %}{% endblock %}
+{% enddoc %}
+
+{%- liquid
+  assign privacy_url = settings.footer_privacy_url | default: shop.privacy_policy.url
+  assign current_year = 'now' | date: '%Y'
+  assign newsletter_return = request.path | append: '#BoFooterNewsletter'
+
+  assign general_menu = settings.footer_general_menu
+  if general_menu == blank
+    assign general_menu = linklists['bo-footer-general']
+  endif
+  assign policies_menu = settings.footer_policies_menu
+  if policies_menu == blank
+    assign policies_menu = linklists['politicas']
+  endif
+  assign social_menu = settings.footer_social_menu
+  if social_menu == blank
+    assign social_menu = linklists['redes-sociales']
+  endif
+
+  assign general_title = settings.footer_general_title
+  assign policies_title = settings.footer_policies_title
+  assign social_title = settings.footer_social_title
+-%}
+
+{%- capture bo_policies -%}
+  <ul class="bo-footer__links" role="list">
+    {%- if policies_menu.links.size > 0 -%}
+      {%- for link in policies_menu.links -%}
+        <li><a href="{{ link.url | escape }}" {% if link.current %}aria-current="page"{% endif %}>{{ link.title | escape }}</a></li>
+      {%- endfor -%}
+    {%- else -%}
+      {%- if shop.shipping_policy.url != blank -%}<li><a href="{{ shop.shipping_policy.url }}">{{ shop.shipping_policy.title | escape }}</a></li>{%- endif -%}
+      {%- if shop.refund_policy.url != blank -%}<li><a href="{{ shop.refund_policy.url }}">{{ shop.refund_policy.title | escape }}</a></li>{%- endif -%}
+      {%- if privacy_url != blank -%}<li><a href="{{ privacy_url }}">{{ 'bo_footer.privacy_policy' | t }}</a></li>{%- endif -%}
+    {%- endif -%}
+  </ul>
+{%- endcapture -%}
+{%- capture bo_general -%}
+  <ul class="bo-footer__links{% if general_menu.links.size > 6 %} bo-footer__links--long{% endif %}" role="list">
+    {%- for link in general_menu.links -%}
+      <li><a href="{{ link.url | escape }}" {% if link.current %}aria-current="page"{% endif %}>{{ link.title | escape }}</a></li>
+    {%- endfor -%}
+  </ul>
+{%- endcapture -%}
+{%- capture bo_social -%}
+  <ul class="bo-footer__links" role="list">
+    {%- for link in social_menu.links -%}
+      <li>
+        <a
+          href="{{ link.url | escape }}"
+          {% if link.type == 'http_link' %}
+            target="_blank" rel="noopener noreferrer"
+          {% endif %}
+          {% if link.current %}
+            aria-current="page"
+          {% endif %}
+        >
+          {{- link.title | escape -}}
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+{%- endcapture -%}
+
+{{ 'footer.css' | asset_url | stylesheet_tag }}
+
+<footer
+  id="BoFooter"
+  class="bo-footer{% unless settings.footer_newsletter_enabled %} bo-footer--no-newsletter{% endunless %}"
+  style="--bo-footer-box: {{ settings.footer_accordion_color }}; --bo-footer-wordmark: {{ settings.footer_wordmark_color }};"
+  data-bo-module="@bo/footer"
+  data-bo-load="interaction"
+  data-single-open="{{ settings.footer_single_open }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="bo-footer__inner">
+    <div class="bo-footer__top">
+      {%- if settings.footer_newsletter_enabled -%}
+        <section class="bo-footer__newsletter" aria-labelledby="BoFooterNewsletterTitle">
+          <h2 id="BoFooterNewsletterTitle">{{ settings.footer_newsletter_title | escape }}</h2>
+          {%- if settings.footer_newsletter_subtitle != blank -%}
+            <p class="bo-footer__newsletter-text">{{ settings.footer_newsletter_subtitle | escape }}</p>
+          {%- endif -%}
+          {%- form 'customer', id: 'BoFooterNewsletter', class: 'bo-footer__form', return_to: newsletter_return -%}
+            {%- unless form.posted_successfully? -%}
+              <input type="hidden" name="contact[tags]" value="newsletter">
+              <div class="bo-footer__email-wrap">
+                <input
+                  id="BoFooterEmail"
+                  type="email"
+                  name="contact[email]"
+                  value="{{ form.email | escape }}"
+                  placeholder=" "
+                  autocomplete="email"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  inputmode="email"
+                  aria-describedby="BoFooterFeedback{% if form.errors %} BoFooterStatus{% endif %}"
+                  {% if form.errors %}
+                    aria-invalid="true"
+                  {% endif %}
+                  required
+                >
+                <label class="bo-footer__floating-label" for="BoFooterEmail">{{ settings.footer_email_label | escape }}</label>
+                <button type="submit" aria-label="{{ 'bo_footer.subscribe' | t | escape }}">
+                  <svg viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M.718 12 7 6 .718 0 0 .686 5.564 6 0 11.314Z" fill="currentColor"/></svg>
+                </button>
+              </div>
+              {%- if settings.footer_consent_enabled -%}
+                <div class="bo-footer__consent">
+                  {%- comment -%} 44×44 hit area around the 12px box (pseudo-elements on inputs are unreliable in Safari/Firefox). {%- endcomment -%}
+                  <label class="bo-footer__consent-hit" for="BoFooterConsent">
+                    <input
+                      id="BoFooterConsent"
+                      type="checkbox"
+                      name="bo_privacy_consent"
+                      value="accepted"
+                      aria-labelledby="BoFooterConsentText"
+                      aria-describedby="BoFooterFeedback"
+                      required
+                    >
+                  </label>
+                  <span id="BoFooterConsentText">
+                    <label for="BoFooterConsent">{{ settings.footer_consent_text | escape }}</label>
+                    {% if privacy_url != blank -%}
+                      <a href="{{ privacy_url }}">{{ settings.footer_consent_link_text | escape }}</a>
+                    {%- else -%}
+                      <span>{{ settings.footer_consent_link_text | escape }}</span>
+                    {%- endif %}
+                  </span>
+                </div>
+              {%- endif -%}
+              <p class="bo-footer__feedback" id="BoFooterFeedback" hidden></p>
+            {%- endunless -%}
+            {%- if form.posted_successfully? or form.errors -%}
+              <div id="BoFooterStatus" class="bo-footer__status" role="status" aria-live="polite">
+                {%- if form.posted_successfully? -%}
+                  <p class="bo-footer__message">{{ settings.footer_success_message | escape }}</p>
+                  {%- if settings.footer_popup_enabled -%}
+                    <p class="bo-footer__message"><code>BOCLUB</code></p>
+                    <p class="bo-footer__message">{{ 'bo_conversion.newsletter_popup.code_help' | t }}</p>
+                    <a class="bo-footer__offer-link" href="{{ routes.root_url | append: '/discount/BOCLUB' | replace: '//', '/' }}?redirect={{ request.path | url_encode }}">
+                      {{- 'bo_conversion.newsletter_popup.use' | t -}}
+                    </a>
+                  {%- endif -%}
+                {%- else -%}
+                  <div class="bo-footer__message" tabindex="-1">{{ form.errors | default_errors }}</div>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          {%- endform -%}
+        </section>
+      {%- endif -%}
+
+      <div class="bo-footer__desktop-nav">
+        <nav class="bo-footer__column" aria-label="{{ policies_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ policies_title | escape }}</p>
+          {{ bo_policies }}
+        </nav>
+        <nav class="bo-footer__column" aria-label="{{ general_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ general_title | escape }}</p>
+          {{ bo_general }}
+        </nav>
+        <nav class="bo-footer__column" aria-label="{{ social_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ social_title | escape }}</p>
+          {{ bo_social }}
+        </nav>
+      </div>
+    </div>
+
+    <div class="bo-footer__mobile-nav" data-bo-accordions>
+      <details {% if settings.footer_single_open %}name="BoFooterNav"{% endif %}>
+        <summary>{{ general_title | escape }}</summary>
+        {{ bo_general }}
+      </details>
+      <details {% if settings.footer_single_open %}name="BoFooterNav"{% endif %}>
+        <summary>{{ policies_title | escape }}</summary>
+        {{ bo_policies }}
+      </details>
+      <details {% if settings.footer_single_open %}name="BoFooterNav"{% endif %}>
+        <summary>{{ social_title | escape }}</summary>
+        {{ bo_social }}
+      </details>
+    </div>
+
+    <div class="bo-footer__localization">
+      {%- liquid
+        assign show_languages = false
+        if settings.footer_languages_enabled and localization.available_languages.size > 1
+          assign show_languages = true
+        endif
+        assign show_countries = false
+        if settings.footer_country_enabled and localization.available_countries.size > 1
+          assign show_countries = true
+        endif
+      -%}
+      {%- if show_languages or show_countries -%}
+        {%- form 'localization', id: 'BoFooterLocalization', class: 'bo-footer__languages', return_to: request.path -%}
+          {%- if show_countries -%}
+            <label class="visually-hidden" for="BoFooterCountry">{{ 'bo_footer.country' | t }}</label>
+            <select id="BoFooterCountry" class="bo-footer__country" name="country_code" data-bo-autosubmit>
+              {%- for country in localization.available_countries -%}
+                <option value="{{ country.iso_code }}" {% if country.iso_code == localization.country.iso_code %}selected{% endif %}>
+                  {{- country.name }} ({{ country.currency.iso_code }})
+                </option>
+              {%- endfor -%}
+            </select>
+            <noscript><button type="submit">{{ 'bo_footer.update_country' | t }}</button></noscript>
+          {%- endif -%}
+          {%- if show_languages -%}
+            {%- for language in localization.available_languages -%}
+              {%- if language.iso_code == localization.language.iso_code -%}
+                <span class="bo-footer__language-current" lang="{{ language.iso_code }}" aria-current="true">{{ language.endonym_name | escape }}</span>
+              {%- else -%}
+                <button type="submit" name="language_code" value="{{ language.iso_code }}" lang="{{ language.iso_code }}">{{ language.endonym_name | escape }}</button>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endform -%}
+      {%- endif -%}
+
+      {%- if settings.footer_payment_icons_enabled and shop.enabled_payment_types.size > 0 -%}
+        <ul class="bo-footer__payment" role="list" aria-label="{{ 'bo_cart.payment_methods' | t | escape }}">
+          {%- for type in shop.enabled_payment_types -%}
+            <li>{{ type | payment_type_svg_tag: class: 'bo-footer__payment-icon' }}</li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if settings.footer_copyright_text != blank -%}
+        <p class="bo-footer__copyright">{{ current_year }} © {{ settings.footer_copyright_text | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if settings.footer_wordmark_enabled -%}
+      <div class="bo-footer__wordmark" aria-hidden="true">
+        {%- comment -%} Decorative: the viewBox shows the top ~70% of the cap height, cropped by the footer edge like EME. {%- endcomment -%}
+        <svg class="bo-footer__wordmark-text" viewBox="0 0 1000 88" preserveAspectRatio="xMidYMin meet" focusable="false">
+          <text x="0" y="122" textLength="1000" lengthAdjust="spacingAndGlyphs">
+            {{- settings.footer_wordmark_text | default: shop.name | upcase | escape -}}
+          </text>
+        </svg>
+      </div>
+    {%- endif -%}
+    {{ content }}
+  </div>
+</footer>
+
+{%- comment -%} BOCLUB newsletter popup (port of Horizon bo-newsletter-popup): behaviour in assets/newsletter-popup.js. {%- endcomment -%}
+{%- if settings.footer_popup_enabled -%}
+{%- liquid
+  assign popup_return = request.path | append: '#BoNewsletterPopupStatus'
+  assign popup_privacy_url = shop.privacy_policy.url | default: settings.footer_privacy_url
+  assign popup_logo = settings.footer_popup_logo | default: settings.logo
+  assign popup_image = settings.footer_popup_image
+  assign popup_discount_url = routes.root_url | append: '/discount/BOCLUB' | replace: '//', '/'
+-%}
+
+<link rel="stylesheet" href="{{ 'newsletter-popup.css' | asset_url }}" media="print" onload="this.media='all'">
+
+<div
+  class="bo-newsletter"
+  data-bo-newsletter-popup
+  data-bo-module="@bo/newsletter-popup"
+  data-bo-load="idle"
+  data-cart-has-items="{% if cart.item_count > 0 %}true{% else %}false{% endif %}"
+  data-accepts-marketing="{% if customer.accepts_marketing %}true{% else %}false{% endif %}"
+  data-discount-url="{{ popup_discount_url }}"
+  data-copied="{{ 'bo_conversion.newsletter_popup.copied' | t | escape }}"
+  data-copy-error="{{ 'bo_conversion.newsletter_popup.copy_error' | t | escape }}"
+  data-submitting="{{ 'bo_conversion.newsletter_popup.submitting' | t | escape }}"
+  data-status-pending="{{ 'bo_conversion.newsletter_popup.statuspending' | t | escape }}"
+>
+  <dialog
+    id="BoNewsletterPopup"
+    class="bo-newsletter-popup{% if popup_image != blank %} bo-newsletter-popup--with-image{% endif %}"
+    data-bo-newsletter-dialog
+    aria-labelledby="BoNewsletterPopupTitle"
+    aria-describedby="BoNewsletterPopupDescription"
+  >
+    <div class="bo-newsletter-popup__head">
+      <div class="bo-newsletter-popup__signature">
+        {%- if popup_logo != blank -%}
+          {{ popup_logo | image_url: width: 216 | image_tag: class: 'bo-newsletter-popup__logo', widths: '72, 144, 216', sizes: '72px', loading: 'lazy', alt: shop.name }}
+        {%- else -%}
+          <span class="bo-newsletter-popup__eyebrow">BOCLUB</span>
+        {%- endif -%}
+        <span class="bo-newsletter-popup__offer">{{ 'bo_conversion.newsletter_popup.offer' | t }}</span>
+      </div>
+      <button type="button" class="bo-newsletter-popup__close" data-newsletter-close aria-label="{{ 'bo_conversion.newsletter_popup.close' | t | escape }}">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="bo-newsletter-popup__layout">
+      <div class="bo-newsletter-popup__intro">
+        <h2 id="BoNewsletterPopupTitle">{{ 'bo_conversion.newsletter_popup.title' | t }}</h2>
+        <p id="BoNewsletterPopupDescription" class="bo-newsletter-popup__description">{{ 'bo_conversion.newsletter_popup.description' | t }}</p>
+      </div>
+      <div class="bo-newsletter-popup__content">
+        {%- form 'customer', id: 'BoNewsletterPopupForm', class: 'bo-newsletter-popup__form', data-bo-newsletter-form: '' -%}
+          <input type="hidden" name="contact[tags]" value="newsletter,bo-popup">
+          <input type="hidden" name="return_to" value="{{ popup_return | escape }}" data-newsletter-return>
+          <div
+            id="BoNewsletterPopupStatus"
+            class="bo-newsletter-popup__status"
+            data-newsletter-status="{% if form.posted_successfully? %}success{% elsif form.errors %}error{% else %}idle{% endif %}"
+            tabindex="-1"
+          >
+            {%- if form.posted_successfully? -%}
+              <h3>{{ 'bo_conversion.newsletter_popup.success_heading' | t }}</h3>
+              <p>{{ 'bo_conversion.newsletter_popup.success' | t }}</p>
+              <p class="bo-newsletter-popup__code"><code>BOCLUB</code></p>
+              <p>{{ 'bo_conversion.newsletter_popup.code_help' | t }}</p>
+              <div class="bo-newsletter-popup__actions">
+                <button type="button" class="bo-newsletter-popup__button bo-newsletter-popup__button--outline" data-newsletter-copy>
+                  {{- 'bo_conversion.newsletter_popup.copy' | t -}}
+                </button>
+                <a class="bo-newsletter-popup__button" href="{{ popup_discount_url }}?redirect={{ request.path | url_encode }}" data-newsletter-use>
+                  {{- 'bo_conversion.newsletter_popup.use' | t -}}
+                </a>
+              </div>
+            {%- else -%}
+              {%- if form.errors -%}
+                <div id="BoNewsletterPopupErrors" class="bo-newsletter-popup__errors" role="alert">{{ form.errors | default_errors }}</div>
+              {%- endif -%}
+              <div class="bo-newsletter-popup__email">
+                <label for="BoNewsletterPopupEmail">{{ 'bo_conversion.newsletter_popup.email' | t }}</label>
+                <input
+                  id="BoNewsletterPopupEmail"
+                  type="email"
+                  name="contact[email]"
+                  value="{{ form.email | escape }}"
+                  placeholder="{{ 'bo_conversion.newsletter_popup.email_placeholder' | t | escape }}"
+                  autocomplete="email"
+                  inputmode="email"
+                  enterkeyhint="send"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  required
+                  data-newsletter-email
+                  {% if form.errors %}
+                    aria-invalid="true" aria-describedby="BoNewsletterPopupErrors"
+                  {% endif %}
+                >
+              </div>
+              <div class="bo-newsletter-popup__consent">
+                <input id="BoNewsletterPopupConsent" type="checkbox" required>
+                <div>
+                  <label for="BoNewsletterPopupConsent">{{ 'bo_conversion.newsletter_popup.consent' | t }}</label>
+                  {% if popup_privacy_url != blank -%}
+                    <a href="{{ popup_privacy_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'bo_conversion.newsletter_popup.privacy' | t }}</a>.
+                  {%- endif %}
+                </div>
+              </div>
+              <button type="submit" class="bo-newsletter-popup__button" data-newsletter-submit {% if request.design_mode %}disabled{% endif %}>
+                {{- 'bo_conversion.newsletter_popup.submit' | t -}}
+              </button>
+              {%- if request.design_mode -%}
+                <p class="bo-newsletter-popup__preview-note">{{ 'bo_conversion.newsletter_popup.editor_preview' | t }}</p>
+              {%- endif -%}
+            {%- endif -%}
+          </div>
+          <p class="bo-newsletter-popup__feedback" data-newsletter-feedback role="status" aria-live="polite" hidden></p>
+        {%- endform -%}
+        <button type="button" class="bo-newsletter-popup__skip" data-newsletter-close>{{ 'bo_conversion.newsletter_popup.no_thanks' | t }}</button>
+      </div>
+      {%- if popup_image != blank -%}
+        <div class="bo-newsletter-popup__media">
+          {%- render 'image', image: popup_image, widths: '96, 144, 192, 224, 320, 480, 640, 800', width: 800, sizes: '(min-width: 620px) 320px, (max-width: 360px) 94px, 112px', bare: true -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </dialog>
+  <button
+    type="button"
+    class="bo-newsletter-popup__reopen"
+    data-newsletter-reopen
+    aria-haspopup="dialog"
+    aria-controls="BoNewsletterPopup"
+    hidden
+  >
+    {{- 'bo_conversion.newsletter_popup.reopen' | t -}}
+  </button>
+</div>
+{%- endif -%}
+
+{%- comment -%} Floating WhatsApp help (port of Horizon bo-whatsapp-help): behaviour in assets/whatsapp-help.js. {%- endcomment -%}
+{%- if settings.footer_whatsapp_enabled -%}
+{%- liquid
+  assign help_number = settings.footer_whatsapp_number | remove: ' ' | remove: '+' | remove: '-' | remove: '(' | remove: ')' | remove: '.'
+  assign help_page_types = 'index,product,collection,search,page,blog,article,list-collections' | split: ','
+-%}
+{%- if help_number != blank and help_page_types contains request.page_type -%}
+  <link rel="stylesheet" href="{{ 'whatsapp-help.css' | asset_url }}" media="print" onload="this.media='all'">
+  <div
+    class="bo-whatsapp"
+    data-bo-whatsapp-root
+    data-bo-module="@bo/whatsapp-help"
+    data-bo-load="idle"
+    data-number="{{ help_number | escape }}"
+    data-canonical="{{ canonical_url | escape }}"
+    {% if request.page_type == 'product' %}
+      data-product-title="{{ product.title | escape }}"
+    {% endif %}
+  >
+    <button
+      class="bo-whatsapp__trigger"
+      type="button"
+      data-bo-whatsapp-trigger
+      aria-label="{{ 'bo_conversion.whatsapp.open' | t | escape }}"
+      aria-haspopup="dialog"
+      aria-controls="BoWhatsAppHelp"
+      hidden
+    >
+      <svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="currentColor">
+        <path d="M16.04 3.2c-7.02 0-12.72 5.68-12.72 12.68 0 2.23.58 4.4 1.68 6.31L3.2 28.8l6.77-1.77a12.75 12.75 0 0 0 6.06 1.54h.01c7.01 0 12.72-5.68 12.72-12.68 0-3.39-1.32-6.57-3.72-8.96A12.66 12.66 0 0 0 16.04 3.2Zm0 23.23h-.01a10.58 10.58 0 0 1-5.39-1.48l-.39-.23-4.02 1.05 1.08-3.91-.25-.4a10.48 10.48 0 0 1-1.62-5.58c0-5.82 4.75-10.55 10.6-10.55 2.83 0 5.49 1.1 7.49 3.09a10.47 10.47 0 0 1 3.1 7.47c0 5.82-4.76 10.54-10.6 10.54Zm5.81-7.9c-.32-.16-1.88-.92-2.17-1.03-.29-.1-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.56-1.57a9.56 9.56 0 0 1-1.77-2.19c-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.55.16-.18.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.34-.26-.62-.52-.54-.71-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.11 1.08-1.11 2.63s1.14 3.05 1.3 3.26c.16.21 2.24 3.41 5.43 4.78.76.33 1.35.52 1.81.67.76.24 1.45.21 2 .13.61-.09 1.88-.76 2.14-1.5.27-.74.27-1.37.19-1.5-.08-.13-.29-.21-.61-.37Z"/>
+      </svg>
+    </button>
+    <dialog id="BoWhatsAppHelp" class="bo-whatsapp__dialog" data-bo-whatsapp-dialog aria-labelledby="BoWhatsAppHelpTitle">
+      <div class="bo-whatsapp__head">
+        <h2 id="BoWhatsAppHelpTitle">{{ 'bo_conversion.whatsapp.title' | t }}</h2>
+        <button type="button" class="bo-whatsapp__close" data-bo-whatsapp-close aria-label="{{ 'bo_conversion.whatsapp.close' | t | escape }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="bo-whatsapp__links">
+        <a data-bo-whatsapp-message="{{ 'bo_conversion.whatsapp.size_message' | t | escape }}" target="_blank" rel="noopener noreferrer" aria-describedby="BoWhatsAppHelpNewTab">
+          {{- 'bo_conversion.whatsapp.size' | t -}}
+        </a>
+        <a data-bo-whatsapp-message="{{ 'bo_conversion.whatsapp.shipping_message' | t | escape }}" target="_blank" rel="noopener noreferrer" aria-describedby="BoWhatsAppHelpNewTab">
+          {{- 'bo_conversion.whatsapp.shipping' | t -}}
+        </a>
+        <a data-bo-whatsapp-message="{{ 'bo_conversion.whatsapp.other_message' | t | escape }}" target="_blank" rel="noopener noreferrer" aria-describedby="BoWhatsAppHelpNewTab">
+          {{- 'bo_conversion.whatsapp.other' | t -}}
+        </a>
+      </div>
+      <p id="BoWhatsAppHelpNewTab" class="visually-hidden">{{ 'bo_conversion.whatsapp.new_tab' | t }}</p>
+    </dialog>
+  </div>
+{%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:general.footer",
+  "settings": []
+}
+{% endschema %}
