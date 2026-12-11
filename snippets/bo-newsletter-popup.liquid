@@ -1,0 +1,170 @@
+{% doc %}
+  Native Shopify newsletter dialog. Opening, focus and clipboard behavior are
+  provided by the caller. The native customer form response owns its state.
+
+  @param {section} section - Footer section containing this single popup.
+
+  @example
+  {% render 'bo-newsletter-popup', section: section %}
+{% enddoc %}
+{%- liquid
+  assign popup_form_id = 'BoNewsletterPopupForm-' | append: section.id
+  assign popup_email_id = 'BoNewsletterPopupEmail-' | append: section.id
+  assign popup_consent_id = 'BoNewsletterPopupConsent-' | append: section.id
+  assign popup_title_id = 'BoNewsletterPopupTitle-' | append: section.id
+  assign popup_description_id = 'BoNewsletterPopupDescription-' | append: section.id
+  assign popup_return = request.path | append: '#BoNewsletterPopupStatus'
+  assign popup_privacy_url = shop.privacy_policy.url | default: '/policies/privacy-policy'
+  assign popup_logo = section.settings.popup_logo | default: settings.logo
+  assign popup_image = section.settings.popup_image | default: section.settings.popup_image_mobile
+  assign popup_mobile_image = section.settings.popup_image_mobile
+  assign popup_alt = popup_image.alt | default: popup_mobile_image.alt | default: ''
+  assign popup_image_width = popup_image.width | at_most: 800
+  assign popup_mobile_width = popup_mobile_image.width | at_most: 360
+  assign popup_mobile_widths = '96,144,192,224,320' | split: ','
+-%}
+{%- capture popup_safe_close -%}{% raw %}<\/{% endraw %}{%- endcapture -%}
+
+<div data-bo-newsletter-popup data-cart-has-items="{% if cart.item_count > 0 %}true{% else %}false{% endif %}" data-newsletter-design-mode="{% if request.design_mode %}true{% else %}false{% endif %}" data-newsletter-preview="{% if request.design_mode and section.settings.popup_preview %}true{% else %}false{% endif %}" data-accepts-marketing="{% if customer.accepts_marketing %}true{% else %}false{% endif %}" data-copy-success="{{ 'bo_conversion.newsletter_popup.copied' | t | escape }}" data-copy-error="{{ 'bo_conversion.newsletter_popup.copy_error' | t | escape }}">
+  <dialog id="BoNewsletterPopup-{{ section.id }}" class="bo-newsletter-popup{% if popup_image != blank %} bo-newsletter-popup--with-image{% endif %}" data-bo-newsletter-dialog aria-labelledby="{{ popup_title_id }}" aria-describedby="{{ popup_description_id }}">
+    <div class="bo-newsletter-popup__head">
+      <div class="bo-newsletter-popup__signature">
+        {% if popup_logo != blank %}
+          {{ popup_logo | image_url: width: 216 | image_tag: class: 'bo-newsletter-popup__logo', widths: '72,144,216', sizes: '72px', loading: 'lazy', decoding: 'async', alt: shop.name }}
+        {% else %}
+          <span class="bo-newsletter-popup__eyebrow">BOCLUB</span>
+        {% endif %}
+        <span class="bo-newsletter-popup__offer">{{ 'bo_conversion.newsletter_popup.offer' | t }}</span>
+      </div>
+      <button type="button" class="bo-newsletter-popup__close" data-newsletter-close aria-label="{{ 'bo_conversion.newsletter_popup.close' | t | escape }}">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="bo-newsletter-popup__layout">
+      <div class="bo-newsletter-popup__intro">
+        <h2 id="{{ popup_title_id }}">{{ 'bo_conversion.newsletter_popup.title' | t }}</h2>
+        <p id="{{ popup_description_id }}" class="bo-newsletter-popup__description">{{ 'bo_conversion.newsletter_popup.description' | t }}</p>
+      </div>
+      <div class="bo-newsletter-popup__content">
+        {% form 'customer', id: popup_form_id, class: 'bo-newsletter-popup__form', data-bo-newsletter-form: '' %}
+          <input type="hidden" name="contact[tags]" value="newsletter,bo-popup">
+          <input type="hidden" name="return_to" value="{{ popup_return | escape }}" data-newsletter-return>
+          <div id="BoNewsletterPopupStatus" class="bo-newsletter-popup__status" data-newsletter-status="{% if form.posted_successfully? %}success{% elsif form.errors %}error{% else %}idle{% endif %}" tabindex="-1">
+            {% if form.posted_successfully? %}
+              <h3>{{ 'bo_conversion.newsletter_popup.success_heading' | t }}</h3>
+              <p>{{ 'bo_conversion.newsletter_popup.success' | t }}</p>
+              <p class="bo-newsletter-popup__code"><code>BOCLUB</code></p>
+              <p>{{ 'bo_conversion.newsletter_popup.code_help' | t }}</p>
+              <div class="bo-newsletter-popup__actions">
+                <button type="button" class="bo-newsletter-popup__button bo-newsletter-popup__button--outline" data-newsletter-copy>{{ 'bo_conversion.newsletter_popup.copy' | t }}</button>
+                <a class="bo-newsletter-popup__button" href="/discount/BOCLUB?redirect={{ request.path | url_encode }}" data-newsletter-use>{{ 'bo_conversion.newsletter_popup.use' | t }}</a>
+              </div>
+            {% else %}
+              {% if form.errors %}
+                <div id="{{ popup_form_id }}-errors" class="bo-newsletter-popup__errors" data-newsletter-native-errors role="alert">{{ form.errors | default_errors }}</div>
+              {% endif %}
+              <div class="bo-newsletter-popup__email">
+                <label for="{{ popup_email_id }}">{{ 'bo_conversion.newsletter_popup.email' | t }}</label>
+                <input id="{{ popup_email_id }}" type="email" name="contact[email]" value="{{ form.email | escape }}" placeholder="{{ 'bo_conversion.newsletter_popup.email_placeholder' | t | escape }}" autocomplete="email" inputmode="email" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" required data-newsletter-email{% if form.errors %} aria-invalid="true" aria-describedby="{{ popup_form_id }}-errors"{% endif %}>
+              </div>
+              <div class="bo-newsletter-popup__consent">
+                <input id="{{ popup_consent_id }}" type="checkbox" required data-newsletter-consent>
+                <div><label for="{{ popup_consent_id }}">{{ 'bo_conversion.newsletter_popup.consent' | t }}</label> <a href="{{ popup_privacy_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'bo_conversion.newsletter_popup.privacy' | t }}</a>.</div>
+              </div>
+              <button type="submit" class="bo-newsletter-popup__button" data-newsletter-submit{% if request.design_mode %} disabled{% endif %}>{{ 'bo_conversion.newsletter_popup.submit' | t }}</button>
+              {% if request.design_mode %}<p class="bo-newsletter-popup__preview-note">{{ 'bo_conversion.newsletter_popup.editor_preview' | t }}</p>{% endif %}
+            {% endif %}
+          </div>
+          <p class="bo-newsletter-popup__feedback" data-newsletter-feedback role="status" aria-live="polite" hidden></p>
+        {% endform %}
+        <button type="button" class="bo-newsletter-popup__skip" data-newsletter-close>{{ 'bo_conversion.newsletter_popup.no_thanks' | t }}</button>
+      </div>
+      {% if popup_image != blank %}
+        <picture class="bo-newsletter-popup__media{% if popup_mobile_image != blank %} bo-newsletter-popup__media--mobile-image{% endif %}"{% if popup_mobile_image != blank %} style="--bo-newsletter-mobile-focal: {{ popup_mobile_image.presentation.focal_point | default: '50% 50%' | escape }}"{% endif %}>
+          {% if popup_mobile_image != blank and section.settings.popup_image != blank %}
+            <source media="(max-width: 619px)" sizes="(max-width: 360px) 94px, 112px" srcset="{%- for candidate in popup_mobile_widths -%}
+              {%- assign candidate_width = candidate | plus: 0 -%}
+              {%- if candidate_width < popup_mobile_width -%}{{ popup_mobile_image | image_url: width: candidate_width | escape }} {{ candidate_width }}w,{%- endif -%}
+            {%- endfor -%}{{ popup_mobile_image | image_url: width: popup_mobile_width | escape }} {{ popup_mobile_width }}w">
+          {% endif %}
+          {{ popup_image | image_url: width: popup_image_width | image_tag: widths: '96,144,192,224,320,480,640,800', sizes: '(min-width: 620px) 320px, (max-width: 360px) 94px, 112px', loading: 'lazy', decoding: 'async', alt: popup_alt }}
+        </picture>
+      {% endif %}
+    </div>
+  </dialog>
+  <button type="button" class="bo-newsletter-popup__reopen" data-newsletter-reopen aria-haspopup="dialog" aria-controls="BoNewsletterPopup-{{ section.id }}" hidden>{{ 'bo_conversion.newsletter_popup.reopen' | t }}</button>
+  <noscript><p>{{ 'bo_conversion.newsletter_popup.no_script' | t }}</p></noscript>
+  <script type="application/json" data-bo-newsletter-labels>{
+    "copied": {{ 'bo_conversion.newsletter_popup.copied' | t | json | replace: '</', popup_safe_close }},
+    "copy_error": {{ 'bo_conversion.newsletter_popup.copy_error' | t | json | replace: '</', popup_safe_close }},
+    "submitting": {{ 'bo_conversion.newsletter_popup.submitting' | t | json | replace: '</', popup_safe_close }},
+    "statuspending": {{ 'bo_conversion.newsletter_popup.statuspending' | t | json | replace: '</', popup_safe_close }}
+  }</script>
+</div>
+
+<style>
+  .bo-newsletter-popup { box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid rgb(255 255 255 / 80%); border-radius: 32px; background: rgb(255 255 255 / 98%); color: #171717; color-scheme: light; box-shadow: 0 24px 70px rgb(0 0 0 / 26%); font-family: var(--bo-font-family, Arial, sans-serif); font-size: 15px; line-height: 1.45; letter-spacing: normal; text-align: left; text-transform: none; overflow-wrap: anywhere; }
+  .bo-newsletter-popup *, .bo-newsletter-popup *::before, .bo-newsletter-popup *::after { box-sizing: border-box; }
+  body.bo-newsletter-is-open { overflow: hidden; }
+  .bo-newsletter-popup:not([open]) { display: none; }
+  .bo-newsletter-popup[open] { animation: bo-newsletter-popup-in 240ms cubic-bezier(.2, .7, .3, 1) both; }
+  @keyframes bo-newsletter-popup-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .bo-newsletter-popup::backdrop { background: rgb(16 16 16 / 46%); backdrop-filter: blur(4px); }
+  .bo-newsletter-popup [hidden], [data-bo-newsletter-popup] > [hidden] { display: none !important; }
+  .bo-newsletter-popup__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 6px 18px; background: #fff; }
+  .bo-newsletter-popup__signature { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .bo-newsletter-popup__logo { display: block; width: 58px; height: 30px; object-fit: contain; object-position: left center; }
+  .bo-newsletter-popup__eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .11em; }
+  .bo-newsletter-popup__offer { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 9px; border: 1px solid #d3d3d3; border-radius: 999px; background: #f6f6f6; font-size: 11px; font-weight: 700; letter-spacing: .055em; white-space: nowrap; }
+  .bo-newsletter-popup .bo-newsletter-popup__close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid #b0b0b0; border-radius: 50%; background: #fff; color: #171717; cursor: pointer; }
+  .bo-newsletter-popup__layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "form"; gap: 10px; padding: 0 12px 12px; }
+  .bo-newsletter-popup--with-image .bo-newsletter-popup__layout { grid-template-columns: minmax(0, 1fr) clamp(72px, 26vw, 112px); grid-template-areas: "intro media" "form form"; }
+  .bo-newsletter-popup__intro { grid-area: intro; min-width: 0; padding: 3px 6px 0; }
+  .bo-newsletter-popup__content { grid-area: form; min-width: 0; padding-inline: 6px; }
+  .bo-newsletter-popup__media { grid-area: media; position: relative; align-self: center; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: #e9e9e7; }
+  .bo-newsletter-popup__media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+  .bo-newsletter-popup h2 { margin: 0 0 9px; color: inherit; font-size: clamp(28px, 7vw, 37px); line-height: 1.04; font-weight: 650; letter-spacing: -.048em; text-transform: none; }
+  .bo-newsletter-popup h3 { margin: 0 0 9px; color: inherit; font-size: 20px; line-height: 1.2; }
+  .bo-newsletter-popup p { margin: 0 0 12px; }
+  .bo-newsletter-popup .bo-newsletter-popup__description { max-width: 32ch; margin-bottom: 0; color: #3f3f3f; }
+  .bo-newsletter-popup .bo-newsletter-popup__form { display: block; margin: 0; }
+  .bo-newsletter-popup__email label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+  .bo-newsletter-popup .bo-newsletter-popup__email input { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px 15px; border: 1px solid #707070; border-radius: 999px; background: #fff; color: #171717; font: inherit; font-size: 16px; }
+  .bo-newsletter-popup .bo-newsletter-popup__email input[aria-invalid="true"] { border-color: #9b1c1c; }
+  .bo-newsletter-popup__consent { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: 9px; margin: 10px 0 12px; font-size: 13px; }
+  .bo-newsletter-popup__consent input { width: 22px; height: 22px; margin: 6px 0 0; accent-color: #171717; }
+  .bo-newsletter-popup__consent label { display: inline; cursor: pointer; }
+  .bo-newsletter-popup__consent > div { min-height: 34px; padding-top: 6px; }
+  .bo-newsletter-popup__consent a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .bo-newsletter-popup .bo-newsletter-popup__button { display: inline-flex; width: 100%; min-width: 0; min-height: 48px; align-items: center; justify-content: center; padding: 10px 14px; border: 1px solid #171717; border-radius: 999px; background: #171717; color: #fff; font: inherit; font-size: 14px; font-weight: 650; line-height: 1.4; text-align: center; text-decoration: none; white-space: normal; cursor: pointer; }
+  .bo-newsletter-popup .bo-newsletter-popup__button--outline { background: #fff; color: #171717; }
+  .bo-newsletter-popup .bo-newsletter-popup__skip { display: block; width: 100%; min-height: 44px; margin-top: 3px; padding: 8px; border: 0; background: transparent; color: #3f3f3f; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .bo-newsletter-popup .bo-newsletter-popup__button:disabled { border-color: #b5b5b5; background: #ededed; color: #595959; cursor: not-allowed; }
+  .bo-newsletter-popup .bo-newsletter-popup__preview-note { margin: 8px 0 0; color: #595959; font-size: 12px; }
+  .bo-newsletter-popup__actions { display: grid; gap: 10px; }
+  .bo-newsletter-popup .bo-newsletter-popup__code { padding: 10px; border: 1px dashed #707070; border-radius: 999px; text-align: center; }
+  .bo-newsletter-popup__code code { font: inherit; font-size: 24px; font-weight: 600; letter-spacing: .12em; }
+  .bo-newsletter-popup__errors { margin-bottom: 16px; color: #9b1c1c; }
+  .bo-newsletter-popup__errors ul { margin: 0; padding-left: 20px; }
+  .bo-newsletter-popup .bo-newsletter-popup__feedback { margin: 14px 0 0; font-size: 13px; }
+  .bo-newsletter-popup :focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+  .bo-newsletter-popup__reopen { position: fixed; bottom: calc(var(--bo-newsletter-offset, 18px) + env(safe-area-inset-bottom, 0px)); right: 16px; z-index: 30; min-width: 44px; min-height: 44px; max-width: calc(100vw - 32px); padding: 10px 14px; border: 1px solid #171717; border-radius: 999px; background: #171717; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+  body:has([data-bo-whatsapp-trigger]:not([hidden])) .bo-newsletter-popup__reopen { bottom: calc(var(--bo-newsletter-offset, 18px) + 64px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 619px) {
+    .bo-newsletter-popup__media--mobile-image img { object-position: var(--bo-newsletter-mobile-focal, 50% 50%) !important; }
+  }
+  @media (min-width: 620px) and (min-height: 540px) {
+    .bo-newsletter-popup--with-image { width: min(720px, calc(100vw - 24px)); }
+    .bo-newsletter-popup--with-image .bo-newsletter-popup__layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "intro media" "form media"; gap: 10px 14px; }
+    .bo-newsletter-popup--with-image .bo-newsletter-popup__intro, .bo-newsletter-popup--with-image .bo-newsletter-popup__content { padding-inline: 8px; }
+    .bo-newsletter-popup__media { border-radius: 22px; }
+  }
+  @media (max-height: 539px) {
+    .bo-newsletter-popup--with-image .bo-newsletter-popup__layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "form"; }
+    .bo-newsletter-popup__media { display: none; }
+  }
+  .bo-newsletter-popup[data-newsletter-keyboard] { width: min(440px, calc(100vw - 24px)); inset-block: var(--bo-newsletter-viewport-top, 0px) auto; margin-block: 8px 0; max-height: calc(var(--bo-newsletter-viewport-height, 100vh) - 16px); max-height: calc(var(--bo-newsletter-viewport-height, 100dvh) - 16px); }
+  .bo-newsletter-popup[data-newsletter-keyboard] .bo-newsletter-popup__layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "form"; }
+  .bo-newsletter-popup[data-newsletter-keyboard] .bo-newsletter-popup__media { display: none; }
+  @media (prefers-reduced-motion: reduce) { .bo-newsletter-popup[open] { animation: none; } }
+</style>

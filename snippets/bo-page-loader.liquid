@@ -1,0 +1,104 @@
+{% doc %}
+  Shows the BO logo during initial rendering of browsing pages.
+
+  @example
+  {% render 'bo-page-loader' %}
+{% enddoc %}
+
+{%- liquid
+  assign bo_loader_pages = 'index,product,collection,search,page,blog,article' | split: ','
+  assign bo_loader_logo = images['LOGO_7_ANCHO_d248f37f-2e6d-4884-8654-fddc1754acb5.png'] | default: settings.logo
+-%}
+{%- unless request.design_mode or request.visual_preview_mode -%}
+  {%- if bo_loader_pages contains request.page_type and bo_loader_logo != blank -%}
+    <style>
+      [data-bo-page-loader] {
+        position: fixed;
+        inset: 0;
+        z-index: 11000;
+        display: grid;
+        place-items: center;
+        background: #fff;
+        opacity: 1;
+        pointer-events: none;
+        perspective: 900px;
+        transition: opacity 180ms ease;
+        animation: bo-page-loader-fail-open 900ms step-end forwards;
+      }
+      [data-bo-page-loader][hidden] { display: none !important; }
+      [data-bo-page-loader].is-leaving { opacity: 0; }
+      [data-bo-page-loader] img {
+        display: block;
+        width: min(46vw, 230px);
+        height: auto;
+        animation: bo-page-loader-spin 900ms linear;
+      }
+      @keyframes bo-page-loader-spin { to { transform: rotateY(360deg); } }
+      @keyframes bo-page-loader-fail-open { to { visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) {
+        [data-bo-page-loader] { display: none !important; }
+      }
+    </style>
+    <div data-bo-page-loader hidden aria-hidden="true">
+      <template data-bo-page-loader-logo>
+        {{ bo_loader_logo | image_url: width: 500 | image_tag: widths: '220,320,500', sizes: '(max-width: 500px) 46vw, 230px', alt: '', loading: 'eager', fetchpriority: 'low' }}
+      </template>
+    </div>
+    <script>
+      (() => {
+        const loader = document.currentScript?.previousElementSibling;
+        if (!loader?.matches('[data-bo-page-loader]') || document.readyState !== 'loading' || document.visibilityState === 'hidden') return;
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motion.matches) return;
+
+        const startedAt = window.performance.now();
+        const seenKey = 'bo-loader-seen-v2';
+        try {
+          const storage = window.sessionStorage;
+          if (storage.getItem(seenKey)) return;
+          storage.setItem(seenKey, '1');
+        } catch { return; }
+        if (window.performance.now() - startedAt >= 700) return;
+
+        const logo = loader.querySelector('[data-bo-page-loader-logo]')?.content.cloneNode(true);
+        const image = logo?.querySelector('img');
+        if (!image) return;
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        let deadline, fadeTimer;
+        const remove = () => {
+          window.clearTimeout(deadline);
+          window.clearTimeout(fadeTimer);
+          controller.abort();
+          loader.remove();
+        };
+        const fade = () => {
+          if (signal.aborted || fadeTimer) return;
+          if (loader.hidden) { remove(); return; }
+          window.clearTimeout(deadline);
+          loader.classList.add('is-leaving');
+          fadeTimer = window.setTimeout(remove, 180);
+        };
+        const reveal = () => {
+          if (signal.aborted || fadeTimer || !loader.hidden) return;
+          const elapsed = window.performance.now() - startedAt;
+          if (elapsed >= 700 || document.readyState !== 'loading' || document.visibilityState === 'hidden' || motion.matches || image.naturalWidth <= 0) { remove(); return; }
+          loader.style.animationDelay = `${-elapsed}ms`;
+          loader.hidden = false;
+        };
+
+        window.addEventListener('pagehide', remove, { signal });
+        window.addEventListener('pageshow', event => { if (event.persisted) remove(); }, { signal });
+        window.addEventListener('pointerdown', remove, { capture: true, passive: true, signal });
+        window.addEventListener('keydown', remove, { capture: true, signal });
+        document.addEventListener('DOMContentLoaded', fade, { once: true, signal });
+        image.addEventListener('load', reveal, { once: true, signal });
+        image.addEventListener('error', remove, { once: true, signal });
+        deadline = window.setTimeout(fade, Math.max(0, 700 - (window.performance.now() - startedAt)));
+        loader.append(logo);
+        if (image.complete && image.naturalWidth > 0) reveal();
+      })();
+    </script>
+  {%- endif -%}
+{%- endunless -%}

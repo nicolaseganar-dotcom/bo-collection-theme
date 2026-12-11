@@ -1,0 +1,119 @@
+{% doc %}
+  One-tap Chilean delivery estimate shared between the product page and cart.
+  @param {string} context - 'product' or 'cart'.
+  @param {boolean} [is_preorder] - Whether the product shows a separate preorder heading.
+  @example
+  {% render 'bo-delivery-region', context: 'product' %}
+{% enddoc %}
+{%- if localization.country.iso_code == 'CL' -%}
+  <bo-delivery-region
+    class="bo-delivery-region"
+    data-bo-delivery-region
+    data-delivery-details
+    data-delivery-context="{{ context }}"
+    data-design-mode="{{ request.design_mode }}"
+    {% if context == 'cart' %}
+      data-delivery-cart-total="{{ cart.total_price }}"
+      data-delivery-cart-currency="{{ cart.currency.iso_code | escape }}"
+    {% endif %}
+  >
+    <div data-delivery-fallback>
+      {% if context == 'product' %}
+        {% unless is_preorder %}<strong>{{ 'bo_conversion.dispatch_label' | t }}</strong>{% endunless %}
+        <p>{{ 'bo_conversion.dispatch_details' | t }}</p>
+      {% else %}
+        <p class="bo-delivery-region__note">{{ 'bo_conversion.delivery_region.checkout_note' | t }}</p>
+      {% endif %}
+    </div>
+    <div class="bo-delivery-region__ui">
+      <div class="bo-delivery-region__choices" role="group" aria-label="{{ 'bo_conversion.delivery_region.question' | t | escape }}">
+        <span aria-hidden="true">{{ 'bo_conversion.delivery_region.question' | t }}</span>
+        <div class="bo-delivery-region__buttons">
+          <button type="button" data-delivery-choice="rm" aria-label="{{ 'bo_conversion.delivery_region.rm_label' | t | escape }}">{{ 'bo_conversion.delivery_region.rm' | t }}</button>
+          <button type="button" data-delivery-choice="regions">{{ 'bo_conversion.delivery_region.regions' | t }}</button>
+        </div>
+      </div>
+      <div class="bo-delivery-region__result">
+        <span
+          data-delivery-estimate
+          data-rm="{{ 'bo_conversion.delivery_region.rm_rate' | t | escape }}"
+          data-regions="{{ 'bo_conversion.delivery_region.regions_rate' | t | escape }}"
+          {% if context == 'cart' %}
+            data-rm-missing="{{ 'bo_conversion.delivery_region.rm_missing' | t: amount: '__AMOUNT__' | escape }}"
+            data-rm-free="{{ 'bo_conversion.delivery_region.rm_free' | t | escape }}"
+          {% endif %}
+          role="status"
+          aria-atomic="true"
+        ></span>
+        <button type="button" data-delivery-change aria-label="{{ 'bo_conversion.delivery_region.change_label' | t | escape }}">{{ 'bo_conversion.delivery_region.change' | t }}</button>
+      </div>
+      {% if context == 'cart' %}
+        <div class="bo-delivery-region__note">
+          <span class="bo-delivery-region__paid-note">{{ 'bo_conversion.delivery_region.rm_paid_note' | t }}</span>
+          <span class="bo-delivery-region__discount-note">{{ 'bo_conversion.delivery_region.rm_discount_note' | t }}</span>
+          {{ 'bo_conversion.delivery_region.checkout_note' | t }}
+        </div>
+      {% endif %}
+    </div>
+  </bo-delivery-region>
+{%- elsif context == 'cart' -%}
+  <p class="bo-delivery-region__note">{{ 'bo_conversion.delivery_region.checkout_note' | t }}</p>
+{%- else -%}
+  {% unless is_preorder %}<strong>{{ 'bo_conversion.dispatch_label' | t }}</strong>{% endunless %}
+  <p>{{ 'bo_conversion.shipping_address_notice' | t }}</p>
+{%- endif -%}
+
+{% stylesheet %}
+  .bo-delivery-region { display: block; font-size: 12px; line-height: 1.45; }
+  .bo-delivery-region__ui,
+  .bo-delivery-region__result,
+  .bo-delivery-region[data-delivery-ready] > [data-delivery-fallback],
+  .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__choices {
+    display: none;
+  }
+  .bo-delivery-region[data-delivery-ready] > .bo-delivery-region__ui { display: block; }
+  .bo-delivery-region__choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding-block: 2px;
+  }
+  .bo-delivery-region__buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .bo-delivery-region button {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 1px solid var(--eme-line, #d6d6d6);
+    border-radius: 3px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .bo-delivery-region [data-delivery-change] {
+    padding-inline: 2px;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .bo-delivery-region button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .bo-delivery-region [data-delivery-estimate] { font-weight: 600; overflow-wrap: anywhere; }
+  .bo-cart-delivery--drawer { padding: 0 17px 8px; }
+  .bo-cart__summary-card > .bo-cart-delivery { padding: 4px 16px 8px; }
+  .bo-cart-delivery .bo-delivery-region__note { margin: 0; font-size: 11px; line-height: 1.4; }
+  .bo-delivery-region:not([data-delivery-rm-paid]) .bo-delivery-region__paid-note { display: none; }
+  .bo-delivery-region:not([data-delivery-zone="rm"]) .bo-delivery-region__discount-note,
+  .bo-delivery-region[data-delivery-editing] .bo-delivery-region__discount-note { display: none; }
+  .bo-cart-delivery .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { gap: 6px; }
+  .bo-cart-delivery [data-delivery-estimate] { text-wrap: pretty; }
+{% endstylesheet %}

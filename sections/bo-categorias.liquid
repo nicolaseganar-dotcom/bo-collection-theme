@@ -1,0 +1,1121 @@
+{% if section.settings.editorial_pair %}
+  <nav class="bo-promo-pair" aria-label="{{ section.settings.accessibility_label | default: 'Colecciones' | escape }}">
+    {% for block in section.blocks %}
+      {% liquid
+        assign group = block.settings.collection
+        assign destination = block.settings.custom_link | default: group.url
+        if destination == blank
+          continue
+        endif
+        assign title = block.settings.title | default: group.title
+        assign photo = block.settings.desktop_image | default: block.settings.mobile_image | default: group.image | default: group.products.first.featured_image
+      %}
+      {% if photo %}
+        <a class="bo-promo-pair__tile" href="{{ destination | escape }}" {{ block.shopify_attributes }}
+          style="--bo-crop:{{ block.settings.image_position | default: 'center center' }};--bo-shade:{{ section.settings.overlay_opacity | divided_by: 100.0 }};--bo-label:{{ section.settings.text_color }};">
+          <picture>
+            {% if block.settings.mobile_image %}
+              <source media="(max-width:639px)" sizes="100vw" srcset="{{ block.settings.mobile_image | image_url: width: 480 }} 480w, {{ block.settings.mobile_image | image_url: width: 800 }} 800w, {{ block.settings.mobile_image | image_url: width: 1200 }} 1200w">
+            {% endif %}
+            {{ photo | image_url: width: 1600 | image_tag: loading: 'lazy', widths: '400, 650, 900, 1200, 1600', sizes: '(max-width:639px) 100vw, 50vw', alt: '' }}
+          </picture>
+          <span class="bo-promo-pair__lane"><span class="bo-promo-pair__label">{{ title | escape }}</span></span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+{% else %}
+{%- liquid
+  capture eme_image_sizes
+    echo '(max-width: 749px) '
+    echo section.settings.mobile_card_width
+    echo 'vw, '
+    echo section.settings.desktop_card_width
+    echo 'vw'
+  endcapture
+
+  assign eme_image_sizes = eme_image_sizes | strip
+  assign eme_accessibility_label = section.settings.accessibility_label | strip | default: 'Categorías destacadas'
+  assign eme_overlay_alpha = section.settings.overlay_opacity | divided_by: 100.0
+
+  assign eme_desktop_visible_cards = 100.0 | divided_by: section.settings.desktop_card_width | ceil
+  assign eme_mobile_visible_cards = 100.0 | divided_by: section.settings.mobile_card_width | ceil
+  assign eme_eager_count = eme_desktop_visible_cards | at_least: eme_mobile_visible_cards
+-%}
+
+{%- if section.blocks.size > 0 -%}
+  <eme-categories
+    id="eme-categories-{{ section.id }}"
+    class="eme-categories"
+    data-section-id="{{ section.id }}"
+    style="--eme-desktop-card-width: {{ section.settings.desktop_card_width }}vw; --eme-mobile-card-width: {{ section.settings.mobile_card_width }}vw; --eme-overlay-alpha: {{ eme_overlay_alpha }}; --eme-title-color: {{ section.settings.text_color }};"
+  >
+    <div
+      class="eme-categories__viewport"
+      data-eme-categories-viewport
+      tabindex="0"
+      role="region"
+      aria-label="{{ eme_accessibility_label | escape }}"
+    >
+      <div class="eme-categories__track" role="list">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign block_settings = block.settings
+            assign collection = block_settings.collection
+            assign category_url = block_settings.custom_link
+
+            if category_url == blank and collection != blank
+              assign category_url = collection.url
+            endif
+
+            assign title = block_settings.title | strip
+            if title == blank and collection != blank
+              assign title = collection.title
+            endif
+
+            assign selected_desktop_image = block_settings.desktop_image
+            assign selected_mobile_image = block_settings.mobile_image
+            assign desktop_image = selected_desktop_image
+
+            if desktop_image == blank and collection != blank
+              assign desktop_image = collection.image
+            endif
+
+            if desktop_image == blank and selected_mobile_image != blank
+              assign desktop_image = selected_mobile_image
+            endif
+
+            assign accessible_label = title
+            if accessible_label == blank and collection != blank
+              assign accessible_label = collection.title
+            endif
+            if accessible_label == blank
+              assign accessible_label = 'Categoría'
+            endif
+
+            assign image_alt = accessible_label
+            if desktop_image != blank and desktop_image.alt != blank
+              assign image_alt = desktop_image.alt
+            endif
+            if category_url != blank
+              assign image_alt = ''
+            endif
+
+            assign image_loading = 'lazy'
+            unless section.index > 2
+              if forloop.index <= eme_eager_count
+                assign image_loading = 'eager'
+              endif
+            endunless
+
+            assign image_fetchpriority = 'auto'
+            if forloop.first
+              unless section.index > 1
+                assign image_fetchpriority = 'high'
+              endunless
+            endif
+          -%}
+
+          <article
+            class="eme-categories__card"
+            role="listitem"
+            style="--eme-title-x: {{ block_settings.title_x }}%; --eme-title-y: {{ block_settings.title_y }}%; --eme-image-position: {{ block_settings.image_position }};"
+            {{ block.shopify_attributes }}
+          >
+            {%- if category_url != blank -%}
+              <a
+                href="{{ category_url }}"
+                class="eme-categories__link"
+                aria-label="{{ accessible_label | escape }}"
+                draggable="false"
+              >
+            {%- else -%}
+              <div class="eme-categories__link eme-categories__link--static">
+            {%- endif -%}
+
+              <div class="eme-categories__image-wrap">
+                {%- if desktop_image != blank -%}
+                  <picture>
+                    {%- if selected_mobile_image != blank -%}
+                      <source
+                        media="(max-width: 749px)"
+                        sizes="{{ section.settings.mobile_card_width }}vw"
+                        srcset="
+                          {{ selected_mobile_image | image_url: width: 360 }} 360w,
+                          {{ selected_mobile_image | image_url: width: 540 }} 540w,
+                          {{ selected_mobile_image | image_url: width: 720 }} 720w,
+                          {{ selected_mobile_image | image_url: width: 900 }} 900w,
+                          {{ selected_mobile_image | image_url: width: 1080 }} 1080w,
+                          {{ selected_mobile_image | image_url: width: 1440 }} 1440w,
+                          {{ selected_mobile_image | image_url: width: 1800 }} 1800w,
+                          {{ selected_mobile_image | image_url: width: 2200 }} 2200w
+                        "
+                      >
+                    {%- endif -%}
+
+                    {{-
+                      desktop_image
+                      | image_url: width: 4000
+                      | image_tag:
+                        class: 'eme-categories__image',
+                        loading: image_loading,
+                        fetchpriority: image_fetchpriority,
+                        widths: '360, 540, 720, 900, 1080, 1440, 1800, 2200, 2600, 3200, 4000',
+                        sizes: eme_image_sizes,
+                        alt: image_alt,
+                        draggable: false
+                    -}}
+                  </picture>
+                {%- else -%}
+                  {{- 'image' | placeholder_svg_tag: 'eme-categories__placeholder' -}}
+                {%- endif -%}
+              </div>
+
+              {%- if title != blank -%}
+                <span class="eme-categories__title">{{ title | escape }}</span>
+              {%- endif -%}
+
+            {%- if category_url != blank -%}
+              </a>
+            {%- else -%}
+              </div>
+            {%- endif -%}
+          </article>
+        {%- endfor -%}
+      </div>
+    </div>
+
+    {%- if section.settings.show_arrows -%}
+      <button
+        class="eme-categories__nav eme-categories__nav--prev"
+        type="button"
+        data-eme-categories-prev
+        aria-label="Categoría anterior"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M15 4.5 7.5 12 15 19.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button
+        class="eme-categories__nav eme-categories__nav--next"
+        type="button"
+        data-eme-categories-next
+        aria-label="Categoría siguiente"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="m9 4.5 7.5 7.5L9 19.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    {%- endif -%}
+  </eme-categories>
+{%- endif -%}
+{% endif %}
+{% stylesheet %}
+.bo-promo-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:#fff}
+.bo-promo-pair__tile {display:block;position:relative;isolation:isolate;height:clamp(480px,51vw,695px);text-decoration:none;color:var(--bo-label,#fff)}
+.bo-promo-pair__tile picture,.bo-promo-pair__tile img {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:var(--bo-crop,center);z-index:-2}
+.bo-promo-pair__tile::before {content:'';position:absolute;inset:0;background:rgb(0 0 0/var(--bo-shade,.15));z-index:-1}
+.bo-promo-pair__lane {position:absolute;inset:0;display:block;padding:28px 12px;text-align:center}
+.bo-promo-pair__label {position:sticky;top:74svh;display:inline-block;border:1px solid rgb(255 255 255/.45);border-radius:8px;padding:19px 24px;background:rgba(20,20,20,.38);color:var(--bo-label,#fff);backdrop-filter:blur(18px);font:650 clamp(18px,1.7vw,23px)/1.15 var(--font-body--family,Arial,sans-serif);letter-spacing:-.035em;text-shadow:0 1px 2px #0005}
+.bo-promo-pair__tile:focus-visible {outline:3px solid #fff;outline-offset:-5px}
+@media(max-width:639px){.bo-promo-pair{grid-template-columns:1fr}.bo-promo-pair__tile{height:min(630px,150vw)}.bo-promo-pair__label{padding:15px 22px}}
+@media (prefers-reduced-motion:reduce){.bo-promo-pair__label{position:relative;top:auto}.bo-promo-pair__lane{display:grid;place-items:center}}
+
+  .section-eme-categories {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+
+  .eme-categories {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .eme-categories__viewport {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    cursor: grab;
+    touch-action: pan-x pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .eme-categories__viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .eme-categories__viewport:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .eme-categories.is-dragging .eme-categories__viewport {
+    cursor: grabbing;
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+  }
+
+  .eme-categories__track {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    height: 100%;
+  }
+
+  .eme-categories__card {
+    position: relative;
+    flex: 0 0 var(--eme-desktop-card-width);
+    width: var(--eme-desktop-card-width);
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    background: #e8e8e8;
+    scroll-snap-align: start;
+  }
+
+  .eme-categories__card:not(:first-child)::before {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    content: "";
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .eme-categories__link {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    color: var(--eme-title-color);
+    text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .eme-categories__link--static {
+    cursor: default;
+  }
+
+  .eme-categories__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+
+  .eme-categories__image-wrap,
+  .eme-categories picture,
+  .eme-categories__image,
+  .eme-categories__placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .eme-categories__image-wrap {
+    position: absolute;
+    inset: 0;
+  }
+
+  .eme-categories__image-wrap::after {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: rgba(0, 0, 0, var(--eme-overlay-alpha));
+  }
+
+  .eme-categories__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--eme-image-position);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .eme-categories__placeholder {
+    position: absolute;
+    inset: 0;
+    background: #e8e8e8;
+  }
+
+  .eme-categories__title {
+    position: absolute;
+    z-index: 4;
+    top: var(--eme-title-y);
+    left: var(--eme-title-x);
+    transform: translate(-50%, -50%);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    padding: 0;
+    color: var(--eme-title-color);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: clamp(14px, 1.15vw, 18px);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.42),
+      0 3px 18px rgba(0, 0, 0, 0.36);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .eme-categories__nav {
+    position: absolute;
+    z-index: 8;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 50%;
+    opacity: 0;
+    color: #111;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition:
+      opacity 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .eme-categories.has-overflow .eme-categories__nav {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .eme-categories__nav--prev {
+    left: 18px;
+  }
+
+  .eme-categories__nav--next {
+    right: 18px;
+  }
+
+  .eme-categories__nav svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .eme-categories__nav:hover:not(:disabled) {
+    background: #fff;
+  }
+
+  .eme-categories__nav:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .eme-categories__nav:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eme-categories__link:hover .eme-categories__image {
+      transform: scale(1.025);
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .eme-categories__viewport {
+      aspect-ratio: 1.05 / 1;
+    }
+
+    .eme-categories__card {
+      flex-basis: var(--eme-mobile-card-width);
+      width: var(--eme-mobile-card-width);
+    }
+
+    .eme-categories__title {
+      max-width: calc(100% - 24px);
+      font-size: clamp(14px, 4vw, 17px);
+      line-height: 1.08;
+    }
+
+    .eme-categories__nav {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eme-categories__viewport {
+      scroll-behavior: auto;
+    }
+
+    .eme-categories__image,
+    .eme-categories__nav {
+      transition: none;
+    }
+
+    .eme-categories__link:hover .eme-categories__image {
+      transform: none;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  class EmeCategories extends HTMLElement {
+    connectedCallback() {
+      if (this.emeAbortController) return;
+
+      const viewport = this.querySelector(
+        '[data-eme-categories-viewport]'
+      );
+
+      if (!viewport) return;
+
+      const prevButton = this.querySelector(
+        '[data-eme-categories-prev]'
+      );
+
+      const nextButton = this.querySelector(
+        '[data-eme-categories-next]'
+      );
+
+      const cards = Array.from(
+        this.querySelectorAll('.eme-categories__card')
+      );
+
+      const controller = new AbortController();
+      const { signal } = controller;
+
+      this.emeAbortController = controller;
+
+      let isDragging = false;
+      let didDrag = false;
+      let isCaptured = false;
+      let pointerId = null;
+      let startX = 0;
+      let startScrollLeft = 0;
+      let blockClickUntil = 0;
+
+      this.emeScrollFrame = null;
+
+      const dragThreshold = 5;
+
+      const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      );
+
+      const getStep = () => {
+        const firstCard = cards[0];
+
+        return (
+          firstCard?.getBoundingClientRect().width ||
+          viewport.clientWidth * 0.8
+        );
+      };
+
+      const updateControls = () => {
+        const maxScroll = Math.max(
+          0,
+          viewport.scrollWidth - viewport.clientWidth
+        );
+
+        const hasOverflow = maxScroll > 2;
+
+        this.classList.toggle(
+          'has-overflow',
+          hasOverflow
+        );
+
+        if (!hasOverflow) {
+          if (prevButton) {
+            prevButton.disabled = true;
+          }
+
+          if (nextButton) {
+            nextButton.disabled = true;
+          }
+
+          return;
+        }
+
+        const tolerance = 3;
+
+        if (prevButton) {
+          prevButton.disabled =
+            viewport.scrollLeft <= tolerance;
+        }
+
+        if (nextButton) {
+          nextButton.disabled =
+            viewport.scrollLeft >= maxScroll - tolerance;
+        }
+      };
+
+      const queueControlsUpdate = () => {
+        if (this.emeScrollFrame !== null) return;
+
+        this.emeScrollFrame =
+          window.requestAnimationFrame(() => {
+            this.emeScrollFrame = null;
+            updateControls();
+          });
+      };
+
+      const snapToClosestCard = () => {
+        if (!didDrag || cards.length === 0) return;
+
+        const currentScroll = viewport.scrollLeft;
+
+        let closestCard = cards[0];
+
+        let closestDistance = Math.abs(
+          cards[0].offsetLeft - currentScroll
+        );
+
+        for (
+          let index = 1;
+          index < cards.length;
+          index += 1
+        ) {
+          const distance = Math.abs(
+            cards[index].offsetLeft - currentScroll
+          );
+
+          if (distance < closestDistance) {
+            closestCard = cards[index];
+            closestDistance = distance;
+          }
+        }
+
+        viewport.scrollTo({
+          left: closestCard.offsetLeft,
+          behavior: reducedMotion.matches
+            ? 'auto'
+            : 'smooth'
+        });
+      };
+
+      const endDrag = () => {
+        if (!isDragging) return;
+
+        isDragging = false;
+
+        this.classList.remove('is-dragging');
+
+        if (
+          isCaptured &&
+          pointerId !== null &&
+          viewport.hasPointerCapture?.(pointerId)
+        ) {
+          viewport.releasePointerCapture(pointerId);
+        }
+
+        if (didDrag) {
+          blockClickUntil =
+            performance.now() + 300;
+
+          snapToClosestCard();
+        }
+
+        pointerId = null;
+        isCaptured = false;
+
+        window.setTimeout(() => {
+          didDrag = false;
+        }, 0);
+      };
+
+      const scrollByStep = (direction) => {
+        viewport.scrollBy({
+          left: getStep() * direction,
+          behavior: reducedMotion.matches
+            ? 'auto'
+            : 'smooth'
+        });
+      };
+
+      viewport.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (event.pointerType !== 'mouse') {
+            return;
+          }
+
+          if (
+            event.button !== 0 ||
+            !event.isPrimary
+          ) {
+            return;
+          }
+
+          if (
+            viewport.scrollWidth <=
+            viewport.clientWidth + 2
+          ) {
+            return;
+          }
+
+          isDragging = true;
+          didDrag = false;
+          isCaptured = false;
+          pointerId = event.pointerId;
+          startX = event.clientX;
+          startScrollLeft = viewport.scrollLeft;
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'pointermove',
+        (event) => {
+          if (
+            !isDragging ||
+            event.pointerType !== 'mouse'
+          ) {
+            return;
+          }
+
+          if ((event.buttons & 1) !== 1) {
+            endDrag();
+            return;
+          }
+
+          const moveX =
+            event.clientX - startX;
+
+          if (
+            !didDrag &&
+            Math.abs(moveX) <= dragThreshold
+          ) {
+            return;
+          }
+
+          if (!isCaptured) {
+            isCaptured = true;
+
+            viewport.setPointerCapture?.(
+              pointerId
+            );
+
+            this.classList.add(
+              'is-dragging'
+            );
+          }
+
+          didDrag = true;
+
+          viewport.scrollLeft =
+            startScrollLeft - moveX;
+
+          event.preventDefault();
+        },
+        {
+          signal,
+          passive: false
+        }
+      );
+
+      viewport.addEventListener(
+        'pointerup',
+        endDrag,
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'pointercancel',
+        endDrag,
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'lostpointercapture',
+        endDrag,
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'scroll',
+        queueControlsUpdate,
+        {
+          signal,
+          passive: true
+        }
+      );
+
+      window.addEventListener(
+        'pointerup',
+        (event) => {
+          if (
+            event.pointerType === 'mouse' &&
+            event.pointerId === pointerId
+          ) {
+            endDrag();
+          }
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'click',
+        (event) => {
+          if (
+            performance.now() >=
+            blockClickUntil
+          ) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        {
+          signal,
+          capture: true
+        }
+      );
+
+      viewport.addEventListener(
+        'dragstart',
+        (event) => {
+          event.preventDefault();
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'ArrowRight') {
+            scrollByStep(1);
+            event.preventDefault();
+          } else if (
+            event.key === 'ArrowLeft'
+          ) {
+            scrollByStep(-1);
+            event.preventDefault();
+          } else if (
+            event.key === 'Home'
+          ) {
+            viewport.scrollTo({
+              left: 0,
+              behavior: reducedMotion.matches
+                ? 'auto'
+                : 'smooth'
+            });
+
+            event.preventDefault();
+          } else if (
+            event.key === 'End'
+          ) {
+            viewport.scrollTo({
+              left: viewport.scrollWidth,
+              behavior: reducedMotion.matches
+                ? 'auto'
+                : 'smooth'
+            });
+
+            event.preventDefault();
+          }
+        },
+        { signal }
+      );
+
+      prevButton?.addEventListener(
+        'click',
+        () => {
+          scrollByStep(-1);
+        },
+        { signal }
+      );
+
+      nextButton?.addEventListener(
+        'click',
+        () => {
+          scrollByStep(1);
+        },
+        { signal }
+      );
+
+      window.addEventListener(
+        'blur',
+        endDrag,
+        { signal }
+      );
+
+      if ('ResizeObserver' in window) {
+        this.emeResizeObserver =
+          new ResizeObserver(updateControls);
+
+        this.emeResizeObserver.observe(
+          viewport
+        );
+
+        const track = this.querySelector(
+          '.eme-categories__track'
+        );
+
+        if (track) {
+          this.emeResizeObserver.observe(
+            track
+          );
+        }
+      } else {
+        window.addEventListener(
+          'resize',
+          updateControls,
+          {
+            signal,
+            passive: true
+          }
+        );
+      }
+
+      updateControls();
+    }
+
+    disconnectedCallback() {
+      this.emeAbortController?.abort();
+
+      this.emeAbortController = null;
+
+      this.emeResizeObserver?.disconnect();
+
+      this.emeResizeObserver = null;
+
+      if (
+        this.emeScrollFrame !== null &&
+        this.emeScrollFrame !== undefined
+      ) {
+        window.cancelAnimationFrame(
+          this.emeScrollFrame
+        );
+      }
+
+      this.emeScrollFrame = null;
+
+      this.classList.remove(
+        'is-dragging',
+        'has-overflow'
+      );
+    }
+  }
+
+  if (
+    'customElements' in window &&
+    !customElements.get('eme-categories')
+  ) {
+    customElements.define(
+      'eme-categories',
+      EmeCategories
+    );
+  }
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Carrusel categorías",
+  "tag": "section",
+  "class": "section-eme-categories",
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "editorial_pair",
+      "default": false,
+      "label": "Mostrar mosaico editorial"
+    },
+    {
+      "type": "header",
+      "content": "Tamaño de tarjetas"
+    },
+    {
+      "type": "range",
+      "id": "desktop_card_width",
+      "min": 20,
+      "max": 60,
+      "step": 1,
+      "unit": "vw",
+      "label": "Ancho tarjeta escritorio",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "mobile_card_width",
+      "min": 50,
+      "max": 100,
+      "step": 1,
+      "unit": "vw",
+      "label": "Ancho tarjeta celular",
+      "default": 82
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Mostrar flechas en escritorio",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "%",
+      "label": "Oscurecer imágenes",
+      "default": 15
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color del texto",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "text",
+      "id": "accessibility_label",
+      "label": "Etiqueta accesible",
+      "default": "Categorías destacadas"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "category",
+      "name": "Categoría",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título personalizado"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Colección"
+        },
+        {
+          "type": "url",
+          "id": "custom_link",
+          "label": "Link alternativo"
+        },
+        {
+          "type": "image_picker",
+          "id": "desktop_image",
+          "label": "Imagen escritorio"
+        },
+        {
+          "type": "image_picker",
+          "id": "mobile_image",
+          "label": "Imagen móvil"
+        },
+        {
+          "type": "select",
+          "id": "image_position",
+          "label": "Posición imagen",
+          "default": "center center",
+          "options": [
+            {
+              "value": "center center",
+              "label": "Centro"
+            },
+            {
+              "value": "center top",
+              "label": "Centro arriba"
+            },
+            {
+              "value": "center bottom",
+              "label": "Centro abajo"
+            },
+            {
+              "value": "left center",
+              "label": "Izquierda"
+            },
+            {
+              "value": "right center",
+              "label": "Derecha"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "title_x",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Posición título horizontal",
+          "default": 50
+        },
+        {
+          "type": "range",
+          "id": "title_y",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Posición título vertical",
+          "default": 50
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Carrusel categorías",
+      "blocks": [
+        {
+          "type": "category"
+        },
+        {
+          "type": "category"
+        },
+        {
+          "type": "category"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

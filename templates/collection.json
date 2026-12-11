@@ -1,0 +1,290 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "eme_collection_reference_H8Twa7": {
+      "type": "eme-collection-reference",
+      "blocks": {
+        "category_bo_novedades": {
+          "type": "category",
+          "settings": {
+            "label": "Novedades",
+            "category_collection": "nueva-coleccion",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_c37cw8": {
+          "type": "category",
+          "settings": {
+            "label": "Poleras",
+            "category_collection": "poleras",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_rFD89Q": {
+          "type": "category",
+          "settings": {
+            "label": "Hoodies",
+            "category_collection": "hoodies",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_XqDyCd": {
+          "type": "category",
+          "settings": {
+            "label": "Hombre",
+            "category_collection": "hombre",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_PGC9rb": {
+          "type": "category",
+          "settings": {
+            "label": "Mujer",
+            "category_collection": "mujer",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_bo_camisas": {
+          "type": "category",
+          "settings": {
+            "label": "Camisas",
+            "category_collection": "camisas",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_bo_pants": {
+          "type": "category",
+          "settings": {
+            "label": "Pantalones",
+            "category_collection": "pants",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_bo_cortavientos": {
+          "type": "category",
+          "settings": {
+            "label": "Cortavientos",
+            "category_collection": "cortavientos",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        },
+        "category_AXDPne": {
+          "type": "category",
+          "settings": {
+            "label": "Todos los productos",
+            "category_collection": "coleccion",
+            "custom_link": "",
+            "link_all_products": false
+          }
+        }
+      },
+      "block_order": [
+        "category_bo_novedades",
+        "category_PGC9rb",
+        "category_XqDyCd",
+        "category_c37cw8",
+        "category_rFD89Q",
+        "category_bo_camisas",
+        "category_bo_pants",
+        "category_bo_cortavientos",
+        "category_AXDPne"
+      ],
+      "name": "EME colección",
+      "settings": {
+        "reference_style": true,
+        "image_namespace": "custom",
+        "card_image_context": "auto",
+        "image_key_general": "card_general",
+        "image_key_general_hover": "card_general_hover",
+        "image_key_mujer": "card_mujer",
+        "image_key_mujer_hover": "card_mujer_hover",
+        "image_key_hombre": "card_hombre",
+        "image_key_hombre_hover": "card_hombre_hover",
+        "font_regular_url": "",
+        "font_bold_url": "",
+        "font_family_v2": "Helvetica Neue, Helvetica, Arial, sans-serif",
+        "collection_title_weight": "700",
+        "collection_title_size": 32,
+        "collection_title_size_mobile": 32,
+        "product_title_weight": "400",
+        "product_price_weight": "400",
+        "interface_weight": "400",
+        "badge_weight": "400",
+        "product_title_size": 13,
+        "product_price_size": 13,
+        "product_title_size_mobile": 13,
+        "product_price_size_mobile": 13,
+        "desktop_top_spacing_v2": 156,
+        "mobile_top_spacing": 120,
+        "default_view": "4",
+        "mobile_columns": "2",
+        "products_per_page": 24,
+        "image_ratio": "1 / 1",
+        "image_fit": "contain",
+        "show_filters": true,
+        "show_view_controls": true,
+        "glass_opacity": 92,
+        "sale_price_color": "#a52d49",
+        "show_badges": true,
+        "show_automatic_discount": true,
+        "discount_badge_label": "",
+        "discount_badge_background": "#080808",
+        "discount_badge_text": "#ffffff",
+        "show_wishlist": true
+      }
+    },
+    "main": {
+      "type": "main-collection",
+      "blocks": {
+        "filters": {
+          "type": "filters",
+          "static": true,
+          "settings": {
+            "enable_filtering": true,
+            "filter_style": "horizontal",
+            "filter_width": "centered",
+            "text_label_case": "default",
+            "show_swatch_label": false,
+            "show_filter_label": false,
+            "enable_sorting": true,
+            "enable_grid_density": true,
+            "background_color": "",
+            "text_color": "",
+            "padding-block-start": 8,
+            "padding-block-end": 8,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0,
+            "facets_margin_bottom": 8,
+            "facets_margin_right": 20
+          },
+          "blocks": {}
+        },
+        "product-card": {
+          "type": "_product-card",
+          "static": true,
+          "settings": {
+            "product_card_gap": 4,
+            "background_color": "",
+            "border": "none",
+            "border_width": 1,
+            "border_opacity": 100,
+            "border_color": "",
+            "border_radius": 0,
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0
+          },
+          "blocks": {
+            "card-gallery": {
+              "type": "_product-card-gallery",
+              "settings": {
+                "image_ratio": "adapt",
+                "border": "none",
+                "border_width": 1,
+                "border_opacity": 100,
+                "border_color": "",
+                "border_radius": 0,
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "product_title_4nY4eT": {
+              "type": "product-title",
+              "name": "t:names.product_title",
+              "settings": {
+                "width": "100%",
+                "max_width": "normal",
+                "alignment": "left",
+                "type_preset": "rte",
+                "font": "var(--font-body--family)",
+                "font_size": "1rem",
+                "line_height": "normal",
+                "letter_spacing": "normal",
+                "case": "none",
+                "wrap": "pretty",
+                "text_color": "",
+                "background": false,
+                "background_color": "#00000026",
+                "corner_radius": 0,
+                "padding-block-start": 4,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "price_EzJzMm": {
+              "type": "price",
+              "settings": {
+                "show_sale_price_first": true,
+                "show_installments": false,
+                "show_tax_info": false,
+                "type_preset": "h6",
+                "width": "100%",
+                "alignment": "left",
+                "font": "var(--font-body--family)",
+                "font_size": "1rem",
+                "line_height": "normal",
+                "letter_spacing": "normal",
+                "case": "none",
+                "text_color": "",
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            }
+          },
+          "block_order": [
+            "card-gallery",
+            "product_title_4nY4eT",
+            "price_EzJzMm"
+          ]
+        }
+      },
+      "disabled": true,
+      "settings": {
+        "layout_type": "grid",
+        "product_card_size": "medium",
+        "mobile_product_card_size": "small",
+        "enable_infinite_scroll": true,
+        "products_per_page": 24,
+        "product_grid_width": "centered",
+        "full_width_on_mobile": true,
+        "columns_gap_horizontal": 16,
+        "columns_gap_vertical": 24,
+        "padding-inline-start": 0,
+        "padding-inline-end": 0,
+        "background_color": "{{ settings.color_palette.background }}",
+        "padding-block-start": 0,
+        "padding-block-end": 32
+      }
+    }
+  },
+  "order": [
+    "eme_collection_reference_H8Twa7",
+    "main"
+  ]
+}
+

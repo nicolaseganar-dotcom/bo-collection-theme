@@ -1,0 +1,98 @@
+{% doc %}
+  Show this garment's measurements from its description, verified chart, or assigned image.
+  @param {product} product
+  @param {section} section
+  @param {string} title
+  @param {string} guide_table
+  @param {object} size_chart
+  @param {boolean} size_chart_valid
+  @param {image} desktop_image
+  @param {image} mobile_image
+{% enddoc %}
+<section id="BoProductMeasurements-{{ section.id }}" class="bo-measurements" aria-labelledby="BoMeasurementsHeading-{{ section.id }}" tabindex="-1">
+  <h2 id="BoMeasurementsHeading-{{ section.id }}">{{ title | escape }}</h2>
+  {% if guide_table != blank %}
+    <div class="bo-measurements__scroll" tabindex="0" role="region" aria-labelledby="BoMeasurementsHeading-{{ section.id }}">
+      {{ guide_table }}
+    </div>
+  {% elsif size_chart_valid and size_chart.rows != blank %}
+    <div class="bo-measurements__scroll" tabindex="0" role="region" aria-labelledby="BoMeasurementsHeading-{{ section.id }}">
+      <table>
+        <thead><tr>
+          <th scope="col">Talla</th>
+          {% for column in size_chart.columns %}
+            <th scope="col">{{ column.label | escape }}{% if column.unit != blank %} ({{ column.unit | escape }}){% endif %}</th>
+          {% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for row in size_chart.rows %}
+            <tr>
+              <th scope="row">{{ row.size | escape }}</th>
+              {% for column in size_chart.columns %}
+                <td>{{ row.values[column.id] | escape }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elsif desktop_image != blank %}
+    <picture>
+      {% if mobile_image != blank and mobile_image != desktop_image %}
+        <source media="(max-width: 699px)" srcset="{{ mobile_image | image_url: width: 720 }} 720w, {{ mobile_image | image_url: width: 1200 }} 1200w" sizes="95vw">
+      {% endif %}
+      {% capture guide_alt %}{{ title }} · {{ product.title }}{% endcapture %}
+      {{ desktop_image | image_url: width: 1800 | image_tag: widths: '360, 480, 720, 960, 1200, 1800', sizes: '(max-width: 699px) 95vw, 500px', loading: 'lazy', alt: guide_alt }}
+    </picture>
+    {% assign paragraphs = product.description | split: '</p>' %}
+    {% for paragraph in paragraphs %}
+      {% assign last_paragraph = paragraph | split: '<p>' | last | strip_html | strip %}
+      {% assign paragraph_key = last_paragraph | downcase %}
+      {% if paragraph_key contains 'escalado propuesto' or paragraph_key contains 'confirma el largo' %}
+        <p>{{ last_paragraph | escape }}</p>
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <p>Las medidas de este modelo aún no están disponibles.</p>
+    {% for option in product.options_with_values %}
+      {% assign option_name = option.name | downcase %}
+      {% if option_name contains 'talla' or option_name contains 'talle' or option_name contains 'size' or option_name contains 'medida' %}
+        <ul class="bo-measurements__sizes" aria-label="{{ option.name | escape }}">
+          {% assign size_index = option.position | minus: 1 %}
+          {% for value in option.values %}
+            {% assign value_name = value.name | default: value %}
+            {% assign in_stock = false %}
+            {% for item in product.variants %}
+              {% if item.options[size_index] == value_name and item.available %}
+                {% assign in_stock = true %}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+            <li>{{ value_name | escape }}{% if in_stock %} · Disponible{% elsif product.variants.size < 250 %} · Agotada{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+{% stylesheet %}
+  .bo-measurements {
+    min-width: 0;
+    margin: 16px 0;
+    padding-block: 16px;
+    border-block: 1px solid var(--eme-line, #ddd);
+    color: var(--eme-text, #191919);
+    scroll-margin-block-start: calc(var(--eme-header-clearance, 72px) + 12px);
+  }
+  .bo-measurements h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 650; line-height: 1.3; }
+  .bo-measurements__scroll { max-width: 100%; overflow-x: auto; }
+  .bo-measurements table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .86rem; line-height: 1.35; }
+  .bo-measurements caption { text-align: start; margin-bottom: .45rem; }
+  .bo-measurements th, .bo-measurements td { padding: .5rem .38rem; text-align: start; border-bottom: 1px solid var(--eme-line, #ddd); }
+  .bo-measurements thead th { font-weight: 650; }
+  .bo-measurements img { display: block; width: 100%; height: auto; }
+  .bo-measurements p { margin: .5rem 0; font-size: .88rem; }
+  .bo-measurements__sizes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .83rem; }
+  .bo-measurements:focus-visible, .bo-measurements__scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+{% endstylesheet %}

@@ -1,0 +1,46 @@
+{% doc %}
+  Displays the description on the unfiltered first page of a collection.
+  @param {collection} description_collection - The collection to describe.
+  @param {number} description_page - The current page of the product grid.
+  @param {string[]} [description_tags] - The current collection tags.
+{% enddoc %}
+{%- liquid
+  assign show_description = false
+
+  if description_collection.description != blank and description_page == 1 and description_tags == blank and description_collection.sort_by == blank
+    assign show_description = true
+    for filter in description_collection.filters
+      if filter.active_values.size > 0 or filter.min_value.value != nil or filter.max_value.value != nil
+        assign show_description = false
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if show_description -%}
+  <div class="section page-width-content bo-collection-description">
+    <div class="rte bo-collection-description__body">
+      <rte-formatter>
+        {{ description_collection.description }}
+      </rte-formatter>
+    </div>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .bo-collection-description {
+    padding-block: clamp(24px, 4vw, 48px);
+  }
+
+  .bo-collection-description__body {
+    max-inline-size: 72ch;
+    margin-inline: auto;
+  }
+
+  .bo-collection-description__body a {
+    color: currentColor;
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+{% endstylesheet %}

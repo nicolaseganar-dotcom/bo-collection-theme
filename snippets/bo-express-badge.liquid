@@ -1,0 +1,72 @@
+{% doc %}
+  Identifies physical, stocked products eligible for express shipping in the Región Metropolitana.
+  @param {product} item - Product represented by the card or product page.
+{% enddoc %}
+{%- liquid
+  assign eligible = false
+  if settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' and item.available
+    assign preorder = false
+    assign canonical = item.metafields.bo_catalog.canonical_product.value
+    for level in (1..2)
+      assign source = item
+      if level == 2
+        if canonical == blank or canonical.id == item.id
+          break
+        endif
+        assign source = canonical
+      endif
+      assign title_key = source.title | handleize
+      assign template_key = source.template_suffix | handleize
+      assign modality = source.metafields.bo_filters.modalidad_compra.value.system.handle
+      assign preorder_note = source.metafields.custom.preventa.value
+      if modality == 'preventa' or preorder_note != blank or title_key contains 'preventa' or title_key contains 'pre-order' or title_key contains 'preorder' or template_key contains 'preventa'
+        assign preorder = true
+        break
+      endif
+      for tag in source.tags
+        assign key = tag | handleize
+        if key contains 'preventa' or key contains 'pre-order' or key contains 'preorder'
+          assign preorder = true
+          break
+        endif
+      endfor
+      if preorder
+        break
+      endif
+    endfor
+    unless preorder
+      for purchasable_variant in item.variants
+        if purchasable_variant.available and purchasable_variant.requires_shipping and purchasable_variant.inventory_management != blank and purchasable_variant.inventory_quantity > 0
+          assign eligible = true
+          break
+        endif
+      endfor
+    endunless
+  endif
+-%}
+{%- if eligible -%}
+  <span class="bo-express-badge" data-bo-express-badge>
+    {{ 'bo-express-truck.svg' | inline_asset_content }}
+    {% if request.locale.iso_code == 'en' %}Express shipping · RM only{% else %}Envío express · Solo RM{% endif %}
+  </span>
+{%- endif -%}
+
+{% stylesheet %}
+  .bo-express-badge[data-bo-express-badge] {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 3px 0;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #efefed;
+    color: #242423;
+    font: 600 11px/1.3 var(--font-body--family, Arial, sans-serif);
+    letter-spacing: normal;
+    text-transform: none;
+    vertical-align: middle;
+  }
+  .bo-express-badge[data-bo-express-badge] > svg { flex: none; width: 15px; height: 14px; }
+{% endstylesheet %}

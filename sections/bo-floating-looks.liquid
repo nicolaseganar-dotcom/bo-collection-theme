@@ -1,0 +1,192 @@
+{% comment %}
+  Merchants pair two products with dedicated garment-only photos.
+  Each complete pair is a scroll-snap stop. No product photo is substituted.
+{% endcomment %}
+{% assign look_count = 0 %}
+{% capture looks %}
+  {% for block in section.blocks %}
+    {% liquid
+      assign outer = block.settings.outer_product
+      assign inner = block.settings.inner_product
+      assign outer_photo = block.settings.outer_photo
+      assign inner_photo = block.settings.inner_photo
+      if outer == blank or inner == blank or outer_photo == blank or inner_photo == blank
+        continue
+      endif
+      assign look_count = look_count | plus: 1
+    %}
+    <article class="bo-float__look" {{ block.shopify_attributes }} data-bo-look>
+      {% if block.settings.name != blank %}
+        <h3 class="bo-float__look-title">{{ block.settings.name | escape }}</h3>
+      {% endif %}
+      <div class="bo-float__board">
+        {% for position in (1..2) %}
+          {% liquid
+            if position == 1
+              assign item = outer
+              assign shot = outer_photo
+            else
+              assign item = inner
+              assign shot = inner_photo
+            endif
+          %}
+          <a class="bo-float__garment bo-float__garment--{{ position }}" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+            {{ shot | image_url: width: 1000 | image_tag: widths: '180, 260, 360, 480, 640, 800, 1000', sizes: '(min-width: 1024px) 23vw, (min-width: 640px) 29vw, 41vw', loading: 'lazy', alt: '' }}
+          </a>
+        {% endfor %}
+      </div>
+      <div class="bo-float__items">
+        {% for position in (1..2) %}
+          {% liquid
+            if position == 1
+              assign item = outer
+            else
+              assign item = inner
+            endif
+            assign variant = item.selected_or_first_available_variant
+            assign on_sale = false
+            if variant.compare_at_price > variant.price
+              assign on_sale = true
+            endif
+          %}
+          <a class="bo-float__item" href="{{ item.url }}">
+            {% render 'bo-express-badge', item: item %}
+            <span class="bo-float__name">{{ item.title | escape }}</span>
+            <span class="bo-float__money">
+              {% if on_sale %}
+                <s><span class="visually-hidden">{{ 'content.price_regular' | t }} </span>{% render 'format-price', price: variant.compare_at_price, type: 'plain' %}</s>
+              {% endif %}
+              <strong{% if on_sale %} class="bo-float__sale"{% endif %}><span class="visually-hidden">{% if on_sale %}{{ 'content.price_sale' | t }}{% else %}{{ 'content.price_regular' | t }}{% endif %} </span>{% render 'format-price', price: variant.price, type: 'plain' %}</strong>
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    </article>
+  {% endfor %}
+{% endcapture %}
+{% if look_count > 0 %}
+  <bo-floating-looks class="bo-float" aria-labelledby="BoFloatTitle-{{ section.id }}">
+    <header class="bo-float__header">
+      <h2 id="BoFloatTitle-{{ section.id }}" class="bo-float__title">{{ section.settings.title | escape }}</h2>
+      {% if look_count > 1 %}
+        <div class="bo-float__controls" hidden>
+          <button type="button" data-step="-1" aria-label="Look anterior" aria-controls="BoFloatTrack-{{ section.id }}" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5-6.5 6.5 6.5 6.5"/></svg></button>
+          <button type="button" data-step="1" aria-label="Look siguiente" aria-controls="BoFloatTrack-{{ section.id }}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 3.5 6.5 6.5-6.5 6.5"/></svg></button>
+        </div>
+      {% endif %}
+    </header>
+    <div class="bo-float__track" id="BoFloatTrack-{{ section.id }}" style="--look-columns:{{ look_count | at_most: 3 }};--tablet-look-columns:{{ look_count | at_most: 2 }};" tabindex="0" role="region" aria-labelledby="BoFloatTitle-{{ section.id }}">
+      {{ looks }}
+    </div>
+  </bo-floating-looks>
+{% elsif request.design_mode %}
+  <p>Selecciona dos productos y sus fotografías de prenda extendida para mostrar un look.</p>
+{% endif %}
+<style>
+  .bo-float { --gutter: 16px; --look-gap: 12px; display: block; min-width: 0; color: #111; background: #fff; padding-block: 25px 16px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .bo-float *, .bo-float *::before, .bo-float *::after { box-sizing: border-box; }
+  .bo-float__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 var(--gutter) 12px; }
+  .bo-float__title { margin: 0; font: 700 clamp(20px, 2vw, 22px)/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.04em; }
+  .bo-float__controls { display: flex; gap: 4px; }
+  .bo-float__controls[hidden] { display: none; }
+  .bo-float__controls button { display: grid; place-content: center; min-width: 44px; min-height: 44px; border: 1px solid #d4d4d1; border-radius: 50%; color: #111; background: #fff; cursor: pointer; }
+  .bo-float__controls button:disabled { opacity: .35; cursor: default; }
+  .bo-float__controls svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .bo-float__track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% + var(--look-gap)) / var(--look-columns) - var(--look-gap)); align-items: start; gap: var(--look-gap); max-width: 100%; padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: thin; scrollbar-color: #c7c7c3 transparent; }
+  .bo-float__look { position: relative; container-type: inline-size; min-width: 0; margin: 0; scroll-snap-align: start; }
+  .bo-float__look-title { position: absolute; z-index: 2; top: clamp(12px, 1.35vw, 22px); left: clamp(12px, 1.35vw, 22px); margin: 0; font: 600 clamp(14px, 1.3vw, 20px)/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.035em; pointer-events: none; }
+  .bo-float__board { position: relative; isolation: isolate; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: #ebebea; }
+  .bo-float__garment { position: absolute; display: block; aspect-ratio: 1; mix-blend-mode: darken; color: inherit; }
+  .bo-float__garment--1 { width: 64%; left: 0; top: 8%; }
+  .bo-float__garment--2 { width: 53%; right: 0; bottom: 2%; }
+  .bo-float__garment img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .bo-float__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 2px 16px; }
+  .bo-float__item { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 5px; min-width: 0; min-height: 44px; color: #151515; text-decoration: none; }
+  .bo-float__name { font-size: clamp(12px, .95vw, 15px); font-weight: 550; line-height: 1.25; overflow-wrap: anywhere; }
+  .bo-float__money { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 6px; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .bo-float__money s { color: #666; }
+  .bo-float__sale { color: #a32b41; }
+  .bo-float :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .bo-float__track { grid-auto-columns: calc((100% + var(--look-gap)) / var(--tablet-look-columns) - var(--look-gap)); }
+  }
+  @media (max-width: 639px) {
+    .bo-float__track { grid-auto-columns: 65%; }
+    .bo-float__track:has(.bo-float__look:only-child) { grid-auto-columns: 100%; }
+  }
+  @container (max-width: 290px) {
+    .bo-float__items { display:flex; flex-direction:column; gap:0; padding-block:0; }
+    .bo-float__item { justify-content:center; padding-block:9px; gap:3px; }
+    .bo-float__item + .bo-float__item { border-top:1px solid #e3e3e0; }
+  }
+  @media (hover: hover) {
+    .bo-float__item:hover .bo-float__name { text-decoration: underline; text-underline-offset: 3px; }
+    .bo-float__controls button:enabled:hover { border-color: #111; }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .bo-float__garment { transition: transform 260ms ease-out; }
+    .bo-float__garment:hover { transform: translateY(-5px) scale(1.015); }
+  }
+</style>
+<script>
+  if (!customElements.get('bo-floating-looks')) {
+    customElements.define('bo-floating-looks', class extends HTMLElement {
+      connectedCallback() {
+        this.controller?.abort();
+        this.observer?.disconnect();
+        this.controller = new AbortController();
+        const {signal} = this.controller;
+        const track = this.querySelector('.bo-float__track');
+        const controls = this.querySelector('.bo-float__controls');
+        if (!track || !controls) return;
+        const [prev, next] = controls.querySelectorAll('button');
+        const update = () => {
+          const remaining = track.scrollWidth - track.clientWidth;
+          controls.hidden = remaining < 3;
+          const progress = Math.abs(track.scrollLeft);
+          prev.disabled = progress < 3;
+          next.disabled = progress > remaining - 3;
+        };
+        controls.addEventListener('click', event => {
+          const button = event.target.closest('button[data-step]');
+          if (!button || button.disabled) return;
+          const cards = track.querySelectorAll('[data-bo-look]');
+          if (cards.length < 2) return;
+          const step = Math.abs(cards[1].offsetLeft - cards[0].offsetLeft) * Number(button.dataset.step);
+          const direction = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
+          track.scrollBy({left: step * direction, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        }, {signal});
+        track.addEventListener('scroll', update, {passive: true, signal});
+        this.observer = new ResizeObserver(update);
+        this.observer.observe(track);
+        update();
+      }
+      disconnectedCallback() {
+        this.controller?.abort();
+        this.observer?.disconnect();
+      }
+    });
+  }
+</script>
+{% schema %}
+{
+  "name": "BO · Shop the look",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Título", "default": "Shop the look" }
+  ],
+  "max_blocks": 8,
+  "blocks": [
+    {
+      "type": "look", "name": "Look",
+      "settings": [
+        { "type": "text", "id": "name", "label": "Nombre del look" },
+        { "type": "product", "id": "outer_product", "label": "Prenda principal" },
+        { "type": "image_picker", "id": "outer_photo", "label": "Foto de la prenda principal" },
+        { "type": "product", "id": "inner_product", "label": "Segunda prenda" },
+        { "type": "image_picker", "id": "inner_photo", "label": "Foto de la segunda prenda" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "BO · Shop the look", "blocks": [{ "type": "look" }] }]
+}
+{% endschema %}

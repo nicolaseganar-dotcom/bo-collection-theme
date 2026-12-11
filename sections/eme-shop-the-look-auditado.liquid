@@ -1,0 +1,260 @@
+{%- capture looks -%}
+  {% for block in section.blocks %}
+    {% liquid
+      assign item = block.settings.product
+      if item == blank
+        continue
+      endif
+      assign photo = block.settings.desktop_image | default: block.settings.mobile_image | default: item.featured_image
+      if photo == blank
+        continue
+      endif
+      assign dialog_id = 'BoLook-' | append: section.id | append: '-' | append: block.id
+    %}
+    <li class="bo-looks__slide" {{ block.shopify_attributes }}>
+      <a class="bo-looks__trigger" href="{{ item.url }}" data-look-open="{{ dialog_id }}"
+        aria-label="Ver look con {{ item.title | escape }}"
+        style="--look-position:{{ block.settings.desktop_image_position }};--look-mobile-position:{{ block.settings.mobile_image_position }};">
+        <picture>
+          {% if block.settings.mobile_image %}
+            <source media="(max-width:749px)" sizes="50vw" srcset="{{ block.settings.mobile_image | image_url: width: 360 }} 360w, {{ block.settings.mobile_image | image_url: width: 650 }} 650w">
+          {% endif %}
+          {{ photo | image_url: width: 1000 | image_tag: widths: '260, 360, 540, 750, 1000', sizes: '(max-width:749px) 50vw, (max-width:1023px) 25vw, 17vw', loading: 'lazy', alt: '' }}
+        </picture>
+      </a>
+      <dialog class="bo-looks__dialog" id="{{ dialog_id }}" aria-labelledby="{{ dialog_id }}-title">
+        <div class="bo-looks__head">
+          <h3 id="{{ dialog_id }}-title">{{ section.settings.heading | default: 'Shop the look' | escape }}</h3>
+          <form method="dialog"><button aria-label="Cerrar look" autofocus type="submit"><span aria-hidden="true">×</span></button></form>
+        </div>
+        <div class="bo-looks__products">
+          {% assign total_extra = block.settings.additional_products.size | default: 0 %}
+          {% for step in (0..total_extra) %}
+            {% liquid
+              if step == 0
+                assign linked = item
+                assign card_photo = block.settings.card_image | default: linked.featured_image
+              else
+                assign extra_index = step | minus: 1
+                assign linked = block.settings.additional_products[extra_index]
+                if linked == blank or linked.id == item.id
+                  continue
+                endif
+                assign card_photo = linked.featured_image
+              endif
+              assign offer = linked.selected_or_first_available_variant
+            %}
+            <a class="bo-looks__product" href="{{ linked.url }}">
+              {% if card_photo %}
+                {{ card_photo | image_url: width: 720 | image_tag: widths: '240, 360, 540, 720', sizes: '(max-width:749px) 45vw, 320px', loading: 'lazy', alt: '' }}
+              {% endif %}
+              <span class="bo-looks__meta"><span>{{ linked.title | escape }}</span>
+                <span class="bo-looks__price">{% if offer.compare_at_price > offer.price %}<s>{{ offer.compare_at_price | money }}</s> <strong>{{ offer.price | money }}</strong>{% else %}{{ offer.price | money }}{% endif %}</span>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      </dialog>
+    </li>
+  {% endfor %}
+{%- endcapture -%}
+{%- assign visible_looks = looks | strip -%}
+{% if visible_looks != blank %}
+<bo-look-shop class="bo-looks" aria-label="{{ section.settings.accessible_label | default: 'Looks destacados' | escape }}">
+  <div class="bo-looks__bar">
+    <h2>{{ section.settings.heading | default: 'Shop the look' | escape }}</h2>
+    <span class="bo-looks__nav" hidden>
+      <button type="button" data-shift="-1" aria-label="Looks anteriores">←</button>
+      <button type="button" data-shift="1" aria-label="Looks siguientes">→</button>
+    </span>
+  </div>
+  <ul class="bo-looks__rail">{{ looks }}</ul>
+</bo-look-shop>
+{% endif %}
+{% stylesheet %}
+.bo-looks {display:block;padding:24px 0;background:#fff;color:#111}
+.bo-looks__bar,.bo-looks__head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bo-looks__bar {padding:0 16px;margin-bottom:14px}
+.bo-looks__bar h2 {margin:0;color:inherit;font:700 clamp(19px,2vw,22px)/1.1 var(--font-body--family,Arial,sans-serif);letter-spacing:-.035em}
+.bo-looks__nav:not([hidden]) {display:flex;align-items:center}
+.bo-looks__nav button,.bo-looks__head button {display:grid;place-items:center;width:36px;height:36px;padding:0;cursor:pointer;color:#151515;background:#fff;border:0;font:inherit;font-size:21px}
+.bo-looks__nav button:disabled {opacity:.3;cursor:default}
+.bo-looks__rail {display:flex;list-style:none;width:100%;margin:0;padding:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.bo-looks__slide {flex:1 0 16.6667%;min-width:0;scroll-snap-align:start;margin:0;padding:0}
+.bo-looks__trigger {display:block;overflow:hidden;height:clamp(340px,44.45vw,650px);border-radius:4px;background:#f0efed}
+.bo-looks__trigger img,.bo-looks__trigger picture {display:block;width:100%;height:100%}
+.bo-looks__trigger img {object-fit:cover;object-position:var(--look-position,center);transition:transform .3s}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.bo-looks__trigger:hover img{transform:scale(1.035)}}
+.bo-looks a:focus-visible,.bo-looks button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+.bo-looks__dialog {inset:0;margin:auto;width:min(680px,95vw);max-width:95vw;max-height:87dvh;padding:16px;color:#161616;background:white;border:0;border-radius:5px;overflow:auto}
+.bo-looks__dialog:not([open]){display:none}
+.bo-looks__dialog::backdrop {background:rgb(0 0 0/.76)}
+html:has(.bo-looks__dialog[open]){overflow:hidden}
+.bo-looks__head {margin-bottom:12px}
+.bo-looks__head h3 {margin:0;font:700 16px/1.2 var(--font-body--family,Arial,sans-serif);text-transform:uppercase}
+.bo-looks__head button {font-size:28px}
+.bo-looks__products {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bo-looks__products:has(> :only-child){grid-template-columns:minmax(0,1fr);max-width:360px;margin:auto}
+.bo-looks__dialog:has(.bo-looks__product:only-child){width:min(390px,95vw)}
+.bo-looks__product {color:inherit;text-decoration:none}
+.bo-looks__product img {display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#f4f4f4}
+.bo-looks__meta {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 9px;padding-top:6px;font:500 13px/1.3 var(--font-body--family,Arial,sans-serif)}
+.bo-looks__price {white-space:nowrap}
+.bo-looks__price s {color:#686868}
+.bo-looks__price strong {color:#a41d38}
+@media(max-width:1023px){.bo-looks__slide{flex-basis:25%}}
+@media(max-width:749px){.bo-looks{padding:20px 0}.bo-looks__bar{padding:0 12px}.bo-looks__slide{flex-basis:50%}.bo-looks__trigger{height:clamp(270px,95vw,490px)}.bo-looks__trigger img{object-position:var(--look-mobile-position,center)}.bo-looks__dialog{padding:12px}.bo-looks__meta{display:grid}}
+{% endstylesheet %}
+{% javascript %}
+if (!customElements.get('bo-look-shop')) {
+  class BoLookShop extends HTMLElement {
+    connectedCallback() {
+      this.rail = this.querySelector('.bo-looks__rail');
+      this.nav = this.querySelector('.bo-looks__nav');
+      this.controller = new AbortController();
+      const options = { signal: this.controller.signal };
+      this.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-look-open]');
+        if (trigger && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          const dialog = document.getElementById(trigger.dataset.lookOpen);
+          if (dialog && typeof dialog.showModal === 'function') {
+            event.preventDefault();
+            dialog.showModal();
+          }
+          return;
+        }
+        const shift = event.target.closest('[data-shift]');
+        if (shift) this.rail.scrollBy({left:Number(shift.dataset.shift)*this.rail.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+        if (event.target.matches('dialog[open]')) {
+          const rect = event.target.getBoundingClientRect();
+          if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) event.target.close();
+        }
+      }, options);
+      const sync = () => {
+        const end = this.rail.scrollWidth - this.rail.clientWidth;
+        this.nav.hidden = end < 3;
+        this.nav.firstElementChild.disabled = this.rail.scrollLeft < 2;
+        this.nav.lastElementChild.disabled = this.rail.scrollLeft >= end - 2;
+      };
+      this.rail.addEventListener('scroll',sync,{...options,passive:true});
+      this.resize = new ResizeObserver(sync);
+      this.resize.observe(this.rail);
+      sync();
+    }
+    disconnectedCallback() {
+      this.controller?.abort();
+      this.resize?.disconnect();
+    }
+  }
+  customElements.define('bo-look-shop',BoLookShop);
+}
+{% endjavascript %}
+{% schema %}
+{
+  "name": "BO · Shop the look",
+  "tag": "div",
+  "class": "section-eme-shop-look",
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título",
+      "default": "Shop the look"
+    },
+    {
+      "type": "text",
+      "id": "accessible_label",
+      "label": "Descripción accesible",
+      "default": "Looks destacados"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "look",
+      "name": "Look con producto",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "desktop_image",
+          "label": "Imagen escritorio"
+        },
+        {
+          "type": "image_picker",
+          "id": "mobile_image",
+          "label": "Imagen celular"
+        },
+        {
+          "type": "select",
+          "id": "desktop_image_position",
+          "label": "Encuadre escritorio",
+          "default": "center center",
+          "options": [
+            {
+              "value": "center top",
+              "label": "Arriba"
+            },
+            {
+              "value": "center center",
+              "label": "Centro"
+            },
+            {
+              "value": "center bottom",
+              "label": "Abajo"
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "id": "mobile_image_position",
+          "label": "Encuadre celular",
+          "default": "center center",
+          "options": [
+            {
+              "value": "center top",
+              "label": "Arriba"
+            },
+            {
+              "value": "center center",
+              "label": "Centro"
+            },
+            {
+              "value": "center bottom",
+              "label": "Abajo"
+            }
+          ]
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Producto"
+        },
+        {
+          "type": "image_picker",
+          "id": "card_image",
+          "label": "Imagen tarjeta"
+        },
+        {
+          "type": "product_list",
+          "id": "additional_products",
+          "label": "Otras prendas del look",
+          "limit": 4
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BO · Shop the look",
+      "blocks": [
+        {
+          "type": "look"
+        },
+        {
+          "type": "look"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

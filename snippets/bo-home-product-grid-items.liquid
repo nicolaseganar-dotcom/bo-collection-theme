@@ -1,0 +1,436 @@
+{% doc %}
+  Renders the home product cards in the order supplied by their panel.
+  @param {array} render_items - Product list, ranked indexes, or curated slots.
+  @param {string} panel_key - Panel identifier.
+  @param {string} card_presentation - Audience-specific photography.
+  @param {string} eme_image_sizes - Responsive image sizes.
+  @param {boolean} show_campaign_filters - Include campaign audience attributes.
+  @param {array} [panel_products] - Products addressed by ranked indexes or curated slots.
+  @param {collection} [newest_collection] - Source of newest curated slots.
+  @param {boolean} [use_slots] - Resolve tagged curated slots.
+{% enddoc %}
+{% for record in render_items limit: section.settings.product_limit %}
+  {% liquid
+    if panel_key == 'men'
+      assign position = record | plus: 0
+      assign product = panel_products[position]
+    elsif use_slots
+      assign slot = record | split: ':'
+      assign pos = slot.last | plus: 0
+      if slot.first == 'n'
+        assign product = newest_collection.products[pos]
+      else
+        assign product = panel_products[pos]
+      endif
+    else
+      assign product = record
+    endif
+  %}
+  {% liquid
+    assign default_variant = product.selected_or_first_available_variant
+    if panel_key == 'men' or panel_key == '1' and section.settings.black_featured_products != blank
+      assign default_variant = nil
+      for offer_variant in product.variants
+        if offer_variant.available and offer_variant.compare_at_price > offer_variant.price
+          if default_variant == nil or offer_variant.price < default_variant.price
+            assign default_variant = offer_variant
+          endif
+        endif
+      endfor
+      if default_variant == nil
+        continue
+      endif
+      assign product_collections = product.collections | map: 'handle'
+      assign card_presentation = 'general'
+      if panel_key == 'men'
+        assign card_presentation = 'hombre'
+      elsif product_collections contains 'mujer'
+        assign card_presentation = 'mujer'
+      elsif product_collections contains 'hombre'
+        assign card_presentation = 'hombre'
+      endif
+    endif
+    assign media_count = 0
+    assign size_option_index = 0
+    assign has_size_option = false
+
+    for option in product.options_with_values
+      assign option_name = option.name | downcase | strip
+
+      if option_name contains 'talla' or option_name contains 'size' or option_name contains 'tamano' or option_name contains 'tamaño'
+        assign size_option_index = forloop.index0
+        assign has_size_option = true
+        break
+      endif
+    endfor
+
+    assign card_primary = product.metafields.custom.card_general.value
+    assign card_hover = product.metafields.custom.card_general_hover.value
+    case card_presentation
+      when 'hombre'
+        assign card_primary = product.metafields.custom.card_hombre.value | default: card_primary
+        assign card_hover = product.metafields.custom.card_hombre_hover.value | default: card_hover
+      when 'mujer'
+        assign card_primary = product.metafields.custom.card_mujer.value | default: card_primary
+        assign card_hover = product.metafields.custom.card_mujer_hover.value | default: card_hover
+    endcase
+    assign card_custom_image = false
+    if card_primary
+      assign card_custom_image = true
+      assign card_primary = card_primary.preview_image | default: card_primary
+    endif
+    assign card_primary = card_primary | default: product.featured_image
+    assign card_hover = card_hover.preview_image | default: card_hover
+    if card_hover == blank and card_custom_image == false
+      assign card_hover = product.images[1]
+    endif
+    if card_hover.id == card_primary.id
+      assign card_hover = nil
+    endif
+    if card_primary
+      assign media_count = media_count | plus: 1
+    endif
+    if card_hover
+      assign media_count = media_count | plus: 1
+    endif
+    for media in product.images limit: 20
+      if media and media.id != card_primary.id and media.id != card_hover.id
+        assign media_count = media_count | plus: 1
+      endif
+    endfor
+    assign automatic_discount = 0
+
+    if default_variant.compare_at_price > default_variant.price and default_variant.compare_at_price > 0
+      assign discount_amount = default_variant.compare_at_price | minus: default_variant.price
+      assign automatic_discount = discount_amount | times: 100.0 | divided_by: default_variant.compare_at_price | round
+    endif
+
+  %}
+
+  {%- capture card_price -%}{%- render 'format-price', price: default_variant.price, type: 'plain' -%}{%- endcapture -%}
+  {%- capture card_compare_price -%}{%- if default_variant.compare_at_price > default_variant.price -%}{%- render 'format-price', price: default_variant.compare_at_price, type: 'plain' -%}{%- endif -%}{%- endcapture -%}
+  {% capture eme_variant_buttons %}
+{% for variant in product.variants %}
+                    {% liquid
+                      assign show_variant = true
+                      assign size_label = variant.option1
+
+                      if size_option_index == 0
+                        assign size_label = variant.option1
+
+                        if product.options.size > 1 and variant.option2 != default_variant.option2
+                          assign show_variant = false
+                        endif
+
+                        if product.options.size > 2 and variant.option3 != default_variant.option3
+                          assign show_variant = false
+                        endif
+                      elsif size_option_index == 1
+                        assign size_label = variant.option2
+
+                        if variant.option1 != default_variant.option1
+                          assign show_variant = false
+                        endif
+
+                        if product.options.size > 2 and variant.option3 != default_variant.option3
+                          assign show_variant = false
+                        endif
+                      elsif size_option_index == 2
+                        assign size_label = variant.option3
+
+                        if variant.option1 != default_variant.option1
+                          assign show_variant = false
+                        endif
+
+                        if variant.option2 != default_variant.option2
+                          assign show_variant = false
+                        endif
+                      endif
+                    %}
+
+                    <button
+                        type="submit"
+                        name="id"
+                        value="{{ variant.id }}"
+                        class="eme-product-card__size"
+                        data-eme-add-button
+                        data-options="{{ variant.options | json | escape }}" data-available="{{ variant.available }}" {% unless show_variant %}hidden{% endunless %}
+                        aria-label="Añadir {{ product.title | escape }} talla {{ size_label | escape }}"
+                        {% unless variant.available %}disabled{% endunless %}
+                      >
+                        {{ size_label | escape }}
+                      </button>
+                  {% endfor %}
+  {% endcapture %}
+  <article class="eme-product-card" {% if show_campaign_filters %}data-bo-collections="{% if product_collections contains 'mujer' %}mujer {% endif %}{% if product_collections contains 'hombre' %}hombre{% endif %}"{% endif %} data-custom-card-image="{{ card_custom_image }}" data-card-hover="{% if card_hover %}true{% else %}false{% endif %}" data-card-presentation="{{ card_presentation }}" data-default-options="{{ default_variant.options | json | escape }}" data-size-index="{% if has_size_option %}{{ size_option_index }}{% else %}-1{% endif %}">
+    <div class="eme-product-card__media">
+      {% if media_count > 0 %}
+        <div class="eme-product-card__carousel" data-eme-product-carousel role="region" aria-roledescription="carrusel" aria-label="Fotos de {{ product.title | escape }}" tabindex="0">
+          <div class="eme-product-card__track" data-eme-product-track>
+            {% assign media_index = 0 %}
+
+            {% for image_slot in (1..4) %}
+              {% liquid
+                assign image = nil
+                case image_slot
+                  when 1
+                    assign image = card_primary
+                  when 2
+                    assign image = card_hover
+                  else
+                    assign gallery_index = image_slot | minus: 3
+                    assign image = product.images[gallery_index]
+                    if image.id == card_primary.id or image.id == card_hover.id
+                      assign image = nil
+                    endif
+                endcase
+              %}
+
+              {% if image %}
+                {% assign media_index = media_index | plus: 1 %}
+
+                <a
+                  href="{{ product.url | escape }}"
+                  class="eme-product-card__slide"
+                  aria-label="Ver {{ product.title | escape }}"
+                  aria-hidden="{% if media_index == 1 %}false{% else %}true{% endif %}"
+                  {% if media_index > 1 %}tabindex="-1"{% endif %}
+                >
+                  {% liquid
+                    assign eme_image_loading = 'lazy'
+                    assign eme_image_fetchpriority = 'auto'
+                    assign eme_image_alt = image.alt | default: product.title
+
+                    if section.index == 1 and media_index == 1 and forloop.parentloop.index <= 4
+                      assign eme_image_loading = 'eager'
+                    endif
+
+                    if section.index == 1 and forloop.parentloop.index == 1 and media_index == 1
+                      assign eme_image_fetchpriority = 'high'
+                    endif
+                  %}
+
+                  {% if media_index == 1 %}
+                    {{ image
+                      | image_url: width: 1000
+                      | image_tag:
+                        widths: '320, 480, 640, 900, 1000',
+                        sizes: eme_image_sizes,
+                        loading: eme_image_loading,
+                        fetchpriority: eme_image_fetchpriority,
+                        alt: eme_image_alt
+                    }}
+                  {% else %}
+                    <template data-eme-lazy-image>
+                      {{ image
+                        | image_url: width: 1000
+                        | image_tag:
+                          widths: '320, 480, 640, 900, 1000',
+                          sizes: eme_image_sizes,
+                          loading: 'eager',
+                          fetchpriority: 'auto',
+                          alt: eme_image_alt
+                      }}
+                    </template>
+                  {% endif %}
+                </a>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          {% if media_count > 1 %}
+            <button
+              type="button"
+              class="eme-product-card__arrow eme-product-card__arrow--previous"
+              data-eme-product-previous
+              aria-label="Foto anterior"
+            >
+              <svg viewBox="0 0 7 12" aria-hidden="true"><path d="M6.2822 12L0 6L6.2822 0L7 0.685557L1.4356 6L7 11.3144L6.2822 12Z" fill="currentColor"></path></svg>
+            </button>
+
+            <button
+              type="button"
+              class="eme-product-card__arrow eme-product-card__arrow--next"
+              data-eme-product-next
+              aria-label="Siguiente foto"
+            >
+              <svg viewBox="0 0 7 12" aria-hidden="true"><path d="M0.717802 12L7 6L0.717802 0L0 0.685557L5.5644 6L0 11.3144L0.717802 12Z" fill="currentColor"></path></svg>
+            </button>
+          {% endif %}
+        </div>
+      {% else %}
+        {{ 'product-1' | placeholder_svg_tag: 'eme-product-card__placeholder' }}
+      {% endif %}
+
+      {% if section.settings.show_badge %}
+        <div class="eme-product-card__badges" aria-label="Etiquetas del producto">
+          {% if section.settings.show_automatic_discount %}
+            <span class="eme-product-card__badge" data-bo-action-badge data-eme-discount {% if automatic_discount <= 0 %}hidden{% endif %}>{{ automatic_discount }}% OFF</span>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <button
+        type="button"
+        class="eme-product-card__bookmark eme-product-card__bookmark--media"
+        data-eme-wishlist-toggle
+        data-product-handle="{{ product.handle | escape }}"
+        data-product-title="{{ product.title | escape }}"
+        data-product-url="{{ product.url | escape }}"
+        data-product-image="{% if card_primary %}{{ card_primary | image_url: width: 360 | escape }}{% endif %}"
+        data-product-price="{{ card_price | escape }}"
+        aria-label="Guardar {{ product.title | escape }}"
+        aria-pressed="false"
+      >
+        <svg class="eme-bookmark-outline" viewBox="0 0 12 14" aria-hidden="true"><path d="M10.625 2C10.625 1.65482 10.3452 1.375 10 1.375H2C1.65482 1.375 1.375 1.65482 1.375 2V12.3369L6 9.5625L10.625 12.3369V2ZM11.375 13.6621L6 10.4365L0.625 13.6621V2C0.625 1.24061 1.24061 0.625 2 0.625H10C10.7594 0.625 11.375 1.24061 11.375 2V13.6621Z" fill="currentColor"></path></svg>
+        <svg class="eme-bookmark-filled" viewBox="0 0 12 14" aria-hidden="true"><path d="M10 1H2C1.44772 1 1 1.44772 1 2V13L6 10L11 13V2C11 1.44772 10.5523 1 10 1Z" fill="currentColor"></path><path d="M10.6742 2C10.6742 1.65482 10.3914 1.375 10.0425 1.375H1.95749C1.60864 1.375 1.32584 1.65482 1.32584 2V12.3369L6 9.5625L10.6742 12.3369V2ZM11.4321 13.6621L6 10.4365L0.567871 13.6621V2C0.567871 1.24061 1.19002 0.625 1.95749 0.625H10.0425C10.81 0.625 11.4321 1.24061 11.4321 2V13.6621Z" fill="currentColor"></path></svg>
+      </button>
+
+      {% if section.settings.enable_quick_add %}
+        <div class="eme-product-card__quick-add">
+          {% if product.available == false %}
+            <div class="eme-product-card__quick-add-bar">
+              <span class="eme-product-card__quick-add-label">Agotado</span>
+            </div>
+          {% elsif product.has_only_default_variant %}
+            <form method="post" action="{{ routes.cart_add_url }}" data-eme-add-form>
+              <input type="hidden" name="id" value="{{ default_variant.id }}">
+              <input type="hidden" name="quantity" value="1">
+              <button type="submit" class="eme-product-card__single-add" data-eme-add-button>Añadir</button>
+            </form>
+          {% elsif has_size_option %}
+            <form method="post" action="{{ routes.cart_add_url }}" data-eme-add-form>
+              <input type="hidden" name="quantity" value="1">
+
+              <div class="eme-product-card__quick-add-bar">
+                <span class="eme-product-card__quick-add-label">Añadir</span>
+
+                <div class="eme-product-card__sizes">
+                  {{ eme_variant_buttons }}
+                </div>
+              </div>
+            </form>
+          {% else %}
+            <a href="{{ product.url | escape }}" class="eme-product-card__single-add">
+              Ver opciones
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if section.settings.enable_quick_add and product.available %}
+        <button
+          type="button"
+          class="eme-product-card__mobile-add"
+          data-eme-mobile-toggle
+          aria-label="Añadir {{ product.title | escape }}"
+          aria-expanded="false"
+          aria-controls="EmeGrid8MobileSheet-{{ section.id }}"
+        >
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.35662 12H5.64338V6.35662H0V5.64338H5.64338V0H6.35662V5.64338H12V6.35662H6.35662V12Z" fill="currentColor"></path></svg>
+        </button>
+
+        <template data-eme-mobile-options>
+          <form method="post" action="{{ routes.cart_add_url }}" class="eme-mobile-sheet__form" data-eme-add-form>
+            <input type="hidden" name="quantity" value="1">
+            <p class="eme-mobile-sheet__add-error" data-eme-mobile-add-error role="alert" tabindex="-1" hidden></p>
+
+            {% if product.has_only_default_variant %}
+              <button
+                type="submit"
+                name="id"
+                value="{{ default_variant.id }}"
+                class="eme-mobile-sheet__single-add"
+                data-eme-add-button
+              >
+                Añadir al carrito
+              </button>
+            {% elsif has_size_option %}
+              <div class="eme-mobile-sheet__sizes" role="group" aria-label="Selecciona una talla">
+                {{ eme_variant_buttons | replace: 'eme-product-card__size', 'eme-mobile-sheet__size' }}
+              </div>
+            {% else %}
+              <a href="{{ product.url | escape }}" class="eme-mobile-sheet__view-product">
+                Ver opciones del producto
+              </a>
+            {% endif %}
+          </form>
+        </template>
+      {% endif %}
+    </div>
+
+    <div class="eme-product-card__details">
+      {% render 'bo-express-badge', item: product %}
+      <div class="eme-product-card__title-row">
+        <a href="{{ product.url | escape }}" class="eme-product-card__title">{{ product.title | escape }}</a>
+
+        <div class="eme-product-card__price{% if default_variant.compare_at_price > default_variant.price %} is-sale{% endif %}">
+          {% if default_variant.compare_at_price > default_variant.price %}
+            <s>{{ card_compare_price | escape }}</s>
+            <span>{{ card_price | escape }}</span>
+          {% else %}
+            <span>{{ card_price | escape }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% for option in product.options_with_values %}
+        {% assign option_key = option.name | downcase %}
+        {% if option_key contains 'color' or option_key contains 'colour' %}
+          {% assign color_index = forloop.index0 %}
+          <div class="eme-color-options" role="group" aria-label="{{ option.name | escape }}">
+            {% for value in option.values limit: 3 %}
+              {% assign color_variant = blank %}
+              {% for variant in product.variants %}
+                {% if variant.options[color_index] == value.name %}
+                  {% assign color_variant = variant %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+              <button type="button" class="eme-color-option" data-eme-color data-option-index="{{ color_index }}" data-option-value="{{ value.name | escape }}" aria-label="{{ value.name | escape }}" title="{{ value.name | escape }}" aria-pressed="{% if default_variant.options[color_index] == value.name %}true{% else %}false{% endif %}">
+                {% if value.swatch.image %}
+                  {{ value.swatch.image | image_url: width: 48 | image_tag: loading: 'lazy', alt: value.name }}
+                {% elsif value.swatch.color %}<span style="background: {{ value.swatch.color }}"></span>
+                {% elsif color_variant.featured_image %}
+                  {{ color_variant.featured_image | image_url: width: 48 | image_tag: loading: 'lazy', alt: value.name }}
+                {% else %}<span class="eme-color-option__name">{{ value.name | escape }}</span>{% endif %}
+              </button>
+            {% endfor %}
+            {% if option.values.size > 3 %}
+              <a class="eme-color-more" href="{{ product.url | escape }}" aria-label="Ver todos los colores de {{ product.title | escape }}">+{{ option.values.size | minus: 3 }}</a>
+            {% endif %}
+          </div>
+          {% break %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    <script type="application/json" data-eme-variant-data>[
+      {% for variant in product.variants %}
+        {%- liquid
+          assign variant_image_srcset = blank
+          if variant.featured_image != blank
+            assign variant_image_max_width = variant.featured_image.width | at_most: 1000
+            assign variant_image_widths = '360,540,750' | split: ','
+            capture variant_image_srcset
+              for variant_image_width in variant_image_widths
+                assign candidate_width = variant_image_width | plus: 0
+                if candidate_width < variant_image_max_width
+                  echo variant.featured_image | image_url: width: candidate_width
+                  echo ' '
+                  echo candidate_width
+                  echo 'w, '
+                endif
+              endfor
+              echo variant.featured_image | image_url: width: variant_image_max_width
+              echo ' '
+              echo variant_image_max_width
+              echo 'w'
+            endcapture
+          endif
+        -%}
+        {%- capture option_price -%}{%- render 'format-price', price: variant.price, type: 'plain' -%}{%- endcapture -%}
+        {%- capture option_compare_price -%}{%- if variant.compare_at_price > variant.price -%}{%- render 'format-price', price: variant.compare_at_price, type: 'plain' -%}{%- endif -%}{%- endcapture -%}
+        {"id":{{ variant.id | json }},"options":{{ variant.options | json }},"discount":{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | minus: variant.price | times: 100.0 | divided_by: variant.compare_at_price | round }}{% else %}0{% endif %},"available":{{ variant.available | json }},"price":{{ option_price | json }},"compare":{% if variant.compare_at_price > variant.price %}{{ option_compare_price | json }}{% else %}null{% endif %},"image":{% if variant.featured_image %}{{ variant.featured_image | image_url: width: variant_image_max_width | json }}{% else %}null{% endif %},"imageSrcset":{% if variant.featured_image %}{{ variant_image_srcset | strip | json }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
+      {% endfor %}]
+    </script>
+  </article>
+{% endfor %}

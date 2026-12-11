@@ -1,0 +1,917 @@
+{% liquid
+  assign footer_id = 'bo-footer-' | append: section.id
+  assign newsletter_id = 'bo-newsletter-' | append: section.id
+  assign locale_id = 'bo-locale-' | append: section.id
+  assign newsletter_return = request.path | append: '#' | append: newsletter_id
+  assign current_year = 'now' | date: '%Y'
+  assign privacy_url = section.settings.privacy_url | default: shop.privacy_policy.url
+  assign footer_font_stack = '"BO Footer Helvetica", "Helvetica Neue", Arial, sans-serif'
+  assign font_regular_filename = section.settings.font_regular_filename | default: 'HelveticaNeueRoman.otf'
+  assign font_medium_filename = section.settings.font_medium_filename | default: 'HelveticaNeueMedium.otf'
+  assign font_black_filename = section.settings.font_black_filename | default: 'HelveticaNeueBlack.otf'
+  assign font_regular_url = font_regular_filename | file_url
+  assign font_medium_url = font_medium_filename | file_url
+  assign font_black_url = font_black_filename | file_url
+%}
+{% capture bo_policies %}
+  <ul class="bo-footer__links" role="list">
+    {% if section.settings.policies_menu != blank %}
+      {% for link in section.settings.policies_menu.links %}
+        <li>
+          <a href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+        </li>
+      {% endfor %}
+    {% else %}
+      {% if shop.shipping_policy.url != blank %}<li><a href="{{ shop.shipping_policy.url }}">ENVÍOS</a></li>{% endif %}
+      {% if shop.refund_policy.url != blank %}<li><a href="{{ shop.refund_policy.url }}">CAMBIOS Y DEVOLUCIONES</a></li>{% endif %}
+      {% if section.settings.legal_url != blank %}<li><a href="{{ section.settings.legal_url }}">CANAL LEGAL</a></li>{% endif %}
+      {% if privacy_url != blank %}<li><a href="{{ privacy_url }}">POLÍTICAS DE PRIVACIDAD</a></li>{% endif %}
+    {% endif %}
+  </ul>
+{% endcapture %}
+{% capture bo_general %}
+  <ul class="bo-footer__links{% if section.settings.general_menu.links.size > 6 %} bo-footer__links--long{% endif %}" role="list">
+    {% if section.settings.general_menu != blank %}
+      {% for link in section.settings.general_menu.links %}
+        <li>
+          <a href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+        </li>
+      {% endfor %}
+    {% else %}
+      {% if section.settings.help_url != blank %}<li><a href="{{ section.settings.help_url }}">CENTRO DE AYUDA</a></li>{% endif %}
+      {% if section.settings.cookies_url != blank %}<li><a href="{{ section.settings.cookies_url }}">COOKIES</a></li>{% endif %}
+      {% if section.settings.contact_url != blank %}<li><a href="{{ section.settings.contact_url }}">CONTACTO</a></li>{% endif %}
+    {% endif %}
+  </ul>
+{% endcapture %}
+{% capture bo_social %}
+  <ul class="bo-footer__links" role="list">
+    {% if section.settings.social_menu != blank %}
+      {% for link in section.settings.social_menu.links %}
+        <li>
+          <a
+            href="{{ link.url | escape }}"
+            {% if link.url contains 'http' %}target="_blank" rel="noopener noreferrer"{% endif %}
+            {% if link.current %}aria-current="page"{% endif %}
+          >
+            {{ link.title | escape }}
+          </a>
+        </li>
+      {% endfor %}
+    {% else %}
+      {% if section.settings.instagram_url != blank %}<li><a href="{{ section.settings.instagram_url }}" target="_blank" rel="noopener noreferrer">INSTAGRAM</a></li>{% endif %}
+      {% if section.settings.youtube_url != blank %}<li><a href="{{ section.settings.youtube_url }}" target="_blank" rel="noopener noreferrer">YOUTUBE</a></li>{% endif %}
+      {% if section.settings.tiktok_url != blank %}<li><a href="{{ section.settings.tiktok_url }}" target="_blank" rel="noopener noreferrer">TIK TOK</a></li>{% endif %}
+      {% if section.settings.whatsapp_url != blank %}<li><a href="{{ section.settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer">WHATSAPP</a></li>{% endif %}
+    {% endif %}
+  </ul>
+{% endcapture %}
+<bo-footer-controller>
+<footer
+  id="{{ footer_id }}"
+  class="bo-footer{% unless section.settings.show_newsletter %} bo-footer--no-newsletter{% endunless %}"
+  data-bo-footer data-single-open="{{ section.settings.single_open_mobile }}"
+  aria-label="Pie de página"
+>
+  {% if section.settings.show_reviews_tab and section.settings.reviews_url != blank %}
+    <a
+      href="{{ section.settings.reviews_url | default: routes.root_url }}"
+      class="bo-footer__reviews-tab"
+      aria-label="{{ section.settings.reviews_label | escape }}"
+    >
+      <span class="bo-footer__reviews-top">{{ section.settings.reviews_label | escape }}</span>
+      <span class="bo-footer__reviews-icon" aria-hidden="true"></span>
+      <span class="bo-footer__reviews-bottom">{{ section.settings.reviews_brand | escape }}</span>
+    </a>
+  {% endif %}
+  <div class="bo-footer__inner">
+    <div class="bo-footer__top">
+      {% if section.settings.show_newsletter %}
+      <section class="bo-footer__newsletter" aria-labelledby="BoNewsletterTitle-{{ section.id }}">
+        <h2 id="BoNewsletterTitle-{{ section.id }}">{{ section.settings.newsletter_title | escape }}</h2>
+        {% if section.settings.newsletter_subtitle != blank %}
+          <p class="bo-footer__newsletter-text">{{ section.settings.newsletter_subtitle | escape }}</p>
+        {% endif %}
+        {% form 'customer', id: newsletter_id, class: 'bo-footer__form', return_to: newsletter_return %}
+          {% unless form.posted_successfully? %}
+          <input type="hidden" name="contact[tags]" value="newsletter">
+          <div class="bo-footer__email-wrap">
+            
+            <input
+              id="BoEmail-{{ section.id }}"
+              type="email"
+              name="contact[email]"
+              value="{{ form.email | escape }}"
+              placeholder=" "
+              autocomplete="email"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              inputmode="email"
+              aria-describedby="BoNewsletterFeedback-{{ section.id }}{% if form.errors %} BoNewsletterStatus-{{ section.id }}{% endif %}"
+              {% if form.errors %}aria-invalid="true"{% endif %}
+              required
+            >
+            <label class="bo-footer__floating-label" for="BoEmail-{{ section.id }}">{{ section.settings.email_placeholder | escape }}</label>
+            <button type="submit" aria-label="{{ section.settings.submit_label | escape }}">
+              <svg viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M.718 12 7 6 .718 0 0 .686 5.564 6 0 11.314Z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          {% if section.settings.show_consent %}
+            <div class="bo-footer__consent">
+              <input
+                id="BoConsent-{{ section.id }}"
+                type="checkbox"
+                name="bo_privacy_consent"
+                value="accepted"
+                aria-labelledby="BoConsentText-{{ section.id }}"
+                aria-describedby="BoNewsletterFeedback-{{ section.id }}"
+                required
+              >
+              <span id="BoConsentText-{{ section.id }}">
+                <label for="BoConsent-{{ section.id }}">{{ section.settings.consent_before | escape }}</label>
+                {% if privacy_url != blank %}<a href="{{ privacy_url }}">{{ section.settings.consent_link | escape }}</a>{% else %}<span>{{ section.settings.consent_link | escape }}</span>{% endif %}
+              </span>
+            </div>
+          {% endif %}
+          <p class="bo-footer__feedback" id="BoNewsletterFeedback-{{ section.id }}" hidden></p>
+          {% endunless %}
+          {% if form.posted_successfully? or form.errors %}
+          <div id="BoNewsletterStatus-{{ section.id }}" class="bo-footer__status" role="status" aria-live="polite">
+            {% if form.posted_successfully? %}
+              <p class="bo-footer__message">{{ section.settings.success_message | escape }}</p>
+              {% if section.settings.newsletter_popup_enabled %}
+                <p class="bo-footer__message"><code>BOCLUB</code></p>
+                <p class="bo-footer__message">{{ 'bo_conversion.newsletter_popup.code_help' | t }}</p>
+                <a class="bo-footer__offer-link" href="/discount/BOCLUB?redirect={{ request.path | url_encode }}">{{ 'bo_conversion.newsletter_popup.use' | t }}</a>
+              {% endif %}
+            {% elsif form.errors %}
+              <div class="bo-footer__message bo-footer__message--error" tabindex="-1">
+                {{ form.errors | default_errors }}
+              </div>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endform %}
+      </section>
+      {% endif %}
+      <div class="bo-footer__desktop-nav">
+        <nav class="bo-footer__column" aria-label="{{ section.settings.desktop_policies_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ section.settings.desktop_policies_title | escape }}</p>
+          {{ bo_policies | strip }}
+        </nav>
+        <nav class="bo-footer__column" aria-label="{{ section.settings.desktop_general_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ section.settings.desktop_general_title | escape }}</p>
+          {{ bo_general | strip }}
+        </nav>
+        <nav class="bo-footer__column" aria-label="{{ section.settings.desktop_social_title | escape }}">
+          <p class="bo-footer__desktop-title">{{ section.settings.desktop_social_title | escape }}</p>
+          {{ bo_social | strip }}
+        </nav>
+      </div>
+    </div>
+    <div class="bo-footer__mobile-nav" data-bo-accordions>
+      <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
+        <summary>{{ section.settings.mobile_general_title | escape }}</summary>
+        {{ bo_general | strip }}
+      </details>
+      <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
+        <summary>{{ section.settings.mobile_policies_title | escape }}</summary>
+        {{ bo_policies | strip }}
+      </details>
+      <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
+        <summary>{{ section.settings.mobile_social_title | escape }}</summary>
+        {{ bo_social | strip }}
+      </details>
+    </div>
+    <div class="bo-footer__localization">
+      {% if section.settings.show_languages and localization.available_languages.size > 1 %}
+        {% form 'localization', id: locale_id, class: 'bo-footer__languages', return_to: request.path %}
+
+          {% for language in localization.available_languages %}
+            {% if language.iso_code == localization.language.iso_code %}
+              <span class="is-active" lang="{{ language.iso_code }}" aria-current="true">{{ language.endonym_name | escape }}</span>
+            {% else %}
+              <button type="submit" name="language_code" value="{{ language.iso_code }}" lang="{{ language.iso_code }}">{{ language.endonym_name | escape }}</button>
+            {% endif %}
+          {% endfor %}
+        {% endform %}
+      {% endif %}
+      {% if section.settings.show_copyright and section.settings.copyright_text != blank %}
+        <p class="bo-footer__copyright">{{ current_year }} © {{ section.settings.copyright_text | escape }}</p>
+      {% endif %}
+    </div>
+    {% if section.settings.show_wordmark %}
+    <div class="bo-footer__wordmark">
+      {% if section.settings.wordmark_image != blank %}
+        {{ section.settings.wordmark_image
+          | image_url: width: 3000
+          | image_tag:
+            class: 'bo-footer__wordmark-image',
+            loading: 'lazy',
+            decoding: 'async',
+            widths: '375, 550, 750, 1100, 1500, 2000, 2400',
+            sizes: '100vw',
+            alt: section.settings.wordmark_alt
+        }}
+      {% else %}
+        <svg class="bo-footer__wordmark-text" viewBox="0 0 1000 130" role="img" aria-labelledby="BoWordmarkTitle-{{ section.id }}" focusable="false">
+          <title id="BoWordmarkTitle-{{ section.id }}">{{ section.settings.wordmark_text | default: shop.name | escape }}</title>
+          <text x="0" y="126" textLength="1000" lengthAdjust="spacingAndGlyphs">{{ section.settings.wordmark_text | default: shop.name | upcase | escape }}</text>
+        </svg>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</footer>
+</bo-footer-controller>
+{%- liquid
+  assign show_newsletter_popup = section.settings.newsletter_popup_enabled
+  if request.design_mode and section.settings.popup_preview
+    assign show_newsletter_popup = true
+  endif
+-%}
+{% if show_newsletter_popup %}
+  {% render 'bo-newsletter-popup', section: section %}
+{% endif %}
+{% if section.settings.newsletter_popup_enabled or request.design_mode %}
+  <script type="module" src="{{ 'bo-newsletter-popup.js' | asset_url }}"></script>
+{% endif %}
+{% if section.settings.whatsapp_help_enabled %}
+  {% render 'bo-whatsapp-help', section: section %}
+{% endif %}
+{% if section.settings.whatsapp_help_enabled or request.design_mode %}
+  <script type="module" src="{{ 'bo-whatsapp-help.js' | asset_url }}"></script>
+{% endif %}
+<style>
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueThin.otf' | file_url | json }}) format('opentype'); font-weight: 100; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueThinItalic.otf' | file_url | json }}) format('opentype'); font-weight: 100; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueUltraLight.otf' | file_url | json }}) format('opentype'); font-weight: 200; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueUltraLightItalic.otf' | file_url | json }}) format('opentype'); font-weight: 200; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueLight.otf' | file_url | json }}) format('opentype'); font-weight: 300; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueLightItalic.otf' | file_url | json }}) format('opentype'); font-weight: 300; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueRoman.otf' | file_url | json }}) format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueItalic.ttf' | file_url | json }}) format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueMedium.otf' | file_url | json }}) format('opentype'); font-weight: 500; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueMediumItalic.otf' | file_url | json }}) format('opentype'); font-weight: 500; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueBold.otf' | file_url | json }}) format('opentype'); font-weight: 700; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueBoldItalic.otf' | file_url | json }}) format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueHeavy.otf' | file_url | json }}) format('opentype'); font-weight: 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueHeavyItalic.otf' | file_url | json }}) format('opentype'); font-weight: 800; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueBlack.otf' | file_url | json }}) format('opentype'); font-weight: 900; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Helvetica Neue'; src: url({{ 'HelveticaNeueBlackItalic.otf' | file_url | json }}) format('opentype'); font-weight: 900; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'BO Footer Helvetica'; src: url({{ font_regular_url | json }}) format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Footer Helvetica'; src: url({{ font_medium_url | json }}) format('opentype'); font-weight: 500; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Footer Helvetica'; src: url({{ font_medium_url | json }}) format('opentype'); font-weight: 700; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'BO Footer Helvetica'; src: url({{ font_black_url | json }}) format('opentype'); font-weight: 900; font-style: normal; font-display: swap; }
+  #shopify-section-{{ section.id }} { margin: 0; padding: 0; width: 100%; max-width: none; background: {{ section.settings.background_color }}; }
+  bo-footer-controller { display: block; }
+  #{{ footer_id }} {
+    --bo-bg: {{ section.settings.background_color }};
+    --bo-text: {{ section.settings.text_color }};
+    --bo-wordmark: {{ section.settings.wordmark_color }};
+    --bo-mobile-box: {{ section.settings.mobile_box_color }};
+    --bo-focus: {{ section.settings.focus_color }};
+    --bo-font-family: {{ footer_font_stack }};
+    position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0;
+    background: var(--bo-bg); color: var(--bo-text); font-family: var(--bo-font-family);
+    font-size: 13px; font-weight: 400; line-height: 18px; letter-spacing: -.26px;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-synthesis: none;
+  }
+  #{{ footer_id }}, #{{ footer_id }} * { box-sizing: border-box; }
+  #{{ footer_id }} :is(h2,p,ul,li,form,nav,section,details,summary) { margin: 0; padding: 0; }
+  #{{ footer_id }} :is(ul,li) { list-style: none; }
+  #{{ footer_id }} :is(a,button,input,summary,label) { font-family: var(--bo-font-family); color: inherit; letter-spacing: inherit; }
+  #{{ footer_id }} a { text-decoration: none; }
+  #{{ footer_id }} :is(button,input) { margin: 0; box-shadow: none; }
+  #{{ footer_id }} button { min-width: 0; min-height: 0; border: 0; border-radius: 0; padding: 0; background: transparent; text-transform: none; cursor: pointer; }
+  #{{ footer_id }} :is(button,a,summary,input):focus-visible { outline: 2px solid var(--bo-focus); outline-offset: 3px; }
+  #{{ footer_id }} .bo-footer__inner { display: flex; flex-direction: column; width: 100%; padding: 32px 16px; }
+  #{{ footer_id }} .bo-footer__top { order: 1; min-width: 0; }
+  #{{ footer_id }} .bo-footer__newsletter { width: 100%; min-width: 0; }
+  #{{ footer_id }} .bo-footer__newsletter h2 { font: 400 18px/22px var(--bo-font-family); letter-spacing: -.72px; color: inherit; text-transform: uppercase; text-wrap: wrap; }
+  #{{ footer_id }} .bo-footer__newsletter-text { margin: 4px 0 0; font: 400 13px/18px var(--bo-font-family); letter-spacing: -.26px; }
+  #{{ footer_id }} .bo-footer__form { margin-top: 24px; width: 100%; max-width: 360px; scroll-margin-top: 110px; }
+  #{{ footer_id }} .bo-footer__email-wrap { position: relative; width: 100%; height: 44px; }
+  #{{ footer_id }} .bo-footer__email-wrap input {
+    display: block; width: 100%; min-width: 0; min-height: 0; height: 44px; padding: 10px 48px 2px 0;
+    border: 0; border-bottom: 1px solid var(--bo-text); border-radius: 0; background: transparent;
+    font: 400 16px/22px var(--bo-font-family); letter-spacing: -.26px; appearance: none; -webkit-appearance: none;
+  }
+  #{{ footer_id }} .bo-footer__email-wrap input::placeholder { color: transparent; opacity: 0; }
+  #{{ footer_id }} .bo-footer__floating-label { position: absolute; top: 17px; left: 0; pointer-events: none; font: 400 13px/18px var(--bo-font-family); letter-spacing: -.26px; text-transform: uppercase; transform-origin: left center; transition: transform 160ms ease; }
+  #{{ footer_id }} .bo-footer__email-wrap input:focus ~ .bo-footer__floating-label,
+  #{{ footer_id }} .bo-footer__email-wrap input:not(:placeholder-shown) ~ .bo-footer__floating-label { transform: translateY(-19px) scale(.85); }
+  #{{ footer_id }} .bo-footer__email-wrap button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: flex; justify-content: center; align-items: center; }
+  #{{ footer_id }} .bo-footer__email-wrap button:disabled { opacity: .5; cursor: not-allowed; }
+  #{{ footer_id }} .bo-footer__email-wrap svg { display: block; width: 8px; height: 14px; }
+  #{{ footer_id }} .bo-footer__email-wrap input:-webkit-autofill { -webkit-text-fill-color: var(--bo-text); -webkit-box-shadow: 0 0 0 1000px var(--bo-bg) inset; }
+  #{{ footer_id }} .bo-footer__consent { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 3px; font: 400 13px/18px var(--bo-font-family); letter-spacing: -.26px; }
+  #{{ footer_id }} .bo-footer__consent input { position: relative; flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; border: 1px solid currentColor; border-radius: 3px; background: transparent; box-shadow: 0 1px 2px rgb(0 0 0 / 5%); appearance: none; -webkit-appearance: none; cursor: pointer; }
+  #{{ footer_id }} .bo-footer__consent input::before { content: ''; position: absolute; inset: -5px; }
+  #{{ footer_id }} .bo-footer__consent input:checked { background: var(--bo-text); border-color: var(--bo-text); }
+  #{{ footer_id }} .bo-footer__consent input:checked::after { content: ''; display: block; position: absolute; top: 2px; left: 5px; width: 4px; height: 8px; border: solid var(--bo-bg); border-width: 0 1px 1px 0; transform: rotate(45deg); }
+  #{{ footer_id }} .bo-footer__consent label { cursor: pointer; }
+  #{{ footer_id }} .bo-footer__consent a { text-decoration: underline; text-underline-offset: .18em; }
+  #{{ footer_id }} .bo-footer__status { margin-top: 12px; }
+  #{{ footer_id }} .bo-footer__message { font: 400 13px/18px var(--bo-font-family); letter-spacing: -.26px; }
+  #{{ footer_id }} .bo-footer__status .bo-footer__offer-link { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+  #{{ footer_id }} :is(.bo-footer__message--error,.bo-footer__feedback) { color: var(--bo-text); }
+  #{{ footer_id }} .bo-footer__feedback:not([hidden]) { margin-top: 4px; border-left: 2px solid currentColor; padding: 2px 8px; font-size: 13px; }
+  #{{ footer_id }} .bo-footer__email-wrap button:focus-visible { outline-offset: -4px; }
+  #{{ footer_id }} .bo-footer__desktop-nav { display: none; }
+  #{{ footer_id }} .bo-footer__mobile-nav { display: grid; order: 2; gap: 6px; margin-top: clamp(40px, 9vw, 76px); }
+  #{{ footer_id }}.bo-footer--no-newsletter .bo-footer__mobile-nav { margin-top: 0; }
+  #{{ footer_id }} .bo-footer__mobile-nav details { border: 0; border-radius: 4px; overflow: hidden; background: var(--bo-mobile-box); }
+  #{{ footer_id }} .bo-footer__mobile-nav summary { position: relative; display: flex; align-items: center; width: 100%; min-height: 44px; padding: 10px 40px 10px 12px; border: 0; list-style: none; font: 700 12px/16px var(--bo-font-family); letter-spacing: -.055px; text-transform: uppercase; cursor: pointer; user-select: none; }
+  #{{ footer_id }} summary::-webkit-details-marker { display: none; }
+  #{{ footer_id }} summary::marker { content: ''; }
+  #{{ footer_id }} .bo-footer__mobile-nav summary::before,
+  #{{ footer_id }} .bo-footer__mobile-nav summary::after { position: absolute; top: 50%; right: 16px; content: ''; width: 10px; height: 1.25px; background: currentColor; transform: translateY(-50%); transition: transform 200ms; }
+  #{{ footer_id }} .bo-footer__mobile-nav summary::after { transform: translateY(-50%) rotate(90deg); }
+  #{{ footer_id }} .bo-footer__mobile-nav details[open] summary::after { transform: translateY(-50%) rotate(180deg); }
+  #{{ footer_id }} .bo-footer__mobile-nav details[data-closing] summary::after { transform: translateY(-50%) rotate(90deg); }
+  #{{ footer_id }} .bo-footer__links { display: grid; gap: 8px; }
+  #{{ footer_id }} .bo-footer__links li { min-width: 0; }
+  #{{ footer_id }} .bo-footer__links :is(a,span) { display: block; width: 100%; font: 400 11px/15px var(--bo-font-family); letter-spacing: -.055px; text-transform: uppercase; overflow-wrap: break-word; }
+  #{{ footer_id }} .bo-footer__mobile-nav .bo-footer__links { gap: 0 12px; padding: 0 12px 8px; }
+  #{{ footer_id }} .bo-footer__links--long { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #{{ footer_id }} .bo-footer__mobile-nav a { display: flex; align-items: center; min-height: 44px; font-size: 12px; }
+  #{{ footer_id }} .bo-footer__mobile-nav :is(summary,a):focus-visible { outline-offset: -3px; }
+  #{{ footer_id }} .bo-footer__links [aria-current] { text-decoration: underline; text-underline-offset: .2em; }
+  #{{ footer_id }} .bo-footer__localization { order: 4; display: grid; justify-items: center; gap: 12px; margin-top: 32px; text-align: center; }
+  #{{ footer_id }} .bo-footer__languages { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+  #{{ footer_id }} .bo-footer__languages :is(button,span),
+  #{{ footer_id }} .bo-footer__copyright { font: 400 11px/15px var(--bo-font-family); letter-spacing: -.055px; text-transform: uppercase; }
+  #{{ footer_id }} .bo-footer__languages :is(button,span) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  #{{ footer_id }} .bo-footer__languages .is-active { font-weight: 700; }
+  #{{ footer_id }} .bo-footer__wordmark { order: 3; width: 100%; min-width: 0; margin-top: clamp(52px, 9vw, 96px); color: var(--bo-wordmark); overflow: hidden; }
+  #{{ footer_id }} .bo-footer__wordmark-image { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: none; height: auto; margin-left: calc((100% - {{ section.settings.wordmark_mobile_scale | default: 100 }}%) / 2); object-fit: contain; }
+  #{{ footer_id }} .bo-footer__wordmark-text { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: none; height: auto; margin-left: calc((100% - {{ section.settings.wordmark_mobile_scale | default: 100 }}%) / 2); overflow: visible; }
+  #{{ footer_id }} .bo-footer__wordmark-text text { fill: currentColor; font: 900 170px var(--bo-font-family); letter-spacing: -.04em; word-spacing: {{ section.settings.wordmark_word_spacing | times: 0.01 }}em; }
+  #{{ footer_id }} .bo-footer__sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0; }
+  #{{ footer_id }} .bo-footer__reviews-tab { position: fixed; top: 50%; right: 0; z-index: 20; transform: translateY(-50%); display: flex; align-items: center; width: 24px; height: 120px; background: var(--bo-bg); }
+  #{{ footer_id }} .bo-footer__reviews-top,
+  #{{ footer_id }} .bo-footer__reviews-bottom { position: absolute; left: 8px; font: 700 7px/1 var(--bo-font-family); writing-mode: vertical-rl; white-space: nowrap; }
+  #{{ footer_id }} .bo-footer__reviews-top { top: 5px; }
+  #{{ footer_id }} .bo-footer__reviews-bottom { bottom: 5px; }
+  #{{ footer_id }} .bo-footer__reviews-icon { position: absolute; top: 50%; left: 5px; width: 14px; height: 24px; background: repeating-linear-gradient(-45deg,currentColor 0 3px,transparent 3px 5px); transform: translateY(-50%); }
+  @media screen and (min-width: 1025px) {
+    #{{ footer_id }} .bo-footer__inner { padding: 96px 32px 32px; }
+    #{{ footer_id }} .bo-footer__top { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(0, 1.4fr); gap: clamp(40px, 9vw, 180px); align-items: start; }
+    #{{ footer_id }} .bo-footer__newsletter { grid-column: 1; }
+    #{{ footer_id }} .bo-footer__desktop-nav { display: grid; grid-column: 2; grid-template-columns: minmax(0,1fr) minmax(0,1.8fr) minmax(0,.85fr); gap: clamp(16px, 2vw, 48px); }
+    #{{ footer_id }} .bo-footer__desktop-title { margin-bottom: 12px; font: 700 11px/15px var(--bo-font-family); letter-spacing: -.055px; text-transform: uppercase; }
+    #{{ footer_id }} .bo-footer__mobile-nav { display: none; }
+    #{{ footer_id }} .bo-footer__links { gap: 4px 14px; }
+    #{{ footer_id }} .bo-footer__links a { width: fit-content; padding: 5px 0; font-size: 12px; }
+    #{{ footer_id }} .bo-footer__links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+    #{{ footer_id }} .bo-footer__localization { order: 3; margin-top: clamp(72px, 9vw, 150px); }
+    #{{ footer_id }} .bo-footer__wordmark { order: 4; margin-top: 64px; }
+    #{{ footer_id }} :is(.bo-footer__wordmark-image,.bo-footer__wordmark-text) { width: {{ section.settings.wordmark_desktop_scale | default: 100 }}%; margin-left: calc((100% - {{ section.settings.wordmark_desktop_scale | default: 100 }}%) / 2); }
+  }
+  @media (hover: hover) {
+    #{{ footer_id }} :is(.bo-footer__links a,.bo-footer__languages button):hover { opacity: .6; }
+    #{{ footer_id }} .bo-footer__consent a:hover { text-decoration: underline; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #{{ footer_id }} *, #{{ footer_id }} *::after { transition: none !important; }
+  }
+</style>
+<script>
+  if (!customElements.get('bo-footer-controller')) {
+    customElements.define('bo-footer-controller', class extends HTMLElement {
+      connectedCallback() {
+        if (this.controller) return;
+        this.controller = new AbortController();
+        this.animations = new Map();
+        const options = { signal: this.controller.signal };
+        this.footer = this.querySelector('[data-bo-footer]');
+        if (!this.footer) return;
+        this.details = [...this.querySelectorAll('[data-bo-accordions] details')];
+        this.details.forEach(detail => {
+          detail.removeAttribute('name');
+          detail.querySelector('summary').addEventListener('click', event => {
+            event.preventDefault();
+            const opening = !(detail.dataset.targetOpen === 'true' || (detail.open && !detail.hasAttribute('data-closing')));
+            if (opening && this.footer.dataset.singleOpen === 'true') {
+              this.details.filter(other => other !== detail && other.open).forEach(other => this.toggleDetail(other, false));
+            }
+            this.toggleDetail(detail, opening);
+          }, options);
+        });
+        const form = this.querySelector('.bo-footer__form');
+        const email = form?.querySelector('[type="email"]');
+        const submit = form?.querySelector('[type="submit"]');
+        if (email && submit) {
+          const feedback = form.querySelector('.bo-footer__feedback');
+          form.addEventListener('invalid', event => {
+            const field = event.target;
+            if (!field.matches('input') || field !== form.querySelector('input:invalid')) return;
+            field.setAttribute('aria-invalid', 'true');
+            feedback.textContent = field.validationMessage;
+            feedback.hidden = false;
+          }, { ...options, capture: true });
+          form.addEventListener('input', event => {
+            const field = event.target;
+            if (!field.hasAttribute('aria-invalid')) return;
+            if (field.validity.valid) {
+              field.removeAttribute('aria-invalid');
+              feedback.hidden = true;
+            } else {
+              feedback.textContent = field.validationMessage;
+            }
+          }, options);
+          const syncReturnTo = () => {
+            const returnTo = form.querySelector('input[name="return_to"]');
+            if (!returnTo || !form.id) return;
+            try {
+              const current = new URL(window.location.href);
+              if (!current.pathname.startsWith('/') || current.pathname.startsWith('//') || current.pathname.includes('\\')) return;
+              current.searchParams.delete('bo_newsletter_popup');
+              current.searchParams.delete('customer_posted');
+              for (const key of [...current.searchParams.keys()]) {
+                if (['email', 'contact[email]', 'customer[email]', 'phone', 'contact[phone]', 'customer[phone]'].includes(key.toLowerCase())) current.searchParams.delete(key);
+              }
+              current.hash = form.id;
+              returnTo.value = current.pathname + current.search + current.hash;
+            } catch (error) {}
+          };
+          let submitting = false;
+          let lifecycle = 0;
+          const update = () => {
+            submit.disabled = submitting;
+          };
+          const resetSubmission = () => {
+            clearTimeout(this.submitReset);
+            submitting = false;
+            form.removeAttribute('aria-busy');
+            update();
+          };
+          form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            if (submitting || !form.checkValidity()) {
+              event.preventDefault();
+              form.reportValidity();
+              return;
+            }
+            syncReturnTo();
+            const submissionLifecycle = lifecycle;
+            // Captcha may cancel this event and resume native submission later.
+            setTimeout(() => {
+              if (options.signal.aborted || submissionLifecycle !== lifecycle || event.defaultPrevented || submitting || !form.isConnected) return;
+              submitting = true;
+              form.setAttribute('aria-busy', 'true');
+              update();
+              this.submitReset = setTimeout(resetSubmission, 15000);
+            }, 0);
+          }, options);
+          window.addEventListener('pageshow', () => {
+            lifecycle += 1;
+            resetSubmission();
+            syncReturnTo();
+          }, options);
+          syncReturnTo();
+          resetSubmission();
+        }
+      }
+      toggleDetail(detail, opening) {
+        const start = detail.getBoundingClientRect().height;
+        const running = this.animations.get(detail);
+        if (running) { running.onfinish = null; running.cancel(); }
+        detail.dataset.targetOpen = String(opening);
+        detail.toggleAttribute('data-closing', !opening);
+        detail.style.height = '';
+        detail.open = true;
+        const end = opening ? detail.getBoundingClientRect().height : detail.querySelector('summary').getBoundingClientRect().height;
+        const finish = () => {
+          detail.open = opening;
+          detail.style.height = '';
+          detail.removeAttribute('data-closing');
+          delete detail.dataset.targetOpen;
+          this.animations.delete(detail);
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !detail.animate) { finish(); return; }
+        const animation = detail.animate({ height: [start + 'px', end + 'px'] }, { duration: 200, easing: 'ease-out' });
+        this.animations.set(detail, animation);
+        animation.onfinish = finish;
+      }
+      disconnectedCallback() {
+        clearTimeout(this.submitReset);
+        this.controller?.abort();
+        this.controller = null;
+        this.animations?.forEach((animation, detail) => {
+          animation.onfinish = null;
+          animation.cancel();
+          detail.open = detail.dataset.targetOpen === 'true';
+          detail.style.height = '';
+          detail.removeAttribute('data-closing');
+          delete detail.dataset.targetOpen;
+        });
+        this.animations?.clear();
+      }
+    });
+  }
+</script>
+{% schema %}
+{
+  "name": "Footer BO estilo EME",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Estilo"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Fondo",
+      "default": "#F1EDE7"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Texto",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "mobile_box_color",
+      "label": "Fondo acordeones móvil",
+      "default": "#EAE6DE"
+    },
+    {
+      "type": "color",
+      "id": "wordmark_color",
+      "label": "Color logo inferior",
+      "default": "#D2CBC0"
+    },
+    {
+      "type": "color",
+      "id": "focus_color",
+      "label": "Color foco accesibilidad",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Helvetica Neue de Shopify"
+    },
+    {
+      "type": "paragraph",
+      "content": "El footer usa Helvetica Neue desde Contenido > Archivos. Los nombres incluyen la extensión y deben coincidir exactamente con tus archivos. Roman para texto, Medium para los encabezados como en la referencia y Black para el logo de texto."
+    },
+    {
+      "type": "text",
+      "id": "font_regular_filename",
+      "label": "Archivo Roman (texto)",
+      "default": "HelveticaNeueRoman.otf"
+    },
+    {
+      "type": "text",
+      "id": "font_medium_filename",
+      "label": "Archivo Medium (encabezados)",
+      "default": "HelveticaNeueMedium.otf"
+    },
+    {
+      "type": "text",
+      "id": "font_black_filename",
+      "label": "Archivo Black (logo)",
+      "default": "HelveticaNeueBlack.otf"
+    },
+    {
+      "type": "header",
+      "content": "Newsletter"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_newsletter",
+      "label": "Mostrar newsletter",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "newsletter_title",
+      "label": "Título",
+      "default": "Suscríbete y obtén un 10% de descuento"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_subtitle",
+      "label": "Texto secundario",
+      "default": "*tu código no será acumulable a otras promociones."
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Placeholder correo",
+      "default": "Correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "submit_label",
+      "label": "Etiqueta botón enviar",
+      "default": "Enviar"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de éxito",
+      "default": "Gracias por suscribirte."
+    },
+    {
+      "type": "paragraph",
+      "content": "La suscripción usa el formulario nativo de Shopify. Configura el cupón y su envío en tu automatización de bienvenida."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_consent",
+      "label": "Mostrar privacidad",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "consent_before",
+      "label": "Texto privacidad",
+      "default": "He leído y acepto la"
+    },
+    {
+      "type": "text",
+      "id": "consent_link",
+      "label": "Texto enlace privacidad",
+      "default": "Política de Privacidad"
+    },
+    {
+      "type": "url",
+      "id": "privacy_url",
+      "label": "URL privacidad"
+    },
+    {
+      "type": "header",
+      "content": "Menús"
+    },
+    {
+      "type": "link_list",
+      "id": "general_menu",
+      "label": "Menú general"
+    },
+    {
+      "type": "link_list",
+      "id": "policies_menu",
+      "label": "Menú políticas"
+    },
+    {
+      "type": "link_list",
+      "id": "social_menu",
+      "label": "Menú redes sociales"
+    },
+    {
+      "type": "text",
+      "id": "desktop_policies_title",
+      "label": "Políticas desktop",
+      "default": "POLÍTICAS"
+    },
+    {
+      "type": "text",
+      "id": "desktop_general_title",
+      "label": "General desktop",
+      "default": "GENERAL"
+    },
+    {
+      "type": "text",
+      "id": "desktop_social_title",
+      "label": "Redes desktop",
+      "default": "RRSS"
+    },
+    {
+      "type": "text",
+      "id": "mobile_general_title",
+      "label": "Título móvil uno",
+      "default": "BOCOLLECTION"
+    },
+    {
+      "type": "text",
+      "id": "mobile_policies_title",
+      "label": "Título móvil dos",
+      "default": "POLÍTICAS"
+    },
+    {
+      "type": "text",
+      "id": "mobile_social_title",
+      "label": "Título móvil tres",
+      "default": "SOCIAL"
+    },
+    {
+      "type": "checkbox",
+      "id": "single_open_mobile",
+      "label": "Un acordeón abierto a la vez",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Enlaces fallback"
+    },
+    {
+      "type": "url",
+      "id": "legal_url",
+      "label": "Canal legal"
+    },
+    {
+      "type": "url",
+      "id": "help_url",
+      "label": "Centro de ayuda"
+    },
+    {
+      "type": "url",
+      "id": "cookies_url",
+      "label": "Cookies"
+    },
+    {
+      "type": "url",
+      "id": "contact_url",
+      "label": "Contacto"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "Instagram"
+    },
+    {
+      "type": "url",
+      "id": "youtube_url",
+      "label": "YouTube"
+    },
+    {
+      "type": "url",
+      "id": "tiktok_url",
+      "label": "TikTok"
+    },
+    {
+      "type": "url",
+      "id": "whatsapp_url",
+      "label": "WhatsApp"
+    },
+    {
+      "type": "header",
+      "content": "Logo inferior"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wordmark",
+      "label": "Mostrar logo inferior",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "wordmark_image",
+      "label": "Logo horizontal"
+    },
+    {
+      "type": "text",
+      "id": "wordmark_alt",
+      "label": "Texto alternativo logo",
+      "default": "BO COLLECTION"
+    },
+    {
+      "type": "text",
+      "id": "wordmark_text",
+      "label": "Logo de texto",
+      "default": "BO COLLECTION"
+    },
+    {
+      "type": "range",
+      "id": "wordmark_mobile_scale",
+      "label": "Tamaño BO COLLECTION móvil",
+      "min": 60,
+      "max": 140,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "wordmark_desktop_scale",
+      "label": "Tamaño BO COLLECTION desktop",
+      "min": 60,
+      "max": 140,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "wordmark_word_spacing",
+      "label": "Espacio entre BO y COLLECTION",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "%",
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "Idiomas"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_languages",
+      "label": "Mostrar idiomas",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_copyright",
+      "label": "Mostrar copyright",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "copyright_text",
+      "label": "Marca del copyright",
+      "default": "BOCOLLECTION"
+    },
+    {
+      "type": "header",
+      "content": "Pestaña lateral móvil"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_reviews_tab",
+      "label": "Mostrar enlace lateral de reseñas",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "reviews_label",
+      "label": "Texto superior",
+      "default": "REVIEWS"
+    },
+    {
+      "type": "text",
+      "id": "reviews_brand",
+      "label": "Texto inferior",
+      "default": "BOCOLLECTION"
+    },
+    {
+      "type": "url",
+      "id": "reviews_url",
+      "label": "Enlace pestaña"
+    },
+    {
+      "type": "header",
+      "content": "Popup BOCLUB"
+    },
+    {
+      "type": "checkbox",
+      "id": "newsletter_popup_enabled",
+      "label": "Activar popup de suscripción con 10% BOCLUB",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "popup_image",
+      "label": "Imagen del popup",
+      "info": "Foto de campaña o de producto. Puedes ajustar su punto focal al seleccionar la imagen."
+    },
+    {
+      "type": "image_picker",
+      "id": "popup_image_mobile",
+      "label": "Imagen alternativa para celular",
+      "info": "Opcional. Si queda vacía se usa la imagen principal."
+    },
+    {
+      "type": "image_picker",
+      "id": "popup_logo",
+      "label": "Logo del popup",
+      "info": "Si queda vacío se usa el logo general de la tienda."
+    },
+    {
+      "type": "checkbox",
+      "id": "popup_preview",
+      "label": "Previsualizar popup en el editor",
+      "default": false,
+      "info": "Solo abre el popup dentro del editor. No envía suscripciones ni cambia las preferencias de los visitantes."
+    },
+    {
+      "type": "header",
+      "content": "Ayuda por WhatsApp"
+    },
+    {
+      "type": "checkbox",
+      "id": "whatsapp_help_enabled",
+      "label": "Mostrar botón discreto de WhatsApp",
+      "default": false,
+      "info": "Se oculta mientras el visitante usa el carrito, un formulario o un selector."
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_number",
+      "label": "Número de WhatsApp",
+      "info": "Incluye el código del país, solo dígitos. Ejemplo: 56912345678."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Footer BO estilo EME"
+    }
+  ]
+}
+{% endschema %}

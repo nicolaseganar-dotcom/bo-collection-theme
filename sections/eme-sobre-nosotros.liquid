@@ -1,0 +1,1492 @@
+{%- liquid
+  assign about_heading = section.settings.page_heading | default: page.title | default: shop.name
+  assign watermark_text = section.settings.watermark_text | default: shop.name
+-%}
+
+{% style %}
+  {% if section.settings.font_regular_url != blank %}
+    @font-face { font-family: 'AboutFont-{{ section.id }}'; src: url('{{ section.settings.font_regular_url | escape }}'); font-style: normal; font-weight: 400; font-display: swap; }
+  {% endif %}
+  {% if section.settings.font_bold_url != blank %}
+    @font-face { font-family: 'AboutFont-{{ section.id }}'; src: url('{{ section.settings.font_bold_url | escape }}'); font-style: normal; font-weight: 700; font-display: swap; }
+  {% endif %}
+  #AboutStory-{{ section.id }} {
+    --ea-bg: {{ section.settings.background }};
+    --ea-intro-bg: {{ section.settings.intro_background }};
+    --ea-ink: {{ section.settings.text_color }};
+    --ea-mark: {{ section.settings.watermark_color }};
+    --ea-mark-opacity: {{ section.settings.watermark_opacity | divided_by: 100.0 }};
+    --ea-top: {{ section.settings.header_space_desktop }}px;
+    --ea-min-top: {{ section.settings.header_space_desktop }}px;
+    --ea-font: 'AboutFont-{{ section.id }}', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  }
+  @media (max-width: 1024px) {
+    #AboutStory-{{ section.id }} {
+      --ea-top: {{ section.settings.header_space_mobile }}px;
+      --ea-min-top: {{ section.settings.header_space_mobile }}px;
+    }
+  }
+{% endstyle %}
+
+<bo-about-story-v4
+  id="AboutStory-{{ section.id }}"
+  class="ea-root"
+  data-screens="{{ section.settings.scroll_screens }}"
+  data-auto-header="{{ section.settings.auto_header }}"
+  data-header-selector="{{ section.settings.header_selector | escape }}"
+  data-header-gap="{{ section.settings.header_gap }}"
+  data-parallax="{{ section.settings.parallax }}"
+  data-smoothing="{{ section.settings.smoothing }}"
+  data-autoplay="{{ section.settings.video_autoplay }}"
+  tabindex="0"
+  role="region"
+  aria-labelledby="AboutHeading-{{ section.id }}"
+>
+  <h1 id="AboutHeading-{{ section.id }}" class="ea-sr-only">{{ about_heading | escape }}</h1>
+  <div class="ea-stage">
+    <div class="ea-viewport">
+      <div class="ea-track">
+        <div class="ea-intro-background" aria-hidden="true"></div>
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign chapter_index = forloop.index
+            assign media_one = ''
+            assign media_two = ''
+            assign media_three = ''
+          -%}
+          {%- for slot in (1..3) -%}
+            {%- liquid
+              assign media_image = block.settings.image
+              assign media_url = block.settings.media_url
+              assign media_alt = block.settings.image_alt
+              assign reference_image = ''
+              assign intrinsic_width = 1360
+              assign intrinsic_height = 1764
+              assign image_sizes = '(min-width: 1025px) 340px, 310px'
+              assign render_width = 1000
+              assign image_loading = 'lazy'
+              assign image_priority = 'auto'
+              assign animated_image = false
+              if slot == 2
+                assign media_image = block.settings.secondary_image
+                assign media_url = block.settings.secondary_url
+                assign media_alt = block.settings.secondary_alt
+              elsif slot == 3
+                assign media_image = block.settings.overlay_image
+                assign media_url = block.settings.overlay_url
+                assign media_alt = block.settings.overlay_alt
+              endif
+              if chapter_index < 3
+                assign image_loading = 'eager'
+              endif
+              if block.type == 'opening' and slot == 1
+                assign image_priority = 'high'
+              endif
+              case block.type
+                when 'opening'
+                  if slot == 1
+                    assign reference_image = '72566364ab38008165131b681d436a37295f0f17-1360x1764.jpg'
+                    assign image_sizes = '(min-width: 1025px) 300px, 220px'
+                  endif
+                when 'origins'
+                  if slot == 1
+                    assign reference_image = 'fb73ac218121028b1210bfac0f4857115de7eb80-1718x1149.jpg'
+                    assign intrinsic_width = 1718
+                    assign intrinsic_height = 1149
+                    assign image_sizes = '400px'
+                  elsif slot == 2
+                    assign reference_image = '6d5f3ed7d175472bb15a23f8ed16664576211bb4-3504x1542.jpg'
+                    assign intrinsic_width = 3504
+                    assign intrinsic_height = 1542
+                    assign image_sizes = '900px'
+                    assign render_width = 1800
+                  endif
+                when 'travel'
+                  if slot == 1
+                    assign reference_image = '9e062693a34a41fd0c9746fd355dcd7fd0eda3a4-3724x5112.png'
+                    assign intrinsic_width = 3724
+                    assign intrinsic_height = 5112
+                  endif
+                when 'creative'
+                  if slot == 1
+                    assign reference_image = '88761eabde562826115da2ddc7c07f138777db3d-3224x3136.jpg'
+                    assign intrinsic_width = 3224
+                    assign intrinsic_height = 3136
+                    assign image_sizes = '650px'
+                    assign render_width = 1400
+                  elsif slot == 2
+                    assign reference_image = '91d4d6e2d302ecea34e1ddb90f25871a2bd7f049-648x399.gif'
+                    assign intrinsic_width = 648
+                    assign intrinsic_height = 399
+                    assign image_sizes = '388px'
+                    assign render_width = 648
+                    assign animated_image = true
+                  endif
+                when 'values'
+                  if slot == 1
+                    assign reference_image = 'c510de74c89f9094391fff6798ed8275396f723e-3981x4926.png'
+                    assign intrinsic_width = 3981
+                    assign intrinsic_height = 4926
+                    assign image_sizes = '(min-width: 1025px) 440px, 313px'
+                  endif
+                when 'campaign'
+                  if slot == 1
+                    assign reference_image = '517ac8a9a1c6846d8c0f7251d6cefa8a45dbc01c-6734x4753.png'
+                    assign intrinsic_width = 6734
+                    assign intrinsic_height = 4753
+                    assign image_sizes = '1189px'
+                    assign render_width = 2400
+                  elsif slot == 3
+                    assign reference_image = '708ae0dc16dd38a6cd414916fc9339054fb4c4e8-2200x2200.png'
+                    assign intrinsic_width = 2200
+                    assign intrinsic_height = 2200
+                    assign image_sizes = '250px'
+                    assign render_width = 600
+                  endif
+                when 'community'
+                  if slot == 1
+                    assign reference_image = '8f162333d2b78cd5c55e9f8295bcc072efbdb4ed-1684x1189.jpg'
+                    assign intrinsic_width = 1684
+                    assign intrinsic_height = 1189
+                    assign image_sizes = '620px'
+                    assign render_width = 1400
+                  elsif slot == 2
+                    assign reference_image = 'dafc607e17b92578ada85af3ae44cadde8ca83f7-1153x1319.jpg'
+                    assign intrinsic_width = 1153
+                    assign intrinsic_height = 1319
+                    assign image_sizes = '240px'
+                    assign render_width = 600
+                  endif
+                when 'portrait'
+                  if slot == 1
+                    assign reference_image = '680be95ca847cf49c41dede5701aeb257d99ca61-3136x3136.jpg'
+                    assign intrinsic_width = 3136
+                    assign intrinsic_height = 3136
+                    assign image_sizes = '(min-width: 1025px) 672px, 544px'
+                    assign render_width = 1400
+                  endif
+                when 'closing_detail'
+                  if slot == 1
+                    assign reference_image = '69ba0d6f65aeb0ca79fc82481cb7b2a00663a245-1362x1538.jpg'
+                    assign intrinsic_width = 1362
+                    assign intrinsic_height = 1538
+                  endif
+                when 'closing_full'
+                  if slot == 1
+                    assign reference_image = 'd5971369561992fc6ca8faf499cc310c47a21858-3234x2582.jpg'
+                    assign intrinsic_width = 3234
+                    assign intrinsic_height = 2582
+                    assign image_sizes = '(min-width: 1025px) 672px, 544px'
+                    assign render_width = 1400
+                  endif
+              endcase
+              if media_alt == blank
+                assign media_alt = media_image.alt | default: about_heading
+              endif
+              if reference_image != blank
+                assign reference_image = reference_image | prepend: 'https://scdn.ovixia.app/images/lpw2y03u/production/'
+              endif
+            -%}
+            {%- capture media_markup -%}
+              {%- if media_image != blank -%}
+                {{- media_image | image_url: width: render_width | image_tag: class: 'ea-img', widths: '320, 480, 640, 800, 1000, 1400, 1800, 2400', sizes: image_sizes, loading: image_loading, fetchpriority: image_priority, decoding: 'async', alt: media_alt -}}
+              {%- elsif media_url != blank -%}
+                <img class="ea-img" src="{{ media_url | escape }}" alt="{{ media_alt | escape }}" width="{{ intrinsic_width }}" height="{{ intrinsic_height }}" loading="{{ image_loading }}" fetchpriority="{{ image_priority }}" decoding="async">
+              {%- elsif reference_image != blank and section.settings.reference_media -%}
+                <img
+                  class="ea-img"
+                  src="{{ reference_image | escape }}?w={{ render_width }}&amp;auto=format"
+                  {% unless animated_image %}srcset="{{ reference_image | escape }}?w=320&amp;auto=format 320w, {{ reference_image | escape }}?w=480&amp;auto=format 480w, {{ reference_image | escape }}?w=640&amp;auto=format 640w, {{ reference_image | escape }}?w=1000&amp;auto=format 1000w, {{ reference_image | escape }}?w=1400&amp;auto=format 1400w, {{ reference_image | escape }}?w=2400&amp;auto=format 2400w"{% endunless %}
+                  sizes="{{ image_sizes }}"
+                  alt="{{ media_alt | escape }}"
+                  width="{{ intrinsic_width }}"
+                  height="{{ intrinsic_height }}"
+                  loading="{{ image_loading }}"
+                  fetchpriority="{{ image_priority }}"
+                  decoding="async"
+                >
+              {%- else -%}
+                <div class="ea-placeholder" aria-hidden="true">{{ 'image' | placeholder_svg_tag: 'ea-placeholder-svg' }}</div>
+              {%- endif -%}
+            {%- endcapture -%}
+            {%- liquid
+              case slot
+                when 1
+                  assign media_one = media_markup
+                when 2
+                  assign media_two = media_markup
+                when 3
+                  assign media_three = media_markup
+              endcase
+            -%}
+          {%- endfor -%}
+          <article class="ea-panel ea-panel--{{ block.type }}" data-chapter data-block-id="{{ block.id }}" style="--ea-gap: {{ block.settings.gap_before }}px;" {{ block.shopify_attributes }}>
+            {%- case block.type -%}
+              {%- when 'opening' -%}
+                <div class="ea-opening-column">
+                  <div class="ea-media ea-opening-photo">{{ media_one }}</div>
+                  <div class="ea-copy ea-opening-copy">
+                    {% if block.settings.heading != blank %}<h2>{{ block.settings.heading | escape }}</h2>{% endif %}
+                    {{ block.settings.body }}
+                  </div>
+                </div>
+              {%- when 'origins' -%}
+                <div class="ea-origins-top">
+                  <div class="ea-origins-moving" data-parallax-factor="0.5" data-entrance-parallax>
+                    <div class="ea-media ea-origins-small">{{ media_one }}</div>
+                    <div class="ea-copy ea-origins-copy">{{ block.settings.body }}</div>
+                  </div>
+                </div>
+                <div class="ea-media ea-origins-wide">{{ media_two }}</div>
+              {%- when 'travel', 'closing_detail' -%}
+                <div class="ea-media ea-bottom-photo">{{ media_one }}</div>
+              {%- when 'creative' -%}
+                <div class="ea-creative-row">
+                  <div class="ea-media ea-creative-photo">{{ media_one }}</div>
+                  <div class="ea-creative-right">
+                    <div class="ea-copy">
+                      {% if block.settings.heading != blank %}<h2>{{ block.settings.heading | escape }}</h2>{% endif %}
+                      {{ block.settings.body }}
+                    </div>
+                    <div class="ea-media ea-gif" data-parallax-factor="0.5">{{ media_two }}</div>
+                  </div>
+                </div>
+              {%- when 'values' -%}
+                <div class="ea-media ea-values-photo">{{ media_one }}</div>
+                <div class="ea-copy ea-values-copy">{{ block.settings.body }}</div>
+              {%- when 'campaign' -%}
+                <div class="ea-media ea-cover-photo">{{ media_one }}</div>
+                {% if block.settings.show_overlay %}<div class="ea-media ea-badge" data-parallax-factor="1" data-scroll-motion="rotate">{{ media_three }}</div>{% endif %}
+              {%- when 'community' -%}
+                <div class="ea-community-main">
+                  <div class="ea-copy ea-community-copy">{{ block.settings.body }}</div>
+                  <div class="ea-media ea-community-photo">{{ media_one }}</div>
+                </div>
+                <div class="ea-media ea-community-small">{{ media_two }}</div>
+              {%- when 'portrait', 'closing_full' -%}
+                <div class="ea-media ea-cover-photo">{{ media_one }}</div>
+              {%- when 'future' -%}
+                <div class="ea-video-space">
+                  {% if block.settings.video != blank %}
+                    {{ block.settings.video | video_tag: class: 'ea-video', image_size: '1000x', controls: true, muted: true, loop: true, autoplay: false, playsinline: true, preload: 'none' }}
+                  {% elsif block.settings.video_link != blank %}
+                    {% if block.settings.video_link.type == 'youtube' %}
+                      <iframe class="ea-video" data-video-src="https://www.youtube-nocookie.com/embed/{{ block.settings.video_link.id | escape }}?controls=1&amp;playsinline=1&amp;mute=1&amp;loop=1&amp;playlist={{ block.settings.video_link.id | escape }}&amp;enablejsapi=1" title="{{ block.settings.video_title | escape }}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    {% elsif block.settings.video_link.type == 'vimeo' %}
+                      <iframe class="ea-video" data-video-src="https://player.vimeo.com/video/{{ block.settings.video_link.id | escape }}?muted=1&amp;loop=1&amp;playsinline=1" title="{{ block.settings.video_title | escape }}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    {% endif %}
+                    <noscript><a class="ea-video-fallback" href="{{ block.settings.video_link | escape }}" target="_blank" rel="noopener">{{ block.settings.video_title | escape }}</a></noscript>
+                  {% else %}
+                    <div class="ea-placeholder" aria-hidden="true">{{ 'image' | placeholder_svg_tag: 'ea-placeholder-svg' }}</div>
+                  {% endif %}
+                </div>
+                <div class="ea-copy ea-future-copy">
+                  {% if block.settings.heading != blank %}<h2>{{ block.settings.heading | escape }}</h2>{% endif %}
+                  {{ block.settings.body }}
+                </div>
+            {%- endcase -%}
+          </article>
+        {%- endfor -%}
+      </div>
+    </div>
+    {% if section.settings.show_watermark %}
+      <div class="ea-watermark" aria-hidden="true">
+        {% if section.settings.watermark_image != blank %}
+          {{ section.settings.watermark_image | image_url: width: 900 | image_tag: class: 'ea-watermark-image', widths: '360, 720, 900', sizes: '358px', alt: '', loading: 'eager' }}
+        {% else %}
+          <span>{{ watermark_text | escape }}</span>
+        {% endif %}
+      </div>
+    {% endif %}
+      <div class="ea-controls">
+        <button type="button" data-story-prev aria-label="{{ section.settings.previous_label | escape }}"><span aria-hidden="true">←</span></button>
+        <button type="button" data-story-next aria-label="{{ section.settings.next_label | escape }}"><span aria-hidden="true">→</span></button>
+      </div>
+  </div>
+</bo-about-story-v4>
+
+<style>
+  .ea-root {
+    display: block; width: var(--ea-shell-width, 100%); margin-left: var(--ea-shell-offset, 0); max-width: none; position: relative; isolation: isolate;
+    color: var(--ea-ink, #000); font-family: var(--ea-font, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    font-size: 13px; line-height: 18px; letter-spacing: -.26px; -webkit-font-smoothing: antialiased;
+  }
+  .ea-root *, .ea-root *::before, .ea-root *::after { box-sizing: border-box; }
+  .ea-root:focus { outline: none; }
+  .ea-root:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  .ea-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .ea-stage {
+    position: sticky; top: var(--ea-top, 120px); width: 100%;
+    height: calc(100vh - var(--ea-top, 120px)); height: calc(100svh - var(--ea-top, 120px)); min-height: 280px;
+    background: var(--ea-bg, #fff); padding: 0 0 24px; overflow: hidden;
+  }
+  .ea-viewport { direction: ltr; touch-action: pan-x pan-y pinch-zoom; height: 100%; width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .ea-viewport::-webkit-scrollbar { display: none; }
+  .ea-root.is-driven .ea-viewport { overflow-x: hidden; }
+  .ea-root.is-driven .ea-track { will-change: transform; }
+  .ea-track { direction: ltr; display: flex; align-items: stretch; position: relative; z-index: 0; width: max-content; min-width: 100%; height: 100%; padding-right: 0; }
+  .ea-intro-background {
+    position: absolute; width: var(--ea-viewport-width, 100vw); height: calc(100% + var(--ea-top, 120px) + 24px);
+    left: 0; top: calc(-1 * var(--ea-top, 120px)); background: var(--ea-intro-bg, #f1ede7); pointer-events: none; z-index: -1;
+  }
+  .ea-panel { flex: 0 0 auto; height: 100%; min-width: 0; margin: 0 0 0 var(--ea-gap, 100px); position: relative; display: flex; border: 0; padding: 0; background: transparent; }
+  .ea-copy { text-align: left; min-width: 0; }
+  .ea-copy h2 { font-family: inherit; color: inherit; font-size: 32px; line-height: 32px; font-weight: 700; letter-spacing: -1.28px; margin: 0 0 16px; padding: 0; text-transform: none; overflow-wrap: break-word; }
+  .ea-copy p { margin: 0 0 12px; padding: 0; font: inherit; color: inherit; font-weight: 700; text-transform: uppercase; }
+  .ea-copy p:last-child { margin-bottom: 0; }
+  .ea-copy strong { font-weight: 700; }
+  .ea-copy a { color: inherit; text-underline-offset: 3px; }
+  .ea-media { min-height: 0; border-radius: 4px; }
+  .ea-img { display: block; width: 100%; height: auto; max-width: 100%; border-radius: 4px; object-fit: contain; }
+  .ea-placeholder { display: block; width: 100%; height: 100%; min-height: 120px; background: #ebe8e4; aspect-ratio: 3 / 4; border-radius: 4px; }
+  .ea-placeholder-svg { width: 100%; height: 100%; fill: #a6a19a; display: block; }
+  .ea-panel--opening { width: 300px; align-items: flex-end; }
+  .ea-opening-column { display: flex; flex-direction: column; gap: 16px; width: 100%; max-height: 100%; }
+  .ea-opening-photo { flex: 0 1 auto; overflow: hidden; }
+  .ea-opening-photo .ea-img { max-height: 100%; }
+  .ea-opening-copy { width: 90%; margin-left: auto; flex: 0 0 auto; }
+  .ea-panel--origins { width: 860px; flex-direction: column; justify-content: space-between; }
+  .ea-origins-top { max-height: 55%; width: 100%; display: flex; justify-content: flex-end; padding-left: 5vw; }
+  .ea-origins-moving { display: flex; width: 85%; gap: 10px; flex: 0 0 auto; align-items: flex-start; }
+  .ea-origins-small { width: 55%; flex-shrink: 1; aspect-ratio: 16 / 9; }
+  .ea-origins-small .ea-img { width: 100%; height: 100%; object-fit: cover; }
+  .ea-origins-copy { flex: 1; }
+  .ea-origins-wide { width: 100%; max-height: 55%; }
+  .ea-origins-wide .ea-img { width: 100%; max-height: 100%; }
+  .ea-panel--travel, .ea-panel--closing_detail { width: 340px; align-items: flex-end; }
+  .ea-bottom-photo { width: 100%; max-height: 100%; }
+  .ea-bottom-photo .ea-img { max-height: 100%; }
+  .ea-panel--creative { width: 980px; align-items: center; }
+  .ea-creative-row { display: flex; gap: 20px; width: 100%; height: auto; max-height: 90%; align-items: stretch; }
+  .ea-creative-photo { width: 650px; flex: 0 0 650px; }
+  .ea-creative-photo .ea-img { max-height: 100%; }
+  .ea-creative-right { width: 310px; position: relative; }
+  .ea-gif { position: absolute; bottom: 2%; right: 0; width: 125%; aspect-ratio: 4 / 5; max-width: none; }
+  .ea-gif .ea-img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .ea-panel--values { width: 440px; height: 100vh; height: 100svh; margin-top: calc(-1 * var(--ea-top, 120px)); flex-direction: column; justify-content: space-between; gap: 16px; }
+  .ea-values-photo { height: 70%; width: 100%; }
+  .ea-values-photo .ea-img { height: 100%; object-fit: cover; }
+  .ea-values-copy { flex: 0 0 auto; margin-bottom: 24px; }
+  .ea-panel--campaign { width: 1189px; }
+  .ea-cover-photo { width: 100%; height: 100%; }
+  .ea-cover-photo .ea-img { width: 100%; height: 100%; object-fit: cover; }
+  .ea-badge { position: absolute; width: 250px; height: 250px; bottom: -20px; left: 100%; z-index: 2; }
+  .ea-badge .ea-img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+  .ea-panel--community { width: 860px; }
+  .ea-community-main { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 620px; height: 100%; }
+  .ea-community-copy { width: 310px; }
+  .ea-community-photo { width: 620px; max-height: 70%; }
+  .ea-community-photo .ea-img { max-height: 100%; }
+  .ea-community-small { position: absolute; width: 240px; right: 0; top: 0; }
+  .ea-panel--portrait, .ea-panel--closing_full { width: 672px; }
+  .ea-panel--future { width: 540px; flex-direction: column; justify-content: space-between; gap: 16px; }
+  .ea-video-space { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; border-radius: 4px; }
+  .ea-video { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 4px; background: #000; }
+  .ea-video-fallback { display: flex; align-items: center; justify-content: center; padding: 24px; color: inherit; }
+  .ea-future-copy { width: 60%; flex: 0 0 auto; }
+  .ea-watermark {
+    position: absolute; top: calc(50% - var(--ea-top, 120px) / 2); left: 50%; transform: translate(-50%, -50%);
+    max-width: calc(100% - 32px); width: max-content; z-index: 3; pointer-events: none;
+    opacity: var(--ea-mark-opacity, .6); color: var(--ea-mark, #e4dcd1); mix-blend-mode: luminosity;
+  }
+  .ea-watermark span { font-size: 58px; line-height: 1; font-weight: 700; letter-spacing: -3px; display: block; text-transform: uppercase; white-space: nowrap; }
+  .ea-watermark-image { display: block; width: 358px; max-width: 100%; height: auto; max-height: 60px; object-fit: contain; }
+  .ea-controls { position: absolute; bottom: 6px; right: 12px; z-index: 5; display: flex; gap: 8px; }
+  .ea-controls button { appearance: none; border: 1px solid currentColor; background: var(--ea-bg); color: var(--ea-ink); font: inherit; width: 40px; height: 32px; padding: 0; cursor: pointer; border-radius: 0; display: grid; place-items: center; }
+  .ea-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .ea-controls button:disabled { opacity: .3; cursor: default; }
+  @media (max-width: 1024px) {
+    .ea-copy h2 { font-size: 20px; line-height: 20px; letter-spacing: -.8px; }
+    .ea-panel--opening { width: 220px; }
+    .ea-panel--origins { width: 900px; }
+    .ea-panel--travel, .ea-panel--closing_detail { width: 310px; }
+    .ea-panel--values { width: 313px; }
+    .ea-panel--portrait, .ea-panel--closing_full { width: 544px; }
+    .ea-panel--future { width: 380px; }
+    .ea-watermark span { font-size: clamp(30px, 9vw, 58px); letter-spacing: -1.5px; }
+  }
+  @media (max-height: 560px) {
+    .ea-stage { min-height: 220px; padding-bottom: 12px; }
+    .ea-copy h2 { font-size: 20px; line-height: 20px; letter-spacing: -.8px; margin-bottom: 10px; }
+    .ea-copy p { font-size: 11px; line-height: 15px; }
+    .ea-creative-row { height: 90%; }
+    .ea-creative-photo .ea-img { width: 100%; height: 100%; }
+    .ea-gif { width: 80%; max-height: 55%; }
+    .ea-community-copy { width: 380px; }
+    .ea-values-photo { flex: 1; height: auto; }
+    .ea-origins-copy { columns: 2; column-gap: 16px; }
+    .ea-origins-moving { width: 100%; }
+    .ea-origins-small { width: 36%; }
+  }
+  /* Scoped overrides protect the horizontal rail from the theme's layout rules. */
+  bo-about-story-v4.ea-root { min-width: 0; overflow: hidden; padding-top: var(--ea-header-space, var(--ea-top, 120px)); background: var(--ea-bg, #fff); }
+  bo-about-story-v4 .ea-stage { position: relative; top: auto; }
+  bo-about-story-v4 .ea-viewport { display: block; min-width: 0; max-width: 100%; overflow-x: auto !important; overflow-y: hidden !important; touch-action: pan-x pan-y; }
+  bo-about-story-v4 .ea-track { display: flex !important; flex-wrap: nowrap !important; width: max-content !important; max-width: none !important; transform: none !important; }
+  bo-about-story-v4 .ea-panel { flex-shrink: 0 !important; max-width: none !important; }
+  bo-about-story-v4 .ea-controls { display: flex; }
+  bo-about-story-v4 .ea-viewport { cursor: grab; }
+  bo-about-story-v4 .ea-viewport.is-dragging { cursor: grabbing; user-select: none; }
+  bo-about-story-v4 .ea-img { -webkit-user-drag: none; }
+  @media print {
+    bo-about-story-v4.ea-root { height: auto !important; padding-top: 0; }
+    .ea-stage { position: static; height: auto; overflow: visible; padding: 0; }
+    .ea-viewport { height: auto; overflow: visible; }
+    .ea-track { display: block; transform: none !important; width: 100%; }
+    .ea-panel { height: auto; width: 100%; margin: 0 0 20px; break-inside: avoid; }
+    .ea-media { max-width: 100%; height: auto; }
+    .ea-img { max-height: 320px; object-fit: contain; }
+    .ea-gif, .ea-badge, .ea-watermark, .ea-controls, .ea-intro-background { display: none; }
+  }
+</style>
+
+<script>
+(() => {
+  if (!customElements.get('bo-about-story-v4')) {
+    class EmeAboutStory extends HTMLElement {
+      connectedCallback() {
+        this.startFrame = requestAnimationFrame(() => this.setup());
+      }
+      disconnectedCallback() {
+        cancelAnimationFrame(this.startFrame);
+        cancelAnimationFrame(this.animationFrame);
+        cancelAnimationFrame(this.measureFrame);
+        if (this.abort) this.abort.abort();
+        if (this.resizeObserver) this.resizeObserver.disconnect();
+        if (this.visibilityObserver) this.visibilityObserver.disconnect();
+        if (this.motion && this.motionChange) this.motion.removeEventListener('change', this.motionChange);
+        this.abort = null;
+        this.animationFrame = 0;
+        this.measureFrame = 0;
+      }
+      setup() {
+        if (this.abort) return;
+        this.stage = this.querySelector('.ea-stage');
+        this.viewport = this.querySelector('.ea-viewport');
+        this.track = this.querySelector('.ea-track');
+        if (!this.stage || !this.viewport || !this.track) return;
+        this.chapters = Array.from(this.querySelectorAll('[data-chapter]'));
+        this.parallaxItems = Array.from(this.querySelectorAll('[data-parallax-factor]'));
+        this.frames = Array.from(this.querySelectorAll('iframe[data-video-src]'));
+        this.videos = Array.from(this.querySelectorAll('video'));
+        this.current = 0;
+        this.target = 0;
+        this.mediaVisible = new WeakMap();
+        this.abort = new AbortController();
+        const options = { signal: this.abort.signal };
+        this.motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.motionChange = () => {
+          const position = this.driven ? this.current : this.viewport.scrollLeft;
+          this.setMode();
+          this.measure();
+          this.goTo(position, false);
+          this.syncMedia();
+        };
+        this.motion.addEventListener('change', this.motionChange);
+        this.setMode();
+        this.querySelectorAll('[data-story-prev]').forEach(button => button.addEventListener('click', () => this.goRelative(-1), options));
+        this.querySelectorAll('[data-story-next]').forEach(button => button.addEventListener('click', () => this.goRelative(1), options));
+        this.addEventListener('keydown', event => this.onKey(event), options);
+        this.addEventListener('focusin', event => this.onFocus(event), options);
+        this.addEventListener('shopify:block:select', event => {
+          const chapter = this.chapters.find(item => item.dataset.blockId === event.detail.blockId);
+          if (chapter) this.goTo(chapter.offsetLeft, false);
+        }, options);
+        window.addEventListener('scroll', () => this.requestTick(), { ...options, passive: true });
+        window.addEventListener('resize', () => this.queueMeasure(), { ...options, passive: true });
+        this.viewport.addEventListener('scroll', () => {
+          if (!this.driven) {
+            this.current = this.viewport.scrollLeft;
+            this.updateControls();
+            this.requestTick();
+          } else if (this.viewport.scrollLeft) {
+            const amount = this.viewport.scrollLeft;
+            this.viewport.scrollLeft = 0;
+            this.goTo(this.current + amount, false);
+          }
+        }, { ...options, passive: true });
+        this.viewport.addEventListener('pointerdown', event => {
+          if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('a, button, input, textarea, select, video, iframe')) return;
+          this.drag = { id: event.pointerId, x: event.clientX, left: this.viewport.scrollLeft };
+          this.viewport.setPointerCapture(event.pointerId);
+          this.viewport.classList.add('is-dragging');
+          event.preventDefault();
+        }, options);
+        this.viewport.addEventListener('pointermove', event => {
+          if (!this.drag || this.drag.id !== event.pointerId) return;
+          this.viewport.scrollLeft = this.drag.left + this.drag.x - event.clientX;
+          this.requestTick();
+        }, options);
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => this.viewport.addEventListener(type, () => {
+          this.drag = null;
+          this.viewport.classList.remove('is-dragging');
+        }, options));
+        this.stage.addEventListener('wheel', event => this.onWheel(event), { ...options, passive: false, capture: true });
+        this.viewport.addEventListener('touchstart', event => {
+          if (!this.driven || event.touches.length !== 1 || event.target.closest('a, button, video, iframe')) return;
+          const touch = event.touches[0];
+          this.gesture = { x: touch.clientX, y: touch.clientY, position: this.current, axis: null };
+        }, { ...options, passive: true });
+        this.viewport.addEventListener('touchmove', event => {
+          if (!this.gesture || event.touches.length !== 1) return;
+          const touch = event.touches[0];
+          const x = touch.clientX - this.gesture.x;
+          const y = touch.clientY - this.gesture.y;
+          if (!this.gesture.axis && Math.max(Math.abs(x), Math.abs(y)) > 8) {
+            this.gesture.axis = Math.abs(x) > Math.abs(y) * 1.2 ? 'x' : 'y';
+          }
+          if (this.gesture.axis === 'x') {
+            if (event.cancelable) event.preventDefault();
+            this.goTo(this.gesture.position - x, false);
+          }
+        }, { ...options, passive: false });
+        ['touchend', 'touchcancel'].forEach(type => this.viewport.addEventListener(type, () => { this.gesture = null; }, { ...options, passive: true }));
+        document.addEventListener('visibilitychange', () => this.syncMedia(), options);
+        if ('ResizeObserver' in window) {
+          this.resizeObserver = new ResizeObserver(() => this.queueMeasure());
+          this.resizeObserver.observe(this.stage);
+          this.resizeObserver.observe(this.track);
+          this.querySelectorAll('.ea-copy').forEach(item => this.resizeObserver.observe(item));
+          if (this.dataset.autoHeader === 'true') this.headerElements().forEach(item => this.resizeObserver.observe(item));
+        }
+        if ('IntersectionObserver' in window) {
+          this.visibilityObserver = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+              const visible = entry.isIntersecting && entry.intersectionRatio >= .12;
+              this.mediaVisible.set(entry.target, visible);
+              if (visible && entry.target.tagName === 'IFRAME' && !entry.target.hasAttribute('src')) this.loadFrame(entry.target);
+            }
+            this.syncMedia();
+          }, { threshold: [0, .12, .5] });
+          [...this.frames, ...this.videos].forEach(item => this.visibilityObserver.observe(item));
+        } else {
+          this.frames.forEach(item => this.loadFrame(item));
+          [...this.frames, ...this.videos].forEach(item => this.mediaVisible.set(item, true));
+        }
+        this.measure();
+        this.requestTick();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
+          if (this.isConnected) this.queueMeasure();
+        });
+      }
+      setMode() {
+        // Native horizontal scrolling avoids theme overflow and sticky-container conflicts.
+        this.driven = false;
+        this.classList.remove('is-driven');
+        this.style.removeProperty('height');
+        this.track.style.removeProperty('transform');
+        this.parallaxItems.forEach(item => item.style.removeProperty('transform'));
+        this.viewport.scrollLeft = this.current || 0;
+      }
+      headerElements() {
+        // Measure only the visible shell: header drawers can span the whole screen.
+        const shells = Array.from(document.querySelectorAll('header.eme-header .eme-header__shell'));
+        if (shells.length) return shells.filter(item => !this.contains(item));
+        if (!this.dataset.headerSelector) return [];
+        try {
+          return Array.from(document.querySelectorAll(this.dataset.headerSelector)).filter(item => !this.contains(item));
+        } catch {
+          return [];
+        }
+      }
+      queueMeasure() {
+        if (this.measureFrame) return;
+        this.measureFrame = requestAnimationFrame(() => {
+          this.measureFrame = 0;
+          if (this.isConnected) this.measure();
+        });
+      }
+      measure() {
+        this.style.removeProperty('--ea-shell-offset');
+        this.style.removeProperty('--ea-shell-width');
+        const shellLeft = this.getBoundingClientRect().left;
+        this.style.setProperty('--ea-shell-offset', (-shellLeft) + 'px');
+        this.style.setProperty('--ea-shell-width', document.documentElement.clientWidth + 'px');
+        const stageStyle = getComputedStyle(this);
+        const minimum = parseFloat(stageStyle.getPropertyValue('--ea-min-top')) || 0;
+        const viewportHeight = window.innerHeight;
+        let headerBottom = 0;
+        if (this.dataset.autoHeader === 'true') {
+          this.headerElements().forEach(item => {
+            const rect = item.getBoundingClientRect();
+            const style = getComputedStyle(item);
+            if (rect.height > 0 && rect.height < viewportHeight * .45 && rect.top < viewportHeight * .45 && rect.bottom > 0 && style.visibility !== 'hidden' && style.display !== 'none') {
+              const owner = item.closest('header');
+              const fixed = owner && getComputedStyle(owner).position === 'fixed';
+              headerBottom = Math.max(headerBottom, rect.bottom + (fixed ? 0 : window.scrollY));
+            }
+          });
+        }
+        const gap = Number(this.dataset.headerGap) || 0;
+        const requestedTop = Math.max(minimum, headerBottom ? headerBottom + gap : 0);
+        this.topInset = Math.max(0, Math.min(requestedTop, Math.max(0, viewportHeight - 280)));
+        this.style.setProperty('--ea-top', this.topInset + 'px');
+        // Account for spacing already provided by the theme instead of adding it twice.
+        const documentTop = this.getBoundingClientRect().top + window.scrollY;
+        const reserved = Math.max(0, this.topInset - Math.max(0, documentTop));
+        this.style.setProperty('--ea-header-space', reserved + 'px');
+        this.style.setProperty('--ea-viewport-width', this.viewport.clientWidth + 'px');
+        this.distance = Math.max(0, this.viewport.scrollWidth - this.viewport.clientWidth);
+        this.updateControls();
+        const screens = Math.max(2, Number(this.dataset.screens) || 18);
+        this.runway = Math.max(this.distance, viewportHeight * (screens - 1));
+        if (this.driven) this.style.height = (this.stage.offsetHeight + this.topInset + this.runway) + 'px';
+        this.parallaxData = this.parallaxItems.map(item => {
+          const panel = item.closest('[data-chapter]');
+          return { item, left: panel.offsetLeft, width: panel.offsetWidth, elementWidth: item.offsetWidth, amount: item.offsetWidth * Number(item.dataset.parallaxFactor) };
+        });
+        this.requestTick();
+      }
+      requestTick() {
+        if (this.animationFrame || !this.isConnected) return;
+        this.animationFrame = requestAnimationFrame(() => this.tick());
+      }
+      tick() {
+        this.animationFrame = 0;
+        if (!this.isConnected) return;
+        this.current = this.viewport.scrollLeft;
+        this.target = this.current;
+        if (this.dataset.parallax === 'true' && !this.motion.matches) {
+          this.parallaxData.forEach(data => {
+            if (data.item.dataset.scrollMotion === 'rotate') {
+              const localProgress = Math.max(0, Math.min(1, this.current / Math.max(1, this.distance)));
+              data.item.style.transform = 'translate3d(' + (data.elementWidth * (1 - 6 * localProgress)).toFixed(3) + 'px,0,0) rotate(' + (1800 * localProgress).toFixed(3) + 'deg)';
+              return;
+            }
+            const center = data.left + data.width / 2 - this.current;
+            const relative = Math.max(-1, Math.min(1, (center - this.viewport.clientWidth / 2) / (this.viewport.clientWidth / 2 + data.width / 2)));
+            const entryAmount = relative > 0 && data.item.hasAttribute('data-entrance-parallax') ? Math.min(.5, relative * 1.45) * data.elementWidth : relative * data.amount;
+            data.item.style.transform = 'translate3d(' + entryAmount.toFixed(3) + 'px,0,0)';
+          });
+        }
+        this.updateControls();
+        if (Math.abs(this.target - this.current) > .1) this.requestTick();
+      }
+      updateControls() {
+        const position = this.driven ? this.current : this.viewport.scrollLeft;
+        this.querySelectorAll('[data-story-prev]').forEach(button => { button.disabled = position <= 1; });
+        this.querySelectorAll('[data-story-next]').forEach(button => { button.disabled = position >= this.distance - 1; });
+      }
+      goTo(left, smooth = true) {
+        const position = Math.max(0, Math.min(this.distance || 0, left));
+        if (!this.driven) {
+          this.viewport.scrollTo({ left: position, behavior: smooth && !this.motion.matches ? 'smooth' : 'auto' });
+          return;
+        }
+        const absoluteTop = this.getBoundingClientRect().top + window.scrollY;
+        const scrollTop = absoluteTop + position / Math.max(1, this.distance) * this.runway;
+        window.scrollTo({ top: scrollTop, behavior: smooth && !this.motion.matches ? 'smooth' : 'instant' });
+        if (!smooth) {
+          this.current = position;
+          this.target = position;
+        }
+        this.requestTick();
+      }
+      goRelative(direction) {
+        const position = this.driven ? this.current : this.viewport.scrollLeft;
+        this.goTo(position + direction * this.viewport.clientWidth * .8);
+      }
+      onKey(event) {
+        if (event.target.closest('input, textarea, select, button, a, video, iframe, [contenteditable="true"]')) return;
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          this.goRelative(event.key === 'ArrowRight' ? 1 : -1);
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          this.goTo(event.key === 'Home' ? 0 : this.distance);
+        }
+      }
+      onFocus(event) {
+        const chapter = event.target.closest('[data-chapter]');
+        if (!chapter) return;
+        const rect = chapter.getBoundingClientRect();
+        const view = this.viewport.getBoundingClientRect();
+        if (rect.right < view.left + 24 || rect.left > view.right - 24) this.goTo(chapter.offsetLeft, false);
+      }
+      onWheel(event) {
+        if (event.ctrlKey || event.metaKey || !this.distance || !event.cancelable) return;
+        if (event.target.closest('video, iframe, input, textarea, select, [contenteditable="true"]')) return;
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        if (!delta) return;
+        const position = this.viewport.scrollLeft;
+        // Release page scrolling at either end of the horizontal story.
+        if ((delta < 0 && position <= 1) || (delta > 0 && position >= this.distance - 1)) return;
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.viewport.clientWidth : 1;
+        event.preventDefault();
+        this.viewport.scrollLeft = Math.max(0, Math.min(this.distance, position + delta * unit));
+        this.current = this.viewport.scrollLeft;
+        this.requestTick();
+      }
+      loadFrame(frame) {
+        const url = new URL(frame.dataset.videoSrc);
+        const autoplay = this.dataset.autoplay === 'true' && !this.motion.matches && !document.hidden;
+        url.searchParams.set('autoplay', autoplay ? '1' : '0');
+        frame.src = url.href;
+        frame.addEventListener('load', () => this.syncMedia(), { signal: this.abort.signal });
+      }
+      frameCommand(frame, play) {
+        if (!frame.contentWindow || !frame.hasAttribute('src')) return;
+        const url = new URL(frame.src);
+        if (url.hostname.endsWith('youtube-nocookie.com')) {
+          frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: play ? 'playVideo' : 'pauseVideo', args: [] }), url.origin);
+        } else if (url.hostname.endsWith('vimeo.com')) {
+          frame.contentWindow.postMessage({ method: play ? 'play' : 'pause' }, url.origin);
+        }
+      }
+      syncMedia() {
+        if (!this.motion) return;
+        const autoplay = this.dataset.autoplay === 'true' && !this.motion.matches && !document.hidden;
+        this.frames.forEach(frame => {
+          if (document.hidden || this.mediaVisible.get(frame) !== true) this.frameCommand(frame, false);
+          else if (autoplay) this.frameCommand(frame, true);
+        });
+        this.videos.forEach(video => {
+          if (document.hidden || this.mediaVisible.get(video) !== true) video.pause();
+          else if (autoplay) {
+            video.muted = true;
+            const result = video.play();
+            if (result && result.catch) result.catch(() => {});
+          }
+        });
+      }
+    }
+    customElements.define('bo-about-story-v4', EmeAboutStory);
+  }
+})();
+</script>
+
+
+{% schema %}
+{
+  "name": "Sobre nosotros · EME",
+  "tag": "section",
+  "class": "ea-shopify-section",
+  "limit": 1,
+  "max_blocks": 20,
+  "enabled_on": {
+    "templates": [
+      "page"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "page_heading",
+      "label": "Título accesible de la página",
+      "default": "Sobre nosotros"
+    },
+    {
+      "type": "checkbox",
+      "id": "reference_media",
+      "label": "Mostrar medios de referencia",
+      "default": true,
+      "info": "Muestra las fotos y el GIF enlazados a Eme Studios cuando no has elegido archivos propios."
+    },
+    {
+      "type": "header",
+      "content": "Desplazamiento"
+    },
+    {
+      "type": "range",
+      "id": "scroll_screens",
+      "label": "Duración del recorrido",
+      "min": 6,
+      "max": 30,
+      "step": 1,
+      "default": 18,
+      "info": "Ajuste heredado; el recorrido ahora utiliza desplazamiento horizontal nativo."
+    },
+    {
+      "type": "checkbox",
+      "id": "parallax",
+      "label": "Movimiento de imágenes",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "smoothing",
+      "label": "Suavizar el desplazamiento",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_controls",
+      "label": "Mostrar flechas de navegación",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "previous_label",
+      "label": "Etiqueta de flecha anterior",
+      "default": "Retroceder en nuestra historia"
+    },
+    {
+      "type": "text",
+      "id": "next_label",
+      "label": "Etiqueta de flecha siguiente",
+      "default": "Avanzar en nuestra historia"
+    },
+    {
+      "type": "header",
+      "content": "Espacio para el header"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_header",
+      "label": "Detectar altura del header",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "header_space_desktop",
+      "label": "Espacio mínimo en escritorio",
+      "min": 0,
+      "max": 300,
+      "step": 4,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "header_space_mobile",
+      "label": "Espacio mínimo en móvil",
+      "min": 0,
+      "max": 240,
+      "step": 4,
+      "unit": "px",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "header_gap",
+      "label": "Separación extra",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "text",
+      "id": "header_selector",
+      "label": "Selector del header",
+      "default": "header.eme-header .eme-header__shell, .shopify-section-group-header-group, #shopify-section-header, sticky-header, [data-header-section], header",
+      "info": "Si tu header es personalizado y la detección falla, desactívala y ajusta los espacios mínimos."
+    },
+    {
+      "type": "header",
+      "content": "Tipografía"
+    },
+    {
+      "type": "url",
+      "id": "font_regular_url",
+      "label": "Fuente Regular: URL del archivo",
+      "info": "Pega la URL de la Helvetica Neue Regular que subiste a Shopify. Admite WOFF2, WOFF, OTF y TTF."
+    },
+    {
+      "type": "url",
+      "id": "font_bold_url",
+      "label": "Fuente Bold: URL del archivo",
+      "info": "Pega la URL de tu Helvetica Neue Bold. Se utiliza en títulos y textos numerados."
+    },
+    {
+      "type": "header",
+      "content": "Marca central"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_watermark",
+      "label": "Mostrar marca central",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "watermark_image",
+      "label": "Logo de tu marca",
+      "info": "Un PNG transparente o SVG para conservar la forma del logo."
+    },
+    {
+      "type": "text",
+      "id": "watermark_text",
+      "label": "Nombre alternativo",
+      "info": "Si lo dejas vacío, se utiliza el nombre de tu tienda."
+    },
+    {
+      "type": "range",
+      "id": "watermark_opacity",
+      "label": "Opacidad de la marca",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "%",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "Colores y video"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "Fondo general",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "intro_background",
+      "label": "Fondo del primer tramo",
+      "default": "#F1EDE7"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color del texto",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "watermark_color",
+      "label": "Color de la marca central",
+      "default": "#E4DCD1"
+    },
+    {
+      "type": "checkbox",
+      "id": "video_autoplay",
+      "label": "Reproducir video al entrar",
+      "default": true,
+      "info": "Reproducción silenciosa. Se pausa al salir de pantalla; respeta reducir movimiento."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "opening",
+      "name": "01 · Comienzo",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 0
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Título",
+          "default": "De apuesta personal a construir nuestro propio camino."
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(1) CADA PERSONA TIENE SU PROPIO LENGUAJE CREATIVO. EL NUESTRO VIVE EN LAS PRENDAS: EN LOS COLORES, LAS FORMAS Y LOS DETALLES QUE ELEGIMOS PARA CONTAR QUIÉNES SOMOS.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "origins",
+      "name": "02 · Primeros pasos",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 268
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(2) CONSTRUIR ALGO PROPIO SIGNIFICA DAR EL PRIMER PASO SIN TENER TODAS LAS RESPUESTAS. SON IDEAS SOBRE UNA MESA, DÍAS DE PRUEBAS, CAMBIOS DE RUMBO Y MUCHAS HORAS PARA TRANSFORMAR LO QUE IMAGINAMOS EN ALGO REAL.</p><p>EN CADA ETAPA NOS ACOMPAÑA LA MISMA CONVICCIÓN: LAS COSAS QUE IMPORTAN SE CONSTRUYEN CON DEDICACIÓN, PACIENCIA Y PERSONAS QUE CREEN EN ELLAS.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        },
+        {
+          "type": "image_picker",
+          "id": "secondary_image",
+          "label": "Imagen secundaria"
+        },
+        {
+          "type": "url",
+          "id": "secondary_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "secondary_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "travel",
+      "name": "Foto de viaje",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 200
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "creative",
+      "name": "03 · Creatividad y GIF",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Título",
+          "default": "Las prendas son nuestras canciones; los eventos, conciertos donde todo cobra sentido."
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(3) PENSAMOS CADA COLECCIÓN COMO UNA NUEVA MANERA DE COMPARTIR NUESTRAS IDEAS.</p><p>UNA CONVERSACIÓN, UN VIAJE, UN RECUERDO O UN ENCUENTRO PUEDEN CAMBIAR LA FORMA EN QUE VEMOS EL MUNDO. DE AHÍ NACEN PRENDAS QUE HABLAN DE LO QUE SENTIMOS Y QUE ENCUENTRAN NUEVAS HISTORIAS EN QUIENES LAS LLEVAN.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        },
+        {
+          "type": "image_picker",
+          "id": "secondary_image",
+          "label": "GIF o imagen secundaria"
+        },
+        {
+          "type": "url",
+          "id": "secondary_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "secondary_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "values",
+      "name": "04 · Nuestros valores",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(4) CREAR TAMBIÉN ES APRENDER. REVISAMOS LO QUE HACEMOS, PROBAMOS OTRAS FORMAS Y NOS DAMOS ESPACIO PARA EVOLUCIONAR. QUEREMOS QUE CADA DECISIÓN Y CADA DETALLE CONSERVEN LA INTENCIÓN CON LA QUE EMPEZAMOS: HACER COSAS EN LAS QUE CREEMOS.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "campaign",
+      "name": "Campaña y detalle",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_overlay",
+          "label": "Mostrar detalle superpuesto",
+          "default": true
+        },
+        {
+          "type": "image_picker",
+          "id": "overlay_image",
+          "label": "Detalle superpuesto"
+        },
+        {
+          "type": "url",
+          "id": "overlay_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "overlay_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "community",
+      "name": "05 · Comunidad",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(5) UNA MARCA CRECE CON LAS PERSONAS QUE LA HACEN SUYA.</p><p>DETRÁS DE CADA PRENDA HAY UN EQUIPO; ALREDEDOR DE ELLA, UNA COMUNIDAD QUE APORTA SU PROPIA FORMA DE VIVIRLA. COMPARTIR IDEAS, MOMENTOS Y EXPERIENCIAS ES LO QUE CONVIERTE ESTE CAMINO EN ALGO QUE VA MÁS ALLÁ DE NOSOTROS.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        },
+        {
+          "type": "image_picker",
+          "id": "secondary_image",
+          "label": "Imagen secundaria"
+        },
+        {
+          "type": "url",
+          "id": "secondary_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "secondary_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "portrait",
+      "name": "Retrato grande",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "future",
+      "name": "06 · Video y futuro",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Título",
+          "default": "El futuro es nuestro."
+        },
+        {
+          "type": "richtext",
+          "id": "body",
+          "label": "Texto",
+          "default": "<p>(6) QUEREMOS SEGUIR EXPLORANDO, MEJORANDO LO QUE HACEMOS Y ABRIENDO ESPACIO A NUEVAS IDEAS. EL SIGUIENTE PASO CONSERVA LA ENERGÍA DEL PRIMERO: CREAR PRENDAS CON SENTIDO Y EXPERIENCIAS QUE VALGA LA PENA COMPARTIR.</p>",
+          "info": "Texto de ejemplo: reemplázalo por la historia de tu marca. Mantén una longitud similar para conservar el diseño."
+        },
+        {
+          "type": "video",
+          "id": "video",
+          "label": "Video de Shopify"
+        },
+        {
+          "type": "video_url",
+          "id": "video_link",
+          "label": "YouTube o Vimeo",
+          "accept": [
+            "youtube",
+            "vimeo"
+          ],
+          "default": "https://www.youtube.com/watch?v=_B7GlFNuHio",
+          "info": "El video de Shopify tiene prioridad si seleccionas ambos."
+        },
+        {
+          "type": "text",
+          "id": "video_title",
+          "label": "Título accesible del video",
+          "default": "Conoce nuestra historia"
+        }
+      ]
+    },
+    {
+      "type": "closing_detail",
+      "name": "Foto del cierre",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    },
+    {
+      "type": "closing_full",
+      "name": "Imagen final",
+      "settings": [
+        {
+          "type": "range",
+          "id": "gap_before",
+          "label": "Espacio anterior",
+          "min": 0,
+          "max": 400,
+          "step": 4,
+          "unit": "px",
+          "default": 100
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "url",
+          "id": "media_url",
+          "label": "URL alternativa",
+          "info": "Opcional. Usa la URL de un archivo de Shopify; permite GIF animado."
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Descripción de la imagen"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Sobre nosotros · EME",
+      "blocks": [
+        {
+          "type": "opening"
+        },
+        {
+          "type": "origins"
+        },
+        {
+          "type": "travel"
+        },
+        {
+          "type": "creative"
+        },
+        {
+          "type": "values"
+        },
+        {
+          "type": "campaign"
+        },
+        {
+          "type": "community"
+        },
+        {
+          "type": "portrait"
+        },
+        {
+          "type": "future"
+        },
+        {
+          "type": "closing_detail"
+        },
+        {
+          "type": "closing_full"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

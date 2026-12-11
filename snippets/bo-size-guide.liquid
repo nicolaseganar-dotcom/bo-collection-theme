@@ -1,0 +1,270 @@
+{% doc %}
+  Garment-to-garment size guidance. The caller validates this product's chart.
+  This snippet does not select a size or submit a product form.
+
+  @param {product} product - Current product.
+  @param {section} section - PDP section, including its WhatsApp settings.
+  @param {object} size_chart - Reviewed, product-specific measurement chart.
+  @param {boolean} size_chart_valid - True only for a chart approved by the caller.
+
+  @example
+  {% render 'bo-size-guide', product: product, section: section, size_chart: size_chart, size_chart_valid: size_chart_valid %}
+{% enddoc %}
+{%- liquid
+  assign size_is_bottom = false
+  assign size_product_title = product.title | downcase
+  if size_product_title contains 'pants' or size_product_title contains 'pantalon' or size_product_title contains 'pantalón'
+    assign size_is_bottom = true
+  endif
+  for size_product_tag in product.tags
+    assign size_tag = size_product_tag | downcase
+    if size_tag contains 'pantalon' or size_tag contains 'pantalón'
+      assign size_is_bottom = true
+    endif
+  endfor
+  if size_is_bottom
+    assign size_chart_valid = false
+  endif
+  assign size_fit = product.metafields.bo_details.calce.value | default: '' | downcase
+  assign size_fit_parts = size_fit | split: ','
+  assign size_fit_oversize = false
+  assign size_fit_boxy = false
+  for size_fit_part in size_fit_parts
+    assign size_fit_token = size_fit_part | strip
+    if size_fit_token == 'oversize' or size_fit_token == 'ancho oversize'
+      assign size_fit_oversize = true
+    endif
+    if size_fit_token == 'boxy'
+      assign size_fit_boxy = true
+    endif
+  endfor
+  assign size_whatsapp_number = section.settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-' | remove: '(' | remove: ')' | remove: '.'
+  assign size_product_url = request.origin | append: product.url
+-%}
+{%- capture size_guide_id -%}BoSizeGuide-{{ section.id }}-{{ product.id }}{%- endcapture -%}
+{%- capture size_safe_close -%}{% raw %}<\/{% endraw %}{%- endcapture -%}
+
+<div class="bo-size-guide" data-bo-size-guide data-product-id="{{ product.id | escape }}">
+  <p class="bo-size-guide__error" data-size-init-error role="alert" hidden>{{ 'bo_conversion.size_guide.loading_error' | t }}</p>
+  {% if size_chart_valid %}
+    <div class="bo-size-guide__intro">
+      <h3 id="{{ size_guide_id }}-heading">{{ 'bo_conversion.size_guide.heading' | t }}</h3>
+      <p>{{ 'bo_conversion.size_guide.intro' | t }}</p>
+    </div>
+
+    <form class="bo-size-guide__form" data-bo-size-form autocomplete="off" aria-labelledby="{{ size_guide_id }}-heading" novalidate>
+      <div class="bo-size-guide__fields">
+        <div>
+          <label for="{{ size_guide_id }}-width">{{ 'bo_conversion.size_guide.reference_width' | t }}</label>
+          <span id="{{ size_guide_id }}-width-help" class="bo-size-guide__field-help">{{ 'bo_conversion.size_guide.reference_width_help' | t }}</span>
+          <input id="{{ size_guide_id }}-width" type="text" inputmode="decimal" maxlength="9" autocomplete="off" required data-measure-width aria-describedby="{{ size_guide_id }}-width-help {{ size_guide_id }}-error">
+        </div>
+        <div>
+          <label for="{{ size_guide_id }}-length">{{ 'bo_conversion.size_guide.reference_length' | t }}</label>
+          <span id="{{ size_guide_id }}-length-help" class="bo-size-guide__field-help">{{ 'bo_conversion.size_guide.reference_length_help' | t }}</span>
+          <input id="{{ size_guide_id }}-length" type="text" inputmode="decimal" maxlength="9" autocomplete="off" required data-measure-length aria-describedby="{{ size_guide_id }}-length-help {{ size_guide_id }}-error">
+        </div>
+      </div>
+      <p id="{{ size_guide_id }}-error" class="bo-size-guide__error" data-size-error role="alert" tabindex="-1" hidden></p>
+      <button type="submit" class="bo-size-guide__button" data-size-compare disabled>{{ 'bo_conversion.size_guide.compare_action' | t }}</button>
+      <noscript><p>{{ 'bo_conversion.size_guide.no_script' | t }}</p></noscript>
+    </form>
+
+    <section class="bo-size-guide__results" data-size-results aria-live="polite" aria-atomic="true" aria-labelledby="{{ size_guide_id }}-results-heading" hidden>
+      <h3 id="{{ size_guide_id }}-results-heading" data-size-result-heading tabindex="-1">{{ 'bo_conversion.size_guide.results_heading' | t }}</h3>
+      <p data-size-result-explanation></p>
+      <div class="bo-size-guide__result-list" data-size-result-list></div>
+      <details class="bo-size-guide__alternatives" data-size-alternatives hidden>
+        <summary>{{ 'bo_conversion.size_guide.more_sizes' | t }}</summary>
+        <div class="bo-size-guide__result-list" data-size-alternative-list></div>
+      </details>
+      <p class="bo-size-guide__note">{{ 'bo_conversion.size_guide.result_note' | t }}</p>
+    </section>
+
+    <template data-size-result-template>
+      <article class="bo-size-result">
+        <h4 data-size-result-title></h4>
+        <p data-size-result-differences></p>
+        <p data-size-result-availability></p>
+        <button type="button" class="bo-size-guide__button" data-size-pick data-label-pattern="{{ 'bo_conversion.size_guide.choose_size' | t: size: '__SIZE__' | escape }}" disabled>{{ 'bo_conversion.size_guide.pick_pending' | t }}</button>
+      </article>
+    </template>
+  {% else %}
+    <p class="bo-size-guide__note">{{ 'bo_conversion.size_guide.no_chart' | t }}</p>
+    {% if section.settings.show_whatsapp and size_whatsapp_number != blank %}
+      {% capture size_whatsapp_message %}{% if size_is_bottom %}{{ 'bo_conversion.size_guide.bottom_whatsapp_message' | t }}{% else %}{{ 'bo_conversion.size_guide.whatsapp_message' | t }}{% endif %} {{ product.title }} — {{ size_product_url }}{% endcapture %}
+      <a class="bo-size-guide__button bo-size-guide__help" href="https://wa.me/{{ size_whatsapp_number | escape }}?text={{ size_whatsapp_message | strip | url_encode }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'bo_conversion.size_guide.whatsapp_accessible' | t | escape }}">{{ 'bo_conversion.size_guide.whatsapp_action' | t }}</a>
+    {% endif %}
+  {% endif %}
+
+  <details class="bo-size-guide__how">
+    <summary>{{ 'bo_conversion.size_guide.how_to_measure' | t }}</summary>
+  {% if size_is_bottom %}
+    <ol class="bo-size-guide__steps">
+      <li>{{ 'bo_conversion.size_guide.step_flat' | t }}</li>
+      <li>{{ 'bo_conversion.size_guide.bottom_step_compare' | t }}</li>
+    </ol>
+  {% else %}
+  <figure class="bo-size-guide__diagram">
+    <div class="bo-size-guide__drawing">
+      <svg viewBox="0 12 370 294" role="img" aria-labelledby="{{ size_guide_id }}-diagram-title {{ size_guide_id }}-diagram-desc" focusable="false">
+        <title id="{{ size_guide_id }}-diagram-title">{{ 'bo_conversion.size_guide.diagram_title' | t }}</title>
+        <desc id="{{ size_guide_id }}-diagram-desc">{{ 'bo_conversion.size_guide.diagram_description' | t }}</desc>
+        <path class="bo-measure-garment" d="M132 38C138 56 149 66 169 66S200 56 206 38L246 50C253 52 257 56 261 62L314 111Q319 116 314 121L287 142Q282 146 278 141L266 126V277Q266 284 259 284H79Q72 284 72 277V126L60 141Q56 146 51 142L24 121Q19 116 24 111L77 62C81 56 85 52 92 50Z"/>
+        <path class="bo-measure-seam" d="M138 40C145 59 155 72 169 72S193 59 200 40M29 108L62 134M309 108L276 134M74 274H264"/>
+        <path class="bo-measure-stitch" d="M32 105L65 131M306 105L273 131M74 278H264"/>
+        <path class="bo-measure-projection" d="M206 38H334M259 284H334"/>
+        <path class="bo-measure-dimension" d="M72 126H266M334 38V284"/>
+        <path class="bo-measure-arrow" d="M72 126l9-4v8ZM266 126l-9-4v8ZM334 38l-4 9h8ZM334 284l-4-9h8Z"/>
+        <circle class="bo-measure-point" cx="72" cy="126" r="3"/>
+        <circle class="bo-measure-point" cx="266" cy="126" r="3"/>
+        <circle class="bo-measure-point" cx="206" cy="38" r="3"/>
+        <circle class="bo-measure-point" cx="259" cy="284" r="3"/>
+        <circle class="bo-measure-badge" cx="169" cy="126" r="18"/>
+        <circle class="bo-measure-badge" cx="334" cy="161" r="18"/>
+        <text class="bo-measure-letter" x="169" y="133" text-anchor="middle">A</text>
+        <text class="bo-measure-letter" x="334" y="168" text-anchor="middle">B</text>
+      </svg>
+    </div>
+    <figcaption>
+      <dl class="bo-size-guide__legend">
+        <div><dt><span aria-hidden="true">A</span>{{ 'bo_conversion.size_guide.diagram_width_title' | t }}</dt><dd>{{ 'bo_conversion.size_guide.diagram_width_detail' | t }}</dd></div>
+        <div><dt><span aria-hidden="true">B</span>{{ 'bo_conversion.size_guide.diagram_length_title' | t }}</dt><dd>{{ 'bo_conversion.size_guide.diagram_length_detail' | t }}</dd></div>
+      </dl>
+      <p class="bo-size-guide__measure-note">{{ 'bo_conversion.size_guide.diagram_note' | t }}</p>
+      <p class="bo-size-guide__illustrative">{{ 'bo_conversion.size_guide.diagram_illustrative' | t }}</p>
+    </figcaption>
+  </figure>
+  {% unless size_chart_valid %}
+    {% if size_fit_oversize %}<p>{{ 'bo_conversion.size_guide.oversize' | t }}</p>{% endif %}
+    {% if size_fit_boxy %}<p>{{ 'bo_conversion.size_guide.boxy' | t }}</p>{% endif %}
+  {% endunless %}
+  {% endif %}
+  </details>
+
+  {% if size_chart_valid %}
+    <details class="bo-size-guide__table-details">
+      <summary>{{ 'bo_conversion.size_guide.table_toggle' | t }}</summary>
+      <p class="bo-size-guide__source">{{ 'bo_conversion.size_guide.source' | t }}</p>
+      {% if size_fit_oversize %}<p class="bo-size-guide__note">{{ 'bo_conversion.size_guide.oversize' | t }}</p>{% endif %}
+      {% if size_fit_boxy %}<p class="bo-size-guide__note">{{ 'bo_conversion.size_guide.boxy' | t }}</p>{% endif %}
+      <div class="bo-size-guide__table-wrap" tabindex="0" role="region" aria-label="{{ 'bo_conversion.size_guide.table_region' | t | escape }}">
+        <table class="bo-size-guide__table">
+          <caption>{{ 'bo_conversion.size_guide.table_caption' | t }}</caption>
+          <thead><tr>
+            <th scope="col">{{ 'bo_conversion.size_guide.size' | t }}</th>
+            <th scope="col">{{ 'bo_conversion.size_guide.width_cm' | t }}</th>
+            <th scope="col">{{ 'bo_conversion.size_guide.length_cm' | t }}</th>
+          </tr></thead>
+          <tbody>
+            {% for size_row in size_chart.rows %}
+              <tr><th scope="row">{{ size_row.size | escape }}</th><td>{{ size_row.values.chest_flat | escape }}</td><td>{{ size_row.values.garment_length | escape }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <script type="application/json" data-bo-size-chart>{{ size_chart | json | replace: '</', size_safe_close }}</script>
+  {% endif %}
+
+  <script type="application/json" data-bo-size-labels>{
+    "results_heading": {{ 'bo_conversion.size_guide.results_heading' | t | json | replace: '</', size_safe_close }},
+    "title_size": {{ 'bo_conversion.size_guide.title_size' | t | json | replace: '</', size_safe_close }},
+    "width": {{ 'bo_conversion.size_guide.width' | t | json | replace: '</', size_safe_close }},
+    "length": {{ 'bo_conversion.size_guide.length' | t | json | replace: '</', size_safe_close }},
+    "exact": {{ 'bo_conversion.size_guide.exact' | t | json | replace: '</', size_safe_close }},
+    "closest": {{ 'bo_conversion.size_guide.closest' | t | json | replace: '</', size_safe_close }},
+    "tradeoff": {{ 'bo_conversion.size_guide.tradeoff' | t | json | replace: '</', size_safe_close }},
+    "tradeoff_help": {{ 'bo_conversion.size_guide.tradeoff_help' | t | json | replace: '</', size_safe_close }},
+    "tie": {{ 'bo_conversion.size_guide.tie' | t | json | replace: '</', size_safe_close }},
+    "tie_help": {{ 'bo_conversion.size_guide.tie_help' | t | json | replace: '</', size_safe_close }},
+    "closest_help": {{ 'bo_conversion.size_guide.closest_help' | t | json | replace: '</', size_safe_close }},
+    "outside_range": {{ 'bo_conversion.size_guide.outside_range' | t | json | replace: '</', size_safe_close }},
+    "outside_range_help": {{ 'bo_conversion.size_guide.outside_range_help' | t | json | replace: '</', size_safe_close }},
+    "unavailable": {{ 'bo_conversion.size_guide.unavailable' | t | json | replace: '</', size_safe_close }},
+    "sold_out": {{ 'bo_conversion.size_guide.sold_out' | t | json | replace: '</', size_safe_close }},
+    "not_offered": {{ 'bo_conversion.size_guide.not_offered' | t | json | replace: '</', size_safe_close }},
+    "unknown": {{ 'bo_conversion.size_guide.unknown' | t | json | replace: '</', size_safe_close }},
+    "choose_size": {{ 'bo_conversion.size_guide.choose_size' | t: size: '__SIZE__' | json | replace: '</', size_safe_close }},
+    "width_delta": {{ 'bo_conversion.size_guide.width_delta' | t | json | replace: '</', size_safe_close }},
+    "length_delta": {{ 'bo_conversion.size_guide.length_delta' | t | json | replace: '</', size_safe_close }},
+    "width_wider": {{ 'bo_conversion.size_guide.width_wider' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "width_narrower": {{ 'bo_conversion.size_guide.width_narrower' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "width_same": {{ 'bo_conversion.size_guide.width_same' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "length_longer": {{ 'bo_conversion.size_guide.length_longer' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "length_shorter": {{ 'bo_conversion.size_guide.length_shorter' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "length_same": {{ 'bo_conversion.size_guide.length_same' | t: value: '__VALUE__' | json | replace: '</', size_safe_close }},
+    "invalid_input": {{ 'bo_conversion.size_guide.invalid_input' | t | json | replace: '</', size_safe_close }},
+    "available": {{ 'bo_conversion.size_guide.available' | t | json | replace: '</', size_safe_close }},
+    "size": {{ 'bo_conversion.size_guide.size' | t | json | replace: '</', size_safe_close }},
+    "width_cm": {{ 'bo_conversion.size_guide.width_cm' | t | json | replace: '</', size_safe_close }},
+    "length_cm": {{ 'bo_conversion.size_guide.length_cm' | t | json | replace: '</', size_safe_close }},
+    "invalid": {{ 'bo_conversion.size_guide.invalid' | t | json | replace: '</', size_safe_close }},
+    "no_result": {{ 'bo_conversion.size_guide.no_result' | t | json | replace: '</', size_safe_close }},
+    "choose_error": {{ 'bo_conversion.size_guide.choose_error' | t | json | replace: '</', size_safe_close }},
+    "loading_error": {{ 'bo_conversion.size_guide.loading_error' | t | json | replace: '</', size_safe_close }}
+  }</script>
+</div>
+
+<style>
+  .bo-size-guide { width: 100%; max-width: 520px; min-width: 0; margin-inline: auto; color: #171717; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .bo-size-guide *, .bo-size-guide *::before, .bo-size-guide *::after { box-sizing: border-box; }
+  .bo-size-guide [hidden] { display: none !important; }
+  .bo-size-guide h3 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; }
+  .bo-size-guide h4 { margin: 0 0 6px; font-size: 17px; line-height: 1.3; font-weight: 600; }
+  .bo-size-guide p { margin: 0 0 10px; }
+  .bo-size-guide__how, .bo-size-guide__table-details, .bo-size-guide__alternatives { margin: 10px 0; }
+  .bo-size-guide :is(.bo-size-guide__how, .bo-size-guide__table-details, .bo-size-guide__alternatives) > summary { min-height: 44px; padding: 10px 12px; border: 1px solid #b5b5b5; cursor: pointer; font-weight: 600; }
+  .bo-size-guide__table-details[open] > summary { margin-bottom: 10px; }
+  .bo-size-original-guide > summary { min-height: 44px; padding: 10px 14px; cursor: pointer; }
+  .bo-size-guide__diagram { width: 100%; max-width: 440px; margin: 16px auto 22px; border: 1px solid #e3e2dc; border-radius: 12px; overflow: hidden; background: #f7f6f2; }
+  .bo-size-guide__drawing { padding: 4px 4px 0; }
+  .bo-size-guide__diagram svg { display: block; width: 100%; height: auto; color: #20231f; }
+  .bo-measure-garment { fill: #fff; stroke: #878b83; stroke-width: 1.6; stroke-linejoin: round; }
+  .bo-measure-seam { fill: none; stroke: #b7bab2; stroke-width: 1.2; stroke-linecap: round; }
+  .bo-measure-stitch { fill: none; stroke: #c5c8c0; stroke-width: 1; stroke-dasharray: 2 3; }
+  .bo-measure-projection { fill: none; stroke: #8d9388; stroke-width: 1; stroke-dasharray: 4 4; }
+  .bo-measure-dimension { fill: none; stroke: #20231f; stroke-width: 1.6; }
+  .bo-measure-arrow, .bo-measure-point, .bo-measure-badge { fill: #20231f; }
+  .bo-measure-letter { fill: #fff; font: 600 20px Arial, sans-serif; }
+  .bo-size-guide__diagram figcaption { padding: 0 16px 16px; font-size: 13px; }
+  .bo-size-guide__legend { margin: 0 0 14px; padding: 0; border-top: 1px solid #e3e2dc; }
+  .bo-size-guide__legend > div { position: relative; padding: 12px 0 12px 36px; }
+  .bo-size-guide__legend > div + div { border-top: 1px solid #e3e2dc; }
+  .bo-size-guide__legend dt { font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .bo-size-guide__legend dt span { position: absolute; inset-inline-start: 0; top: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #20231f; color: #fff; font-size: 13px; }
+  .bo-size-guide__legend dd { margin: 2px 0 0; color: #4a4e46; line-height: 1.45; }
+  .bo-size-guide p.bo-size-guide__measure-note { margin: 0; line-height: 1.5; }
+  .bo-size-guide p.bo-size-guide__illustrative { margin: 10px 0 0; color: #5d6258; font-size: 12px; line-height: 1.4; }
+  .bo-size-guide__steps { margin: 0 0 22px; padding-inline-start: 22px; }
+  .bo-size-guide__steps li + li { margin-top: 10px; }
+  .bo-size-guide__source, .bo-size-guide__note { font-size: 13px; }
+  .bo-size-guide__table-wrap { width: 100%; min-width: 0; overflow-x: auto; margin-bottom: 12px; }
+  .bo-size-guide__table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: start; }
+  .bo-size-guide__table caption { padding-bottom: 10px; text-align: start; font-weight: 600; }
+  .bo-size-guide__table th, .bo-size-guide__table td { padding: 10px 8px; border-bottom: 1px solid #d5d5d5; vertical-align: top; }
+  .bo-size-guide__table thead th { font-weight: 600; }
+  .bo-size-guide__table tbody th { font-weight: 500; }
+  .bo-size-guide__form { margin: 0; }
+  .bo-size-guide__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .bo-size-guide__fields > div { display: flex; flex-direction: column; min-width: 0; }
+  .bo-size-guide__fields label { font-size: 14px; font-weight: 600; }
+  .bo-size-guide__field-help { margin-bottom: 6px; color: #525252; font-size: 12px; }
+  .bo-size-guide__fields input { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: auto; padding: 10px 12px; border: 1px solid #707070; border-radius: 2px; background: #fff; color: #171717; font: inherit; font-size: 16px; }
+  .bo-size-guide__fields input[aria-invalid="true"] { border-color: #9b1c1c; }
+  .bo-size-guide__error { color: #9b1c1c; }
+  .bo-size-guide__button { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-width: 44px; min-height: 44px; padding: 10px 16px; border: 1px solid #171717; border-radius: 2px; background: #171717; color: #fff; font: inherit; line-height: 1.4; text-align: center; text-decoration: none; cursor: pointer; white-space: normal; }
+  .bo-size-guide__form > .bo-size-guide__button, .bo-size-result > .bo-size-guide__button { width: 100%; }
+  .bo-size-guide__button:disabled { border-color: #b5b5b5; background: #ededed; color: #595959; cursor: not-allowed; }
+  .bo-size-guide :focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+  .bo-size-guide__results { margin-top: 16px; }
+  .bo-size-guide__result-list { display: grid; gap: 8px; }
+  .bo-size-guide__result-list:not(:empty) { margin: 10px 0; }
+  .bo-size-guide .bo-size-result { min-width: 0; padding: 12px; border: 1px solid #b5b5b5; border-radius: 3px; }
+  .bo-size-guide .bo-size-result--closest { border-color: #171717; background: #f6f6f4; }
+  @media (max-width: 479px) {
+    .bo-size-guide__button { width: 100%; }
+    .bo-size-guide__table th, .bo-size-guide__table td { padding-inline: 5px; }
+  }
+</style>

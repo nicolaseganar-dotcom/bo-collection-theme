@@ -1,0 +1,101 @@
+{% doc %}
+  Shows express delivery coverage in the announcement bar for the Chilean market.
+  @param {string} header_id - Unique ID of the header section.
+  @param {string} label - Localized label for the announcement bar.
+  @param {string} title - Localized dialog title.
+  @param {string} coverage - Localized description of eligible items and delivery area.
+  @param {string} more - Localized shipping information link.
+{% enddoc %}
+{%- if settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' -%}
+  {%- assign popover_id = header_id | append: '-express' -%}
+  <button type="button" class="bo-header-express" popovertarget="{{ popover_id }}" aria-controls="{{ popover_id }}">
+    <span>{{ label | escape }}</span>
+  </button>
+  <div popover="auto" id="{{ popover_id }}" class="bo-express-popover" role="dialog" aria-labelledby="{{ popover_id }}-title">
+    <h2 id="{{ popover_id }}-title">{{ title | escape }}</h2>
+    <button type="button" class="bo-express-popover__close" popovertarget="{{ popover_id }}" popovertargetaction="hide" aria-label="{{ 'actions.close' | t | escape }}">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <p>{{ coverage | escape }}</p>
+    {%- if pages.informacion != blank -%}
+      <a href="{{ pages.informacion.url }}">{{ more | escape }} <span aria-hidden="true">↗</span></a>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .eme-header .eme-header__ticker .bo-header-express {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    flex: none;
+    gap: 6px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .eme-header__ticker { position: relative; }
+  .bo-ticker-express { font-weight: inherit; text-transform: uppercase; }
+  html[data-bo-delivery-zone="regions"] .bo-ticker-express { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .eme-header .eme-header__ticker .bo-header-express { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+    .bo-header-express > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bo-ticker-express { display: none; }
+  }
+  .eme-header .bo-header-express:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+  .eme-header .bo-header-express:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .eme-header .bo-express-popover {
+    position: fixed;
+    inset: max(50px, calc(env(safe-area-inset-top) + 36px)) 16px auto auto;
+    box-sizing: border-box;
+    width: min(310px, calc(100vw - 32px));
+    margin: 0;
+    padding: 20px;
+    border: 1px solid #dcdcdc;
+    border-radius: 10px;
+    background: #fff;
+    color: #131313;
+    box-shadow: 0 8px 25px rgb(0 0 0 / 10%);
+    text-align: start;
+    white-space: normal;
+  }
+  .eme-header .bo-express-popover h2 {
+    margin: 0 26px 8px 0;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+  }
+  .eme-header .bo-express-popover p { margin: 0; font-size: 13px; line-height: 1.45; }
+  .eme-header .bo-express-popover a {
+    display: inline-block;
+    padding-block: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .eme-header .bo-express-popover__close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    color: inherit;
+  }
+  .bo-express-popover:not(:popover-open),
+  html[data-bo-delivery-zone="regions"] .eme-header .eme-header__ticker :is(.bo-header-express, .bo-express-popover) { display: none; }
+  @media (max-width: 640px) {
+    .eme-header .eme-header__ticker .bo-header-express { gap: 4px; padding-inline: 8px; }
+  }
+{% endstylesheet %}

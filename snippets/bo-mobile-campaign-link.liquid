@@ -1,0 +1,36 @@
+{% doc %}
+  Links the active mobile category to its own Black campaign collection.
+  @param {collection} category - Collection selected for the navigation tab.
+  @param {string} category_label - Name shown on that navigation tab.
+  @param {string} campaign_url - Merchant's main campaign destination.
+  @param {string} campaign_label - Merchant's campaign link text.
+  @example
+  {% render 'bo-mobile-campaign-link', category: collections['mujer'], category_label: section.settings.women_title, campaign_url: section.settings.archive_url, campaign_label: section.settings.archive_label %}
+{% enddoc %}
+{%- liquid
+  assign destination = campaign_url | split: '#' | first | remove_first: request.origin
+  assign black_destination = routes.all_products_collection_url | append: '?view=bo-black'
+-%}
+{%- if category.url != blank and campaign_label != blank -%}
+  {%- if destination == black_destination or destination == '/collections/all?view=bo-black' -%}
+    <a class="bo-mobile-campaign-link bo-event-link" href="{{ category.url | escape }}?view=bo-black">
+      <span>{{ campaign_label | escape }} <span class="visually-hidden">· {{ category_label | default: category.title | escape }}</span></span>
+      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </a>
+  {%- endif -%}
+{%- endif -%}
+{% stylesheet %}
+  .eme-header--reference .bo-header-tabpanel .bo-mobile-campaign-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin: -6px 0 12px;
+    border-bottom: 1px solid rgb(0 0 0 / .12);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .bo-mobile-campaign-link svg { flex: 0 0 16px; }
+{% endstylesheet %}

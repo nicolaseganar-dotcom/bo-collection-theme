@@ -1,0 +1,1968 @@
+{%- liquid
+  assign eme_color_palette = 'white:#ffffff|blanco:#ffffff|black:#000000|negro:#000000|navy:#14243a|marino:#14243a|blue:#41507f|azul:#41507f|green:#5f894e|verde:#5f894e|forest:#466854|red:#d53031|rojo:#d53031|cherry:#b6262d|yellow:#ebd25a|amarillo:#ebd25a|brown:#614836|cafe:#614836|café:#614836|marron:#614836|grey:#858585|gray:#858585|gris:#858585|beige:#ddd9d4|sand:#ddd9d4|crudo:#ddd9d4|cream:#ddd9d4|pink:#d8a8b4|rosa:#d8a8b4|mauve:#a990af|lila:#a990af|purple:#a990af' | split: '|'
+  assign active_filter_count = 0
+  assign size_filter = nil
+  assign color_filter = nil
+  assign current_sort = search.sort_by
+
+  if current_sort == blank
+    assign current_sort = search.default_sort_by
+  endif
+
+  for filter in search.filters
+    assign filter_label_downcase = filter.label | downcase
+
+    if filter.active_values.size > 0
+      assign active_filter_count = active_filter_count | plus: filter.active_values.size
+    endif
+
+    if filter.type == 'price_range'
+      if filter.min_value.value != blank or filter.max_value.value != blank
+        assign active_filter_count = active_filter_count | plus: 1
+      endif
+    endif
+
+    if size_filter == nil
+      if filter_label_downcase contains 'talla' or filter_label_downcase contains 'size' or filter_label_downcase contains 'tamaño' or filter_label_downcase contains 'tamano'
+        assign size_filter = filter
+      endif
+    endif
+
+    if color_filter == nil
+      if filter_label_downcase contains 'color' or filter_label_downcase contains 'colour' or filter_label_downcase contains 'tono'
+        assign color_filter = filter
+      endif
+    endif
+  endfor
+
+  assign product_media_limit = section.settings.product_media_limit | default: 12
+  assign eme_font_stack = '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  if section.settings.font_regular_url != blank
+    assign eme_font_stack = '"EmeSearchFont", "Helvetica Neue", Helvetica, Arial, sans-serif'
+  endif
+  assign eme_quick_add_glass_alpha = section.settings.quick_add_glass_opacity | default: 92 | times: 0.01
+  assign eme_discount_badge_background_alpha = section.settings.discount_badge_background | color_modify: 'alpha', eme_quick_add_glass_alpha
+  assign product_only_results = false
+  if search.types.size == 1 and search.types.first == 'product'
+    assign product_only_results = true
+  endif
+  assign encoded_terms = search.terms | url_encode
+  assign products_only_url = routes.search_url | append: '?q=' | append: encoded_terms | append: '&type=product&options%5Bprefix%5D=last'
+  assign clear_filters_url = products_only_url
+  if current_sort != blank
+    assign encoded_sort = current_sort | url_encode
+    assign clear_filters_url = clear_filters_url | append: '&sort_by=' | append: encoded_sort
+  endif
+-%}
+
+<section id="EmeSearch-{{ section.id }}" class="eme-search-v4" data-eme-search-v4
+  data-section-id="{{ section.id }}" data-result-count="{{ search.results_count }}" data-search-terms="{{ search.terms | escape }}"
+  data-search-types="{{ search.types | join: ',' | escape }}" data-performed="{{ search.performed }}"
+  data-default-sort="{{ search.default_sort_by | escape }}" data-default-image-view="{{ section.settings.default_image_view | default: 'model' }}"
+  data-infinite-scroll="{% if section.settings.enable_infinite_scroll %}true{% else %}false{% endif %}" aria-busy="false">
+  <style>
+    {% if section.settings.font_regular_url != blank %}
+      @font-face { font-family: 'EmeSearchFont'; src: url('{{ section.settings.font_regular_url }}'); font-style: normal; font-weight: 400; font-display: swap; }
+    {% endif %}
+    {% if section.settings.font_bold_url != blank %}
+      @font-face { font-family: 'EmeSearchFont'; src: url('{{ section.settings.font_bold_url }}'); font-style: normal; font-weight: 700; font-display: swap; }
+    {% endif %}
+  #EmeSearch-{{ section.id }} {
+    --eme-bg: {{ section.settings.background }};
+    --eme-text: {{ section.settings.text_color }};
+    --eme-line: {{ section.settings.line_color }};
+    --eme-card-bg: {{ section.settings.card_background }};
+    --eme-columns: {{ section.settings.desktop_columns }};
+    --eme-product-fit: {{ section.settings.image_fit }};
+    --eme-font-family: {{ eme_font_stack }};
+    --eme-ui-weight: 400;
+    --eme-product-weight: 400;
+    --eme-price-weight: 400;
+    --eme-quick-add-glass-alpha: {{ eme_quick_add_glass_alpha }};
+    --eme-sale-price: {{ section.settings.sale_price_color }};
+    --eme-title-size: {{ section.settings.title_size }}px;
+    --eme-price-size: {{ section.settings.price_size }}px;
+    --eme-header-space: 0px;
+    color: var(--eme-text);
+    background: var(--eme-bg);
+    font: 400 13px/18px var(--eme-font-family);
+    isolation: isolate;
+  }
+  #EmeSearch-{{ section.id }} *, #EmeSearch-{{ section.id }} *::before, #EmeSearch-{{ section.id }} *::after { box-sizing: border-box; }
+  #EmeSearch-{{ section.id }} [hidden] { display: none !important; }
+  #EmeSearch-{{ section.id }} button, #EmeSearch-{{ section.id }} input { font-family: inherit; }
+  #EmeSearch-{{ section.id }} button { -webkit-tap-highlight-color: transparent; }
+  #EmeSearch-{{ section.id }} :where(button, a, input):focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__hidden,
+  #EmeSearch-{{ section.id }} .visually-hidden {
+    position: absolute !important; width: 1px !important; height: 1px !important;
+    overflow: hidden !important; clip-path: inset(50%) !important;
+    white-space: nowrap !important; padding: 0 !important; border: 0 !important;
+  }
+  #EmeSearch-{{ section.id }} .eme-search-v4__wrap { padding: max(var(--eme-header-space), {{ section.settings.top_space_desktop }}px) 24px 32px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__hero { padding: 32px 0; text-align: center; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__title { margin: 0 0 16px; color: inherit; font: 400 22px/24px var(--eme-font-family); letter-spacing: -.04em; text-transform: uppercase; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__subtitle { margin: 0; color: inherit; font: 400 13px/18px var(--eme-font-family); letter-spacing: -.04em; text-transform: uppercase; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__search-form { display: flex; max-width: 480px; margin: 20px auto 0; border-bottom: 1px solid var(--eme-line); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__search-form input[type=search] { width: 100%; min-width: 0; height: 44px; padding: 8px; color: inherit; background: transparent; border: 0; border-radius: 0; font-size: 16px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__search-form button { border: 0; background: transparent; color: inherit; padding: 8px 12px; font-size: 11px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__toolbar { display: flex; justify-content: flex-end; gap: 12px; min-height: 40px; padding-top: 8px; border-top: .75px solid var(--eme-line); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-buttons { display: flex; gap: 4px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-button,
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 32px; padding: 4px 8px; border: 1px solid rgba(255,255,255,.2);
+    border-radius: 4px; background: linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,.05),transparent);
+    box-shadow: 0 2px 2px rgba(0,0,0,.1); color: inherit; font: 400 11px/14px var(--eme-font-family);
+    cursor: pointer; backdrop-filter: blur(21px); -webkit-backdrop-filter: blur(21px);
+  }
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-button { width: 32px; padding: 4px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: .9; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-button[aria-pressed=true],
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-button:hover,
+  #EmeSearch-{{ section.id }} .eme-search-v4__view-button:hover { background: #f1ede7; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-count { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; color: white; background: var(--eme-text); border-radius: 50%; font-size: 9px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__active-filters { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 8px; border: 1px solid var(--eme-line); border-radius: 4px; color: inherit; font-size: 11px; text-decoration: none; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__clear-button { border: 0; padding: 4px; color: inherit; background: transparent; font-size: 11px; text-decoration: underline; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__grid-wrap { padding-top: 16px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__grid { display: grid; grid-template-columns: repeat(var(--eme-columns),minmax(0,1fr)); gap: 12px; }
+  #EmeSearch-{{ section.id }} .eme-product-card { display: flex; min-width: 0; flex-direction: column; }
+  #EmeSearch-{{ section.id }} .eme-product-card__media { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: var(--eme-card-bg); }
+  #EmeSearch-{{ section.id }} .eme-product-card__carousel { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; touch-action: pan-y pinch-zoom; cursor: grab; }
+  #EmeSearch-{{ section.id }} .eme-product-card__carousel.is-dragging { cursor: grabbing; }
+  #EmeSearch-{{ section.id }} .eme-product-card__track { display: flex; height: 100%; transition: transform 280ms ease; }
+  #EmeSearch-{{ section.id }} .eme-product-card__slide { display: block; flex: 0 0 100%; width: 100%; height: 100%; }
+  #EmeSearch-{{ section.id }} .eme-product-card__slide img,
+  #EmeSearch-{{ section.id }} .eme-product-card__placeholder { display: block; width: 100%; height: 100%; object-fit: var(--eme-product-fit); object-position: center; user-select: none; pointer-events: none; -webkit-user-drag: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; color: inherit; background: transparent; opacity: 0; transform: translateY(-50%); cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-product-card__arrow--previous { left: 4px; }
+  #EmeSearch-{{ section.id }} .eme-product-card__arrow--next { right: 4px; }
+  #EmeSearch-{{ section.id }} .eme-product-card__arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1; }
+  #EmeSearch-{{ section.id }} .eme-product-card__bookmark { position: absolute; top: 8px; right: 8px; z-index: 3; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 4px; background: rgba(255,255,255,.3); color: inherit; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-product-card__bookmark svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.1; }
+  #EmeSearch-{{ section.id }} .eme-product-card__bookmark[aria-pressed=true] svg { fill: currentColor; }
+  #EmeSearch-{{ section.id }} .eme-product-card__badges { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; align-items: flex-start; flex-direction: column; gap: 5px; max-width: calc(100% - 48px); pointer-events: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__badge { padding: 7px 9px; border-radius: 4px; color: var(--eme-badge-color,#000); background: var(--eme-badge-bg,rgba(255,255,255,.8)); font-size: 11px; line-height: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #EmeSearch-{{ section.id }} .eme-product-card__badge[data-bo-action-badge] { box-sizing: border-box; max-width: 100%; padding: 5px 6px; overflow-wrap: anywhere; white-space: normal; line-height: 1.2; }
+  #EmeSearch-{{ section.id }} .eme-product-card__quick-add { position: absolute; bottom: 10px; right: 10px; left: 10px; z-index: 4; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity 150ms ease,transform 150ms ease,visibility 150ms; }
+  #EmeSearch-{{ section.id }} .eme-product-card__quick-add form { display: block; margin: 0; }
+  #EmeSearch-{{ section.id }} .eme-product-card__quick-add-bar,
+  #EmeSearch-{{ section.id }} .eme-product-card__single-add { display: flex; align-items: center; width: 100%; min-height: 44px; border: 0; border-radius: 4px; background: rgba(255,255,255,var(--eme-quick-add-glass-alpha)); color: inherit; backdrop-filter: blur(21px); -webkit-backdrop-filter: blur(21px); font: 400 11px/14px var(--eme-font-family); }
+  #EmeSearch-{{ section.id }} .eme-product-card__single-add { justify-content: center; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-product-card__quick-add-label { padding: 0 12px; text-transform: uppercase; }
+  #EmeSearch-{{ section.id }} .eme-product-card__sizes { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__sizes::-webkit-scrollbar { display: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__size { flex: 1 0 29px; height: 44px; padding: 0 4px; border: 0; color: inherit; background: transparent; font-size: 11px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-product-card__size:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+  #EmeSearch-{{ section.id }} .eme-product-card__size:disabled { color: #a1a1a1; text-decoration: line-through; cursor: not-allowed; }
+  #EmeSearch-{{ section.id }} [data-eme-add-button][aria-disabled="true"], #EmeSearch-{{ section.id }} [data-eme-mobile-toggle][aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__cart-recovery { position: fixed; z-index: 30; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); max-height: 45dvh; overflow: auto; padding: 14px 16px; border: 1px solid #aaa; background: #fff; color: #111; box-shadow: 0 4px 24px #0002; font-size: 13px; line-height: 1.5; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__cart-recovery[hidden] { display: none; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__cart-recovery p { margin: 0 0 8px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__cart-recovery-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__cart-recovery :is(a,button) { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 0; color: inherit; text-decoration: underline; background: none; border: 0; font: inherit; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-product-card__mobile-add { display: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__details { padding-top: 8px; }
+  #EmeSearch-{{ section.id }} .eme-product-card__title-row { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  #EmeSearch-{{ section.id }} .eme-product-card__title { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font: 400 var(--eme-title-size)/18px var(--eme-font-family); letter-spacing: -.04em; text-decoration: none; }
+  #EmeSearch-{{ section.id }} .eme-product-card__title:hover { text-decoration: underline; }
+  #EmeSearch-{{ section.id }} .eme-product-card__price { display: flex; flex-wrap: wrap; gap: 0 4px; font: 400 var(--eme-price-size)/18px var(--eme-font-family); letter-spacing: -.04em; }
+  #EmeSearch-{{ section.id }} .eme-product-card__price s { color: #aaa; }
+  #EmeSearch-{{ section.id }} .eme-product-card__price.is-sale span { color: var(--eme-sale-price); }
+  #EmeSearch-{{ section.id }} .eme-product-card__swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; min-height: 11px; }
+  #EmeSearch-{{ section.id }} .eme-product-card__swatch-link { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: inherit; }
+  #EmeSearch-{{ section.id }} .eme-product-card__swatch { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,.1); background: var(--swatch-color,#ddd); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 32px 0 0; font-size: 11px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__pagination-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px; color: inherit; text-decoration: none; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__pagination-disabled { color: #aaa; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__pagination.is-infinite { min-height: 32px; padding: 12px 0 0; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__spinner { display: block; width: 12px; height: 12px; border: 1px solid #ddd; border-right-color: #888; border-radius: 50%; animation: eme-search-spin 800ms linear infinite; }
+  @keyframes eme-search-spin { to { transform: rotate(360deg); } }
+  #EmeSearch-{{ section.id }} .eme-search-v4__empty { display: grid; place-items: center; min-height: 280px; padding: 32px 12px; text-align: center; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__empty h2 { font-size: 18px; font-weight: 400; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__empty a { color: inherit; font-size: 11px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__recovery { max-width: 560px; margin: 24px auto 0; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__recovery h3 { margin: 0 0 12px; font-size: 14px; font-weight: 400; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__recovery ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__recovery a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--eme-line); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__recovery a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-panel { position: fixed; inset: auto 0 0 auto; width: 420px; max-width: 100%; max-height: calc(100dvh - var(--eme-dialog-header,16px)); margin: 0; padding: 19px; overflow: hidden; border: 0; background: transparent; color: inherit; font: 400 11px/14px var(--eme-font-family); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-panel::backdrop { background: rgba(255,255,255,.08); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-form { display: flex; flex-direction: column; max-height: calc(100dvh - var(--eme-dialog-header,16px) - 38px); margin: 0; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-scroll { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 2px 2px 0; scrollbar-width: thin; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-card { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; padding: 30px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,.05),transparent); box-shadow: 0 2px 2px rgba(0,0,0,.1); backdrop-filter: blur(21px); -webkit-backdrop-filter: blur(21px); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-card-title { padding-top: 3px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-list { display: flex; flex-direction: column; gap: 7px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-option { display: flex; align-items: center; gap: 7px; min-height: 18px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-option input,
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option input,
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-circle { width: 13px; height: 13px; border-radius: 50%; background: #ddd; flex-shrink: 0; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-option input:checked + .eme-search-v4__sort-circle { background: #000; box-shadow: inset 0 0 0 3px #ddd; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option { position: relative; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option span { display: block; padding: 4px; border-bottom: 1px solid transparent; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option input:checked + span { border-bottom-color: currentColor; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option input:disabled + span { color: #aaa; cursor: not-allowed; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-grid { display: flex; flex-wrap: wrap; gap: 13px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #d1d5db; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option > span:first-of-type { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--eme-filter-color); }
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option input:checked + span { outline: 1px solid #111; outline-offset: 3px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option input:disabled + span { opacity: .3; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__sort-option input:focus-visible + span,
+  #EmeSearch-{{ section.id }} .eme-search-v4__size-option input:focus-visible + span,
+  #EmeSearch-{{ section.id }} .eme-search-v4__color-option input:focus-visible + span { outline: 1px solid currentColor; outline-offset: 3px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__general-values { display: flex; flex-direction: column; gap: 8px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__general-option { display: flex; align-items: center; gap: 7px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__general-option-count { margin-left: auto; color: #777; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__price-fields { display: grid; gap: 8px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__price-fields input { min-width: 0; width: 100%; height: 34px; border: 1px solid #ddd; border-radius: 4px; background: rgba(255,255,255,.6); color: inherit; padding: 8px; font-size: 12px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 10px; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-footer button { min-height: 36px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: #f1ede7; color: inherit; font-size: 11px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-footer button:disabled { opacity: .4; cursor: default; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__filter-close { position: absolute; top: 0; right: 4px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f1ede7; color: inherit; font-size: 18px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 75dvh; margin: 0; padding: 28px 18px max(16px,env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; color: inherit; background: #fff; font: 400 12px/16px var(--eme-font-family); }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet::backdrop { background: rgba(0,0,0,.45); }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__handle { position: absolute; top: 10px; left: calc(50% - 50px); width: 100px; height: 4px; border-radius: 4px; background: #eee; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__close { position: absolute; top: 3px; right: 8px; width: 44px; height: 44px; border: 0; color: inherit; background: transparent; font-size: 20px; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__summary { padding: 20px 4px 16px; text-align: center; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__summary h2 { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__summary p { margin: 8px 0; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__summary a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px; color: inherit; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__form { margin: 0; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__add-error { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #e2c6c6; border-radius: 4px; background: #fff6f6; color: #8b2424; font-size: 13px; line-height: 1.4; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__add-error[hidden] { display: none; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__sizes { display: flex; flex-direction: column; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__size,
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__single-add { display: block; width: 100%; min-height: 50px; border: 0; background: transparent; color: inherit; font: inherit; text-transform: uppercase; cursor: pointer; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__size:disabled { color: #aaa; text-decoration: line-through; cursor: not-allowed; }
+  #EmeSearch-{{ section.id }} .eme-mobile-sheet__size:hover:not(:disabled) { background: #f6f6f6; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__toast { position: fixed; left: 50%; bottom: max(24px,env(safe-area-inset-bottom)); z-index: 10000; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 4px; background: #111; color: #fff; text-align: center; opacity: 0; visibility: hidden; transform: translate(-50%,8px); font-size: 12px; transition: opacity 180ms,transform 180ms; }
+  #EmeSearch-{{ section.id }}.is-toast-visible .eme-search-v4__toast { opacity: 1; visibility: visible; transform: translate(-50%,0); }
+  #EmeSearch-{{ section.id }}[aria-busy=true] .eme-search-v4__grid { opacity: .45; pointer-events: none; }
+  #EmeSearch-{{ section.id }} .eme-search-v4__grid { transition: opacity 160ms; }
+  html.eme-search-dialog-open, body.eme-search-dialog-open { overflow: hidden; overscroll-behavior: none; }
+  @media (hover:hover) and (pointer:fine) {
+    #EmeSearch-{{ section.id }} .eme-product-card:hover .eme-product-card__quick-add,
+    #EmeSearch-{{ section.id }} .eme-product-card:focus-within .eme-product-card__quick-add { opacity: 1; visibility: visible; transform: none; }
+    #EmeSearch-{{ section.id }} .eme-product-card:hover .eme-product-card__arrow,
+    #EmeSearch-{{ section.id }} .eme-product-card:focus-within .eme-product-card__arrow { opacity: 1; }
+  }
+  @media (max-width:1023px) { #EmeSearch-{{ section.id }} .eme-search-v4__grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+  @media (max-width:767px) {
+    #EmeSearch-{{ section.id }} .eme-search-v4__wrap { padding: max(var(--eme-header-space), {{ section.settings.top_space_mobile }}px) 24px 32px; }
+    #EmeSearch-{{ section.id }} .eme-search-v4__grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #EmeSearch-{{ section.id }} .eme-product-card__quick-add,
+    #EmeSearch-{{ section.id }} .eme-product-card__arrow { display: none; }
+    #EmeSearch-{{ section.id }} .eme-product-card__mobile-add { position: absolute; bottom: 0; right: 0; z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; }
+    #EmeSearch-{{ section.id }} .eme-product-card__mobile-add > span { width: 28px; height: 28px; border-radius: 4px; background: rgba(255,255,255,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none; }
+    #EmeSearch-{{ section.id }} .eme-product-card__mobile-add::before,
+    #EmeSearch-{{ section.id }} .eme-product-card__mobile-add::after { content: ''; position: absolute; z-index: 1; width: 12px; height: 1px; background: currentColor; pointer-events: none; }
+    #EmeSearch-{{ section.id }} .eme-product-card__mobile-add::after { transform: rotate(90deg); }
+    #EmeSearch-{{ section.id }} .eme-search-v4__filter-panel { width: 100%; padding: 24px 16px max(16px,env(safe-area-inset-bottom)); max-height: 90dvh; }
+    #EmeSearch-{{ section.id }} .eme-search-v4__filter-form { max-height: calc(90dvh - 50px); }
+    #EmeSearch-{{ section.id }} .eme-search-v4__filter-card { padding: 24px; gap: 8px; }
+  }
+  @media (max-width:639px) { #EmeSearch-{{ section.id }} .eme-product-card__price { font-size: 11px; line-height: 14px; } }
+  @media (prefers-reduced-motion:reduce) { #EmeSearch-{{ section.id }} *, #EmeSearch-{{ section.id }} *::before, #EmeSearch-{{ section.id }} *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+  </style>
+  <div class="eme-search-v4__wrap">
+    <header class="eme-search-v4__hero">
+      <h1 class="eme-search-v4__title">
+        {{ section.settings.heading | escape }}
+      </h1>
+
+      <p class="eme-search-v4__subtitle">
+        {% if search.performed and search.terms != blank %}
+          RESULTADOS PARA "{{ search.terms | upcase | escape }}"
+        {% elsif search.performed %}
+          RESULTADOS DE BÚSQUEDA
+        {% else %}
+          BUSCAR PRODUCTOS
+        {% endif %}
+      </p>
+      {% if search.performed == false or search.results_count == 0 or section.settings.show_search_input %}
+        <form class="eme-search-v4__search-form" action="{{ routes.search_url }}" method="get" role="search">
+          <label for="EmeSearchInput-{{ section.id }}" class="eme-search-v4__hidden">Buscar productos</label>
+          <input id="EmeSearchInput-{{ section.id }}" type="search" name="q" value="{{ search.terms | escape }}" placeholder="BUSCAR" required autocomplete="off" enterkeyhint="search">
+          <input type="hidden" name="type" value="product">
+          <input type="hidden" name="options[prefix]" value="last">
+          {% if search.sort_by != blank %}<input type="hidden" name="sort_by" value="{{ search.sort_by | escape }}">{% endif %}
+          {% for filter in search.filters %}
+            {% for active_value in filter.active_values %}
+              <input type="hidden" name="{{ active_value.param_name | escape }}" value="{{ active_value.value | escape }}">
+            {% endfor %}
+            {% if filter.type == 'price_range' %}
+              {% if filter.min_value.value != nil %}<input type="hidden" name="{{ filter.min_value.param_name | escape }}" value="{{ filter.min_value.value | divided_by: 100.0 }}">{% endif %}
+              {% if filter.max_value.value != nil %}<input type="hidden" name="{{ filter.max_value.param_name | escape }}" value="{{ filter.max_value.value | divided_by: 100.0 }}">{% endif %}
+            {% endif %}
+          {% endfor %}
+          <button type="submit">BUSCAR</button>
+        </form>
+      {% endif %}
+    </header>
+
+    {% if search.performed and product_only_results == false %}
+      <p><a class="eme-search-v4__filter-chip" href="{{ products_only_url | escape }}">{{ 'bo_conversion.search_products_only' | t }}</a></p>
+    {% endif %}
+
+    <div
+      class="eme-search-v4__toolbar"
+      data-eme-filter-anchor
+    >
+      <button
+        class="eme-search-v4__filter-button"
+        type="button"
+        data-eme-open-filters
+        aria-controls="EmeFilters-{{ section.id }}"
+        aria-expanded="false"
+      >
+        FILTROS
+
+        {% if active_filter_count > 0 %}
+          <span class="eme-search-v4__filter-count">
+            {{ active_filter_count }}
+          </span>
+        {% endif %}
+      </button>
+      <div class="eme-search-v4__view-buttons" role="group" aria-label="Vista de las fotografías">
+        <button type="button" class="eme-search-v4__view-button" data-eme-image-view="product" aria-label="Ver fotos de la prenda" aria-pressed="{% if section.settings.default_image_view == 'product' %}true{% else %}false{% endif %}" title="Prenda">
+          <svg viewBox="0 0 13 12" aria-hidden="true"><path d="M.65.375H4.2C4.38 1.5 5.33 2.375 6.5 2.375S8.62 1.5 8.8.375h3.55V5.6h-2.03v6.02H2.68V5.6H.65Z"/></svg>
+        </button>
+        <button type="button" class="eme-search-v4__view-button" data-eme-image-view="model" aria-label="Ver fotos con modelo" aria-pressed="{% if section.settings.default_image_view != 'product' %}true{% else %}false{% endif %}" title="Modelo">
+          <svg viewBox="0 0 12 15" aria-hidden="true"><circle cx="6" cy="1.9" r="1.5"/><path d="M.5 4.5Q6 6 11.5 4.5M4 5q1.8 3-2 9.5M8 5q-1.8 3 2 9.5M3 13l3-3 3 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    {% if active_filter_count > 0 %}
+      <div class="eme-search-v4__active-filters">
+        {% for filter in search.filters %}
+          {% for value in filter.active_values %}
+            <a
+              class="eme-search-v4__filter-chip"
+              href="{{ value.url_to_remove }}"
+            >
+              {{ filter.label | escape }}: {{ value.label | escape }} ×
+            </a>
+          {% endfor %}
+
+          {% if filter.type == 'price_range' %}
+            {% if filter.min_value.value != blank or filter.max_value.value != blank %}
+              <a
+                class="eme-search-v4__filter-chip"
+                href="{{ filter.url_to_remove }}"
+              >
+                PRECIO ×
+              </a>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+
+        <a
+          class="eme-search-v4__clear-button"
+          href="{{ clear_filters_url | escape }}"
+          data-eme-clear-filters
+        >
+          {{ 'bo_conversion.collection_clear_filters' | t }}
+        </a>
+      </div>
+    {% endif %}
+
+    {% render 'bo-reference-grid', section_id: section.id, search_results: true %}
+    {% paginate search.results by section.settings.products_per_page %}
+      {% if search.performed and search.results_count > 0 %}
+        <div class="eme-search-v4__grid-wrap">
+          <div class="eme-search-v4__grid">
+            {% for item in search.results %}
+              {% if item.object_type == 'product' %}
+                {% assign product = item %}
+                {% liquid
+                  assign product_loop_index = forloop.index
+                  assign default_variant = product.selected_or_first_available_variant
+                  assign media_count = 0
+                  assign size_option_index = -1
+                  assign requires_selling_plan_selection = false
+                  assign display_variant = product.selected_or_first_available_variant
+                  assign display_price = display_variant.price
+                  assign display_compare_price = display_variant.compare_at_price
+                  assign minimum_quantity = display_variant.quantity_rule.min | default: 1
+
+                  if product.requires_selling_plan
+                    assign requires_selling_plan_selection = true
+                  endif
+
+                  for option in product.options_with_values
+                    assign option_name = option.name | downcase | strip
+
+                    if option_name contains 'talla' or option_name contains 'size' or option_name contains 'tamano' or option_name contains 'tamaño'
+                      assign size_option_index = forloop.index0
+                    endif
+                  endfor
+
+                  assign media_count = product.images.size | at_most: product_media_limit
+                  assign initial_image_view = section.settings.default_image_view | default: 'model'
+                  assign initial_image_position = section.settings.model_image_index | default: 1
+                  if initial_image_view == 'product'
+                    assign initial_image_position = section.settings.product_image_index | default: 2
+                  endif
+                  for image in product.images limit: product_media_limit
+                    assign image_alt_key = image.alt | downcase
+                    assign image_role = ''
+                    if image_alt_key contains 'modelo' or image_alt_key contains 'model' or image_alt_key contains 'on-body'
+                      assign image_role = 'model'
+                    elsif image_alt_key contains 'packshot' or image_alt_key contains 'prenda' or image_alt_key contains 'flat'
+                      assign image_role = 'product'
+                    endif
+                    if image_role == initial_image_view
+                      assign initial_image_position = forloop.index
+                      break
+                    endif
+                  endfor
+                  assign initial_image_position = initial_image_position | at_most: media_count | at_least: 1
+                  assign initial_image_offset = initial_image_position | minus: 1 | times: 100
+                  assign automatic_discount = 0
+
+                  if display_compare_price > display_price and display_compare_price > 0
+                    assign discount_amount = display_compare_price | minus: display_price
+                    assign automatic_discount = discount_amount | times: 100.0 | divided_by: display_compare_price | round
+                  endif
+
+                %}
+
+{% capture size_buttons %}{% for variant in product.variants %}
+                                      {% liquid
+                                        assign show_variant = true
+                                        assign size_label = variant.title
+
+                                        if size_option_index == 0
+                                          assign size_label = variant.option1
+
+                                          if product.options.size > 1 and variant.option2 != default_variant.option2
+                                            assign show_variant = false
+                                          endif
+
+                                          if product.options.size > 2 and variant.option3 != default_variant.option3
+                                            assign show_variant = false
+                                          endif
+
+                                        elsif size_option_index == 1
+                                          assign size_label = variant.option2
+
+                                          if variant.option1 != default_variant.option1
+                                            assign show_variant = false
+                                          endif
+
+                                          if product.options.size > 2 and variant.option3 != default_variant.option3
+                                            assign show_variant = false
+                                          endif
+
+                                        elsif size_option_index == 2
+                                          assign size_label = variant.option3
+
+                                          if variant.option1 != default_variant.option1
+                                            assign show_variant = false
+                                          endif
+
+                                          if variant.option2 != default_variant.option2
+                                            assign show_variant = false
+                                          endif
+                                        endif
+                                      %}
+
+                                      {% if show_variant %}
+                                        <button
+                                          type="submit"
+                                          class="eme-product-card__size"
+                                          data-eme-add-button
+                                          data-eme-variant-id="{{ variant.id }}"
+                                          data-quantity="{{ variant.quantity_rule.min | default: 1 }}"
+                                          aria-label="Añadir {{ product.title | escape }} talla {{ size_label | escape }}"
+                                          {% unless variant.available %}disabled{% endunless %}
+                                        >
+                                          {{ size_label | escape }}
+                                        </button>
+                                      {% endif %}
+                                    {% endfor %}{% endcapture %}
+                {% capture display_price_text %}{% render 'format-price', price: display_price, type: 'plain' %}{% endcapture %}
+                <article class="eme-product-card" data-product-card>
+                  <div class="eme-product-card__media">
+                    {% if media_count > 0 %}
+                      <div class="eme-product-card__carousel" data-eme-carousel data-model-index="{{ section.settings.model_image_index }}" data-product-index="{{ section.settings.product_image_index }}" role="region" aria-label="Galería de {{ product.title | escape }}">
+                        <div class="eme-product-card__track" data-eme-track style="transform:translate3d(-{{ initial_image_offset }}%,0,0)">
+                          {% assign media_index = 0 %}
+
+                          {% for image in product.images limit: product_media_limit %}
+                            
+
+                            {% if image != blank %}
+                              {% assign media_index = media_index | plus: 1 %}
+
+                              <a
+                                href="{{ product.url }}"
+                                class="eme-product-card__slide" {% if media_index != initial_image_position %}inert aria-hidden="true"{% endif %} data-image-role="{% assign image_alt_key = image.alt | downcase %}{% if image_alt_key contains 'modelo' or image_alt_key contains 'model' or image_alt_key contains 'on-body' %}model{% elsif image_alt_key contains 'packshot' or image_alt_key contains 'prenda' or image_alt_key contains 'flat' %}product{% endif %}"
+                                aria-label="Ver {{ product.title | escape }}"
+                              >
+                                {% capture gallery_srcset %}{{ image | image_url: width: 320 }} 320w, {{ image | image_url: width: 480 }} 480w, {{ image | image_url: width: 640 }} 640w, {{ image | image_url: width: 900 }} 900w{% endcapture %}
+                                <img
+                                  {% if media_index == initial_image_position %}
+                                    src="{{ image | image_url: width: 900 }}"
+                                    srcset="{{ gallery_srcset | strip }}"
+                                  {% else %}
+                                    data-src="{{ image | image_url: width: 900 }}"
+                                    data-srcset="{{ gallery_srcset | strip }}"
+                                  {% endif %}
+                                  sizes="
+                                    (min-width: 1200px) calc((100vw - 84px) / {{ section.settings.desktop_columns }}),
+                                    (min-width: 768px) calc((100vw - 72px) / {{ section.settings.desktop_columns }}),
+                                    calc((100vw - 60px) / 2)
+                                  "
+                                  width="{{ image.width }}"
+                                  height="{{ image.height }}"
+                                  alt="{{ image.alt | default: product.title | escape }}"
+                                  decoding="async"
+                                  {% if media_index == initial_image_position and product_loop_index <= 4 %}
+                                    loading="eager"
+                                  {% else %}
+                                    loading="lazy"
+                                  {% endif %}
+                                  {% if media_index != initial_image_position %}fetchpriority="low"{% endif %}
+                                >
+                              </a>
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+
+                        {% if media_count > 1 %}
+                          <button
+                            type="button"
+                            class="eme-product-card__arrow eme-product-card__arrow--previous"
+                            data-eme-previous
+                            aria-label="Foto anterior"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M14.5 4.5 7 12l7.5 7.5"></path>
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            class="eme-product-card__arrow eme-product-card__arrow--next"
+                            data-eme-next
+                            aria-label="Siguiente foto"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="m9.5 4.5 7.5 7.5-7.5 7.5"></path>
+                            </svg>
+                          </button>
+                        {% endif %}
+                      </div>
+                    {% else %}
+                      {{ 'product-1' | placeholder_svg_tag: 'eme-product-card__placeholder' }}
+                    {% endif %}
+
+                    {% if section.settings.show_badge or product.available == false %}
+                      {% capture action_badge %}{% render 'bo-action-badge', badge_product: product %}{% endcapture %}
+                      {% assign action_badge = action_badge | strip %}
+                      {% if action_badge != blank or section.settings.show_badge and section.settings.show_automatic_discount and automatic_discount > 0 %}
+                        <div class="eme-product-card__badges" aria-label="Etiquetas del producto">
+                          {% if action_badge != blank %}
+                            <span class="eme-product-card__badge" data-bo-action-badge>{{ action_badge | escape }}</span>
+                          {% else %}
+                            <span class="eme-product-card__badge" style="--eme-badge-bg: {{ eme_discount_badge_background_alpha }}; --eme-badge-color: {{ section.settings.discount_badge_text }};">
+                              {{ automatic_discount }}% OFF
+                            </span>
+                          {% endif %}
+                        </div>
+                      {% endif %}
+                    {% endif %}
+
+                    <button
+                      type="button"
+                      class="eme-product-card__bookmark eme-product-card__bookmark--media eme-wishlist-toggle"
+                      data-eme-wishlist-toggle
+                      data-product-handle="{{ product.handle | escape }}"
+                      data-product-title="{{ product.title | escape }}"
+                      data-product-url="{{ product.url | escape }}"
+                      data-product-price="{{ display_price_text | strip | escape }}"
+                      {% if product.featured_image != blank %}
+                        data-product-image="{{ product.featured_image | image_url: width: 700 }}"
+                      {% endif %}
+                      aria-label="Guardar {{ product.title | escape }}"
+                      aria-pressed="false"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6.5 3.5h11v17l-5.5-3.5-5.5 3.5z"></path>
+                      </svg>
+                    </button>
+
+                    {% if section.settings.enable_quick_add %}
+                      <div class="eme-product-card__quick-add">
+                        {% if product.available == false %}
+                          <div class="eme-product-card__quick-add-bar">
+                            <span class="eme-product-card__quick-add-label">Agotado</span>
+                          </div>
+                        {% elsif requires_selling_plan_selection %}
+                          <a href="{{ product.url }}" class="eme-product-card__single-add">
+                            Elegir opciones
+                          </a>
+                        {% else %}
+                          <product-form-component
+                            id="EmeProductForm-{{ section.id }}-{{ product.id }}"
+                            data-section-id="{{ section.id }}"
+                            data-product-id="{{ product.id }}"
+                            on:submit="/handleSubmit"
+                            class="eme-product-card__horizon-form"
+                          >
+                            <div
+                              class="visually-hidden"
+                              aria-live="assertive"
+                              role="status"
+                              aria-atomic="true"
+                              ref="liveRegion"
+                            ></div>
+
+                            <form
+                              method="post"
+                              action="{{ routes.cart_add_url }}"
+                              data-type="add-to-cart-form"
+                              data-eme-horizon-form
+                            >
+                              <input
+                                type="hidden"
+                                name="id"
+                                value="{{ default_variant.id }}"
+                                ref="variantId"
+                                data-eme-variant-input
+                              >
+                              <input type="hidden" name="quantity" value="{{ minimum_quantity }}">
+
+                              {% if product.has_only_default_variant %}
+                                <button
+                                  type="submit"
+                                  class="eme-product-card__single-add"
+                                  data-eme-add-button
+                                  data-quantity="{{ minimum_quantity }}"
+                                >
+                                  Añadir
+                                </button>
+                              {% else %}
+                                <div class="eme-product-card__quick-add-bar">
+                                  <span class="eme-product-card__quick-add-label">Añadir</span>
+
+                                  <div class="eme-product-card__sizes">
+                                    {{ size_buttons }}
+                                  </div>
+                                </div>
+                              {% endif %}
+                            </form>
+                          </product-form-component>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+
+                    {% if section.settings.enable_quick_add and product.available %}
+                      {% if requires_selling_plan_selection %}
+                        <a
+                          href="{{ product.url }}"
+                          class="eme-product-card__mobile-add"
+                          aria-label="Elegir opciones de {{ product.title | escape }}"
+                        >
+                          <span aria-hidden="true"></span>
+                        </a>
+                      {% else %}
+                        <button
+                          type="button"
+                          class="eme-product-card__mobile-add"
+                          data-eme-mobile-toggle
+                          aria-label="Añadir {{ product.title | escape }}"
+                          aria-expanded="false"
+                          aria-controls="EmeMobileSheet-{{ section.id }}"
+                        >
+                          <span aria-hidden="true"></span>
+                        </button>
+
+                        <template data-eme-mobile-options>
+                        <div class="eme-mobile-sheet__summary">
+                          <h2 id="EmeSearchQuickTitle-{{ section.id }}-{{ product.id }}" data-eme-quick-title>{{ product.title | escape }}</h2>
+                          {% if product.price_varies %}
+                            {% capture quick_minimum_price %}{% render 'format-price', price: product.price_min, type: 'plain' %}{% endcapture %}
+                            <p>{{ 'bo_conversion.search_from_price' | t: price: quick_minimum_price }}</p>
+                          {% else %}
+                            <p>{{ display_price_text }}</p>
+                          {% endif %}
+                          <a href="{{ product.url | escape }}">{{ 'bo_conversion.collection_view_product' | t }}</a>
+                          {% if size_option_index >= 0 %}<p>{{ 'bo_conversion.choose_size' | t }}</p>{% endif %}
+                        </div>
+                        <product-form-component
+                          id="EmeMobileProductForm-{{ section.id }}-{{ product.id }}"
+                          data-section-id="{{ section.id }}"
+                          data-product-id="{{ product.id }}"
+                          on:submit="/handleSubmit"
+                          class="eme-mobile-sheet__product-form"
+                        >
+                          <div
+                            class="visually-hidden"
+                            aria-live="assertive"
+                            role="status"
+                            aria-atomic="true"
+                            ref="liveRegion"
+                          ></div>
+
+                          <form
+                            method="post"
+                            action="{{ routes.cart_add_url }}"
+                            class="eme-mobile-sheet__form"
+                            data-type="add-to-cart-form"
+                            data-eme-horizon-form
+                          >
+                            <input
+                              type="hidden"
+                              name="id"
+                              value="{{ default_variant.id }}"
+                              ref="variantId"
+                              data-eme-variant-input
+                            >
+                            <input type="hidden" name="quantity" value="{{ minimum_quantity }}">
+                            <p class="eme-mobile-sheet__add-error" data-eme-mobile-add-error role="alert" tabindex="-1" hidden></p>
+
+                            {% if product.has_only_default_variant %}
+                              <button
+                                type="submit"
+                                class="eme-mobile-sheet__single-add"
+                                data-eme-add-button
+                              >
+                                Añadir al carrito
+                              </button>
+                            {% else %}
+                              <div class="eme-mobile-sheet__sizes" role="group" aria-label="Selecciona una talla">
+                                {{ size_buttons | replace: 'eme-product-card__size', 'eme-mobile-sheet__size' }}
+                              </div>
+                            {% endif %}
+                          </form>
+                        </product-form-component>
+                        </template>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+
+                  <div class="eme-product-card__details">
+                {% render 'bo-express-badge', item: product %}
+                    <div class="eme-product-card__title-row">
+                      <a href="{{ product.url }}" class="eme-product-card__title">
+                        {{ product.title | escape }}
+                      </a>
+
+                      <div class="eme-product-card__price{% if display_compare_price > display_price %} is-sale{% endif %}">
+                        {% if display_compare_price > display_price %}
+                          <s>{% render 'format-price', price: display_compare_price, type: 'plain' %}</s>
+                          <span>{{ display_price_text }}</span>
+                        {% else %}
+                          <span>{{ display_price_text }}</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+
+                    {% if section.settings.show_color_swatches %}
+                      {% for option in product.options_with_values %}
+                        {% assign option_key = option.name | downcase %}
+                        {% if option_key contains 'color' or option_key contains 'colour' or option_key contains 'tono' %}
+                          {% liquid
+                            assign color_link_separator = '?'
+                            if product.url contains '?'
+                              assign color_link_separator = '&'
+                            endif
+                          %}
+                          <div class="eme-product-card__swatches">
+                            {% for value in option.values limit: 12 %}
+                              {% liquid
+                                assign swatch_color = value.swatch.color | default: '#dddddd'
+                                assign color_key = value.name | default: value | downcase
+                                assign encoded_swatch_color = value.name | default: value | url_encode
+                                assign swatch_url = product.url | append: color_link_separator | append: 'bo_color=' | append: encoded_swatch_color
+                                if value.swatch.color == blank
+                                  for color_pair in eme_color_palette
+                                    assign color_parts = color_pair | split: ':'
+                                    if color_key contains color_parts.first
+                                      assign swatch_color = color_parts.last
+                                      break
+                                    endif
+                                  endfor
+                                endif
+                              %}
+                              <a class="eme-product-card__swatch-link" href="{{ swatch_url | escape }}" aria-label="{{ product.title | escape }} — {{ value.name | default: value | escape }}" title="{{ value.name | default: value | escape }}"><span class="eme-product-card__swatch" aria-hidden="true" style="--swatch-color:{{ swatch_color }};{% if value.swatch.image != blank %}background-image:url('{{ value.swatch.image | image_url: width: 40 }}');background-size:cover;{% endif %}"></span></a>
+                            {% endfor %}
+                          </div>
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                </article>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if paginate.pages > 1 %}
+          <nav class="eme-search-v4__pagination" aria-label="Paginación de resultados" data-eme-pagination><span class="eme-search-v4__spinner" hidden aria-hidden="true"></span>
+            {% if paginate.previous %}
+              <a class="eme-search-v4__pagination-link" href="{{ paginate.previous.url }}" rel="prev">
+                ANTERIOR
+              </a>
+            {% else %}
+              <span class="eme-search-v4__pagination-disabled">ANTERIOR</span>
+            {% endif %}
+
+            <span>PÁGINA {{ paginate.current_page }} DE {{ paginate.pages }}</span>
+
+            {% if paginate.next %}
+              <a class="eme-search-v4__pagination-link" href="{{ paginate.next.url }}" rel="next" data-eme-next-page>
+                SIGUIENTE
+              </a>
+            {% else %}
+              <span class="eme-search-v4__pagination-disabled">SIGUIENTE</span>
+            {% endif %}
+          </nav>
+        {% endif %}
+
+      {% elsif search.performed %}
+        <div class="eme-search-v4__empty">
+          <div>
+            <h2>SIN RESULTADOS</h2>
+            <p>No encontramos productos para "{{ search.terms | escape }}".</p>
+            <a href="{{ collections['coleccion'].url | default: routes.all_products_collection_url | escape }}">
+              VER TODOS LOS PRODUCTOS
+            </a>
+            {% capture recovery_links %}
+              {% assign recovery_link_count = 0 %}
+              {% for recovery_link in section.settings.recovery_menu.links %}
+                {% if recovery_link.type == 'collection_link' and recovery_link.object != blank and recovery_link.url != blank and recovery_link.title != blank %}
+                  <li><a href="{{ recovery_link.url | escape }}">{{ recovery_link.title | escape }}</a></li>
+                  {% assign recovery_link_count = recovery_link_count | plus: 1 %}
+                  {% if recovery_link_count >= 6 %}{% break %}{% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endcapture %}
+            {% assign recovery_links = recovery_links | strip %}
+            {% if recovery_links != blank %}
+              <nav class="eme-search-v4__recovery" aria-labelledby="EmeSearchRecovery-{{ section.id }}">
+                <h3 id="EmeSearchRecovery-{{ section.id }}">{{ 'bo_conversion.search_browse_categories' | t | escape }}</h3>
+                <ul role="list">{{ recovery_links }}</ul>
+              </nav>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="eme-search-v4__empty"><p>Escribe lo que estás buscando.</p></div>
+      {% endif %}
+    {% endpaginate %}
+  </div>
+
+  <dialog id="EmeFilters-{{ section.id }}" class="eme-search-v4__filter-panel" aria-label="Filtros">
+    <button type="button" class="eme-search-v4__filter-close" data-eme-close-filters aria-label="Cerrar filtros">×</button>
+      <form
+        class="eme-search-v4__filter-form"
+        action="{{ routes.search_url }}"
+        method="get"
+      >
+        <input type="hidden" name="q" value="{{ search.terms | escape }}">
+        <input type="hidden" name="type" value="product">
+        <input type="hidden" name="options[prefix]" value="last">
+        <input type="hidden" name="options[unavailable_products]" value="last">
+
+        <div class="eme-search-v4__filter-scroll">
+          <div class="eme-search-v4__filter-card">
+            <div class="eme-search-v4__filter-card-title">
+              Ordenar por
+            </div>
+
+            <div class="eme-search-v4__sort-list">
+              {% for sort_option in search.sort_options %}
+                <label class="eme-search-v4__sort-option">
+                  <input
+                    type="radio"
+                    name="sort_by"
+                    value="{{ sort_option.value }}"
+                    {% if current_sort == sort_option.value %}checked{% endif %}
+                  >
+                  <span class="eme-search-v4__sort-circle"></span>
+                  <span>{{ sort_option.name | escape }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if size_filter != nil %}
+            <div class="eme-search-v4__filter-card">
+              <div class="eme-search-v4__filter-card-title">
+                {{ size_filter.label | escape }}
+              </div>
+
+              <div class="eme-search-v4__size-grid">
+                {% for value in size_filter.values %}
+                  <label class="eme-search-v4__size-option{% if value.count == 0 and value.active == false %} is-disabled{% endif %}">
+                    <input
+                      type="checkbox"
+                      name="{{ value.param_name }}"
+                      value="{{ value.value }}"
+                      {% if value.active %}checked{% endif %}
+                      {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                    >
+                    <span>{{ value.label | escape }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          {% if color_filter != nil %}
+            <div class="eme-search-v4__filter-card">
+              <div class="eme-search-v4__filter-card-title">
+                {{ color_filter.label | escape }}
+              </div>
+
+              <div class="eme-search-v4__color-grid">
+                {% for value in color_filter.values %}
+                  {%- liquid
+                    assign filter_color_handle = value.label | handleize
+                    assign filter_color = value.swatch.color | default: '#111111'
+
+                    if value.swatch.color == blank
+                      for color_pair in eme_color_palette
+                        assign color_parts = color_pair | split: ':'
+                        if filter_color_handle contains color_parts.first
+                          assign filter_color = color_parts.last
+                          break
+                        endif
+                      endfor
+                    endif
+                  -%}
+
+                  <label
+                    class="eme-search-v4__color-option"
+                    style="--eme-filter-color: {{ filter_color }};"
+                    title="{{ value.label | escape }}"
+                  >
+                    <input
+                      type="checkbox"
+                      name="{{ value.param_name }}"
+                      value="{{ value.value }}"
+                      {% if value.active %}checked{% endif %}
+                      {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                    >
+                    <span aria-hidden="true"></span>
+                    <span class="eme-search-v4__hidden">{{ value.label | escape }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+
+          {% for filter in search.filters %}
+            {%- liquid
+              assign current_filter_label = filter.label | downcase
+              assign is_size_filter = false
+              assign is_color_filter = false
+
+              if current_filter_label contains 'talla' or current_filter_label contains 'size' or current_filter_label contains 'tamaño' or current_filter_label contains 'tamano'
+                assign is_size_filter = true
+              endif
+
+              if current_filter_label contains 'color' or current_filter_label contains 'colour' or current_filter_label contains 'tono'
+                assign is_color_filter = true
+              endif
+            -%}
+
+            {% unless is_size_filter or is_color_filter %}
+              {% if section.settings.show_extra_filters %}
+              <div class="eme-search-v4__filter-card">
+                <div class="eme-search-v4__filter-card-title">
+                  {{ filter.label | escape }}
+                </div>
+
+                <div>
+                  {% if filter.type == 'price_range' %}
+                    <div class="eme-search-v4__price-fields">
+                      <input
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        name="{{ filter.min_value.param_name }}"
+                        aria-label="Precio mínimo"
+                        min="0"
+                        max="{{ filter.range_max | divided_by: 100.0 }}"
+                        value="{% if filter.min_value.value != blank %}{{ filter.min_value.value | divided_by: 100.0 }}{% endif %}"
+                        placeholder="MÍNIMO"
+                      >
+
+                      <input
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        name="{{ filter.max_value.param_name }}"
+                        aria-label="Precio máximo"
+                        min="0"
+                        max="{{ filter.range_max | divided_by: 100.0 }}"
+                        value="{% if filter.max_value.value != blank %}{{ filter.max_value.value | divided_by: 100.0 }}{% endif %}"
+                        placeholder="MÁXIMO"
+                      >
+                    </div>
+                  {% else %}
+                    <div class="eme-search-v4__general-values">
+                      {% for value in filter.values %}
+                        <label class="eme-search-v4__general-option">
+                          <input
+                            type="checkbox"
+                            name="{{ value.param_name }}"
+                            value="{{ value.value }}"
+                            {% if value.active %}checked{% endif %}
+                            {% if value.count == 0 and value.active == false %}disabled{% endif %}
+                          >
+                          <span>{{ value.label | escape }}</span>
+                          <span class="eme-search-v4__general-option-count">
+                            {{ value.count }}
+                          </span>
+                        </label>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+            {% endunless %}
+          {% endfor %}
+        </div>
+
+        <footer class="eme-search-v4__filter-footer">
+          <button
+            class="eme-search-v4__filter-reset"
+            type="button"
+            data-eme-reset-draft
+          >
+            RESTABLECER
+          </button>
+
+          <button
+            class="eme-search-v4__filter-submit"
+            type="submit"
+          >
+            APLICAR
+          </button>
+        </footer>
+      </form>
+  </dialog>
+
+  <dialog
+    id="EmeMobileSheet-{{ section.id }}"
+    class="eme-mobile-sheet"
+    data-eme-mobile-sheet
+    aria-label="Seleccionar talla"
+  >
+    <button type="button" class="eme-mobile-sheet__close" data-eme-close-sheet aria-label="Cerrar selección de talla">×</button>
+    <span class="eme-mobile-sheet__handle" aria-hidden="true"></span>
+    <div class="eme-mobile-sheet__content" data-eme-mobile-sheet-content></div>
+  </dialog>
+
+  <div
+    class="eme-search-v4__toast"
+    data-eme-search-toast
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <p class="eme-search-v4__hidden" data-eme-results-status role="status" aria-live="polite" aria-atomic="true"></p>
+  <aside class="eme-search-v4__cart-recovery" data-eme-cart-recovery hidden aria-live="polite">
+    <p>{{ 'bo_conversion.cart_add_unconfirmed' | t }}</p>
+    <div class="eme-search-v4__cart-recovery-actions">
+      <a href="{{ routes.cart_url }}">{{ 'bo_conversion.cart_review_action' | t }}</a>
+      <button type="button" data-eme-reload-results>{{ 'bo_conversion.search_reload_action' | t }}</button>
+    </div>
+  </aside>
+  <script>
+(() => {
+  const ROOT_SELECTOR = '[data-eme-search-v4]';
+  const key = '__emeSearchControllerV6';
+  const config = {
+    addUrl: {{ routes.cart_add_url | append: '.js' | json }},
+    cartUrl: {{ routes.cart_url | append: '.js' | json }},
+    searchUrl: {{ routes.search_url | json }},
+    defaultView: {{ section.settings.default_image_view | default: 'model' | json }},
+    cartUpdating: {{ 'bo_conversion.cart_updating' | t | json | replace: '</', '<\/' }},
+    addUnconfirmed: {{ 'bo_conversion.cart_add_unconfirmed' | t | json | replace: '</', '<\/' }},
+    addedRefreshPending: {{ 'bo_conversion.cart_added_refresh_pending' | t | json | replace: '</', '<\/' }}
+  };
+  if (window[key]) { window[key].initAll(); return; }
+  const controllers = new WeakMap();
+  const pendingForms = new WeakMap();
+  function manualCartSnapshot(cart) {
+    if (!cart?.token || !Array.isArray(cart.items) || !Number.isInteger(cart.item_count) || cart.item_count < 0 || !Number.isFinite(cart.total_price) || cart.total_price < 0 || !/^[A-Z]{3}$/.test(cart.currency || '')) return null;
+    if (!cart.items.every(item => item && (item.key || item.id) && Number.isInteger(item.quantity) && item.quantity > 0 && Number.isFinite(item.final_line_price) && item.final_line_price >= 0) || cart.items.reduce((count,item) => count + item.quantity,0) !== cart.item_count) return null;
+    const money = amount => {
+      const digits = new Intl.NumberFormat('en',{style:'currency',currency:cart.currency}).resolvedOptions().maximumFractionDigits;
+      return new Intl.NumberFormat('en',{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false}).format(Number(amount) / 100);
+    };
+    return {id:'gid://shopify/Cart/' + String(cart.token),totalQuantity:cart.item_count,cost:{totalAmount:{amount:money(cart.total_price),currencyCode:cart.currency}},lines:cart.items.map(item => ({id:String(item.key || item.id),quantity:item.quantity,cost:{totalAmount:{amount:money(item.final_line_price),currencyCode:cart.currency}}})),discountCodes:(Array.isArray(cart.discount_codes) ? cart.discount_codes : []).map(discount => ({code:discount.code,applicable:discount.applicable}))};
+  }
+  function beginManualCartUpdate(target,variantId,quantity = 1) {
+    let resolveUpdate;
+    const promise = new Promise(resolve => { resolveUpdate = resolve; });
+    const update = new Event('shopify:cart:lines-update',{bubbles:true,cancelable:true});
+    Object.assign(update,{action:'add',context:'product',lines:[{merchandiseId:'gid://shopify/ProductVariant/' + String(variantId),quantity:Math.max(1,Math.floor(Number(quantity) || 1))}],promise});
+    target.dispatchEvent(update);
+    return cart => {
+      const snapshot = manualCartSnapshot(cart);
+      if (snapshot) resolveUpdate({cart:snapshot,detail:{items:cart.items,itemCount:cart.item_count,source:'product-form-component',sourceId:target.id,didError:false}});
+      else document.dispatchEvent(new CustomEvent('eme:cart:uncertain',{detail:{sourceId:target.id}}));
+    };
+  }
+  const subscribedEvents = new Set();
+  function listenCartEvents(events) {
+    if (events.cartLinesUpdate && !subscribedEvents.has(events.cartLinesUpdate)) {
+      subscribedEvents.add(events.cartLinesUpdate);
+      document.addEventListener(events.cartLinesUpdate, event => {
+      const component = event.target instanceof Element ? event.target.closest('product-form-component') : null;
+      const form = component?.querySelector('[data-eme-horizon-form]');
+      const pending = form && pendingForms.get(form);
+      if (!pending) return;
+      const promise = event.promise || event.detail?.promise;
+      if (promise?.then) pending.observe(promise);
+      else pending.uncertain();
+      });
+    }
+    if (events.cartError && !subscribedEvents.has(events.cartError)) {
+      subscribedEvents.add(events.cartError);
+      document.addEventListener(events.cartError, event => {
+      const component = event.target instanceof Element ? event.target.closest('product-form-component') : null;
+      const form = component?.querySelector('[data-eme-horizon-form]');
+      const pending = form && pendingForms.get(form);
+      if (!pending) return;
+      if ((event.code || event.detail?.code) === 'INVALID') pending.finish(false, event.detail?.description || event.error || event.detail?.message);
+      else pending.uncertain();
+      });
+    }
+  }
+  listenCartEvents({cartLinesUpdate:'shopify:cart:lines-update',cartError:'shopify:cart:error'});
+  import('@shopify/events').then(module => listenCartEvents(module.StandardEvents || {})).catch(() => {});
+
+  function init(root) {
+    if (controllers.has(root)) return;
+    const life = new AbortController();
+    const {signal} = life;
+    const galleryStates = new WeakMap();
+    const filters = root.querySelector('.eme-search-v4__filter-panel');
+    const sheet = root.querySelector('[data-eme-mobile-sheet]');
+    const content = sheet?.querySelector('[data-eme-mobile-sheet-content]');
+    const recovery = root.querySelector('[data-eme-cart-recovery]');
+    const submissions = new Set();
+    const mobile = matchMedia('(max-width:767px)');
+    let request, appendRequest, appendBusy = false, infiniteObserver, revision = 0, toastTimer, layoutFrame, headerObserver;
+    let view = root.dataset.defaultImageView || config.defaultView, sheetTrigger, filterTrigger;
+    let wishItems = [];
+    const readWishes = () => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('eme_wishlist_v1') || '[]');
+        return Array.isArray(parsed) ? parsed.map(item => typeof item === 'string' ? {handle:item} : item).filter(item => item?.handle) : [];
+      } catch { return wishItems; }
+    };
+    const toast = message => {
+      clearTimeout(toastTimer);
+      root.querySelector('[data-eme-search-toast]').textContent = message;
+      root.classList.add('is-toast-visible');
+      toastTimer = setTimeout(() => root.classList.remove('is-toast-visible'), 4000);
+    };
+    const hasUncertainSubmission = () => [...submissions].some(pending => pending.isUncertain);
+    const syncCartRecovery = () => {
+      const uncertain = hasUncertainSubmission();
+      if (recovery) recovery.hidden = !uncertain;
+      root.dataset.emeCartUncertain = String(uncertain);
+      root.querySelectorAll('[data-eme-add-button],[data-eme-mobile-toggle]').forEach(button => {
+        if (uncertain) button.setAttribute('aria-disabled','true');
+        else button.removeAttribute('aria-disabled');
+      });
+    };
+    const reviewUncertainCart = (moveFocus = false) => {
+      syncCartRecovery();
+      toast(config.addUnconfirmed);
+      if (moveFocus) recovery?.querySelector('a')?.focus({preventScroll:true});
+    };
+    const lock = () => {
+      const open = !!document.querySelector(`${ROOT_SELECTOR} dialog[open]`);
+      document.documentElement.classList.toggle('eme-search-dialog-open', open);
+      document.body.classList.toggle('eme-search-dialog-open', open);
+    };
+    const closeSheet = (restoreFocus = true) => {
+      if (sheet?.open) sheet.close();
+      sheet?.removeAttribute('aria-labelledby');
+      sheetTrigger?.setAttribute('aria-expanded','false');
+      if (restoreFocus && sheetTrigger?.isConnected) sheetTrigger.focus({preventScroll:true});
+      sheetTrigger = null;
+      if (content && !content.querySelector('[data-eme-submitting=true]')) content.replaceChildren();
+      lock();
+    };
+    const closeFilters = (restoreFocus = true) => {
+      if (filters?.open) filters.close();
+      filterTrigger?.setAttribute('aria-expanded','false');
+      if (restoreFocus && filterTrigger?.isConnected) filterTrigger.focus({preventScroll:true});
+      filterTrigger = null;
+      lock();
+    };
+    const layout = () => {
+      cancelAnimationFrame(layoutFrame);
+      layoutFrame = requestAnimationFrame(() => {
+        const header = document.querySelector('#header-component, [data-eme-header], .eme-header--fixed, .header-wrapper, .shopify-section-header');
+        const wrap = root.querySelector('.eme-search-v4__wrap');
+        let offset = 0, bottom = 0;
+        if (header && wrap) {
+          const box = header.getBoundingClientRect();
+          const style = getComputedStyle(header);
+          const parent = header.closest('.header-section, .shopify-section-header');
+          const parentPosition = parent ? getComputedStyle(parent).position : '';
+          const fixed = style.position === 'fixed' || style.position === 'absolute' || parentPosition === 'fixed' || header.hasAttribute('transparent');
+          if (box.bottom > 0) {
+            if (fixed) {
+              const documentTop = wrap.getBoundingClientRect().top + window.scrollY;
+              const headerBottom = style.position === 'absolute' ? box.bottom + window.scrollY : box.bottom;
+              offset = Math.max(0,headerBottom - documentTop);
+            }
+            if (fixed || style.position === 'sticky' || parentPosition === 'sticky') bottom = Math.max(0,box.bottom);
+          }
+          if (!headerObserver && window.ResizeObserver) {
+            headerObserver = new ResizeObserver(layout);
+            headerObserver.observe(header);
+          }
+        }
+        root.style.setProperty('--eme-header-space',`${Math.ceil(offset)}px`);
+        root.style.setProperty('--eme-dialog-header',`${Math.max(16,Math.ceil(bottom))}px`);
+      });
+    };
+    function syncWishes() {
+      wishItems = readWishes();
+      const handles = new Set(wishItems.map(item => String(item.handle)));
+      root.querySelectorAll('[data-eme-wishlist-toggle]').forEach(button => {
+        const saved = handles.has(button.dataset.productHandle);
+        button.setAttribute('aria-pressed',String(saved));
+        button.setAttribute('aria-label',`${saved ? 'Quitar' : 'Guardar'} ${button.dataset.productTitle}${saved ? ' de guardados' : ''}`);
+      });
+    }
+    function toggleWish(button) {
+      wishItems = readWishes();
+      const handle = button.dataset.productHandle;
+      const saved = !wishItems.some(item => item.handle === handle);
+      wishItems = wishItems.filter(item => item.handle !== handle);
+      if (saved) wishItems.push({handle,title:button.dataset.productTitle,url:button.dataset.productUrl,image:button.dataset.productImage,price:button.dataset.productPrice});
+      try { localStorage.setItem('eme_wishlist_v1',JSON.stringify(wishItems)); } catch {}
+      const handles = wishItems.map(item => item.handle);
+      root.querySelectorAll('[data-eme-wishlist-toggle]').forEach(button => button.setAttribute('aria-pressed',String(handles.includes(button.dataset.productHandle))));
+      window.dispatchEvent(new CustomEvent('eme:wishlist:change',{detail:{handle,saved,handles,items:wishItems}}));
+      document.dispatchEvent(new CustomEvent('eme:wishlist:updated',{detail:{items:wishItems.slice(),count:wishItems.length}}));
+      toast(saved ? 'PRODUCTO GUARDADO' : 'PRODUCTO ELIMINADO DE GUARDADOS');
+    }
+    function stateFor(carousel) {
+      if (!galleryStates.has(carousel)) {
+        galleryStates.set(carousel,{index:0,track:carousel.querySelector('[data-eme-track]'),slides:[...carousel.querySelectorAll('.eme-product-card__slide')],pointer:null,suppressUntil:0});
+      }
+      return galleryStates.get(carousel);
+    }
+    function showSlide(carousel,index) {
+      const state = stateFor(carousel);
+      if (!state.slides.length) return;
+      state.index = ((index % state.slides.length) + state.slides.length) % state.slides.length;
+      const image = state.slides[state.index].querySelector('img');
+      if (image?.dataset.src) {
+        if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+        image.src = image.dataset.src;
+        image.loading = 'eager'; image.fetchPriority = 'auto';
+        delete image.dataset.src; delete image.dataset.srcset;
+      }
+      state.track.style.transform = `translate3d(-${state.index * 100}%,0,0)`;
+      state.slides.forEach((slide,i) => {
+        slide.inert = i !== state.index;
+        slide.setAttribute('aria-hidden',String(i !== state.index));
+      });
+      carousel.setAttribute('aria-label',`Galería, foto ${state.index + 1} de ${state.slides.length}`);
+    }
+    function applyView(nextView,scope = root) {
+      view = nextView;
+      root.querySelectorAll('[data-eme-image-view]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.emeImageView === view)));
+      scope.querySelectorAll('[data-eme-carousel]').forEach(carousel => {
+        const state = stateFor(carousel);
+        const marked = state.slides.findIndex(slide => slide.dataset.imageRole === view);
+        const configured = Number(carousel.dataset[view === 'model' ? 'modelIndex' : 'productIndex']) - 1;
+        showSlide(carousel,marked >= 0 ? marked : Math.max(0,Math.min(configured,state.slides.length - 1)));
+      });
+    }
+    const resetState = () => {
+      const form = filters?.querySelector('form');
+      if (!form) return;
+      const changed = [...form.elements].some(input => input.name === 'sort_by' ? input.checked && input.value !== root.dataset.defaultSort : input.name?.startsWith('filter.') && (input.type === 'checkbox' ? input.checked : input.value !== ''));
+      form.querySelector('[data-eme-reset-draft]').disabled = !changed;
+    };
+    function initInfinite() {
+      infiniteObserver?.disconnect();
+      const pagination = root.querySelector('[data-eme-pagination]');
+      if (root.dataset.infiniteScroll !== 'true' || !window.IntersectionObserver || !pagination?.querySelector('[data-eme-next-page]')) return;
+      pagination.classList.add('is-infinite');
+      infiniteObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) loadNext();
+      },{rootMargin:'300px 0px',threshold:0});
+      infiniteObserver.observe(pagination);
+    }
+    async function loadNext() {
+      const pagination = root.querySelector('[data-eme-pagination]');
+      const link = pagination?.querySelector('[data-eme-next-page]');
+      if (appendBusy || !link || root.getAttribute('aria-busy') === 'true') return;
+      appendBusy = true;
+      appendRequest = new AbortController();
+      const current = revision;
+      const spinner = pagination.querySelector('.eme-search-v4__spinner');
+      spinner.hidden = false;
+      pagination.setAttribute('aria-busy','true');
+      link.setAttribute('aria-busy','true');
+      link.classList.remove('is-retry');
+      const endpoint = new URL(link.href);
+      endpoint.searchParams.set('type','product');
+      endpoint.searchParams.set('section_id',root.dataset.sectionId);
+      try {
+        const response = await fetch(endpoint,{signal:appendRequest.signal,credentials:'same-origin',headers:{Accept:'text/html'}});
+        if (!response.ok) throw new Error('No se pudieron cargar más productos.');
+        const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+        const next = doc.getElementById(root.id);
+        const nextGrid = next?.querySelector('.eme-search-v4__grid');
+        if (!nextGrid) throw new Error('No se pudieron cargar más productos.');
+        if (current !== revision || !root.isConnected) return;
+        const cards = [...nextGrid.children];
+        root.querySelector('.eme-search-v4__grid').append(...cards);
+        cards.forEach(card => applyView(view,card));
+        syncWishes();
+        const nextPagination = next.querySelector('[data-eme-pagination]');
+        if (nextPagination?.querySelector('[data-eme-next-page]')) pagination.replaceWith(nextPagination);
+        else pagination.remove();
+        root.querySelector('[data-eme-results-status]').textContent = `${root.querySelectorAll('[data-product-card]').length} productos cargados`;
+      } catch(error) {
+        if (error.name !== 'AbortError' && current === revision) {
+          infiniteObserver?.disconnect();
+          link.classList.add('is-retry');
+          link.textContent = 'VOLVER A INTENTAR';
+          toast('No se pudieron cargar más productos. Pulsa volver a intentar.');
+        }
+      } finally {
+        if (current === revision) {
+          appendBusy = false;
+          spinner.hidden = true;
+          pagination.removeAttribute('aria-busy');
+          link.removeAttribute('aria-busy');
+          if (!link.classList.contains('is-retry')) initInfinite();
+        }
+      }
+    }
+    async function navigate(url,{push = true,scroll = false,focus = false} = {}) {
+      const target = new URL(url,location.origin);
+      target.searchParams.delete('section_id');
+      target.searchParams.set('type','product');
+      target.searchParams.set('options[prefix]','last');
+      appendRequest?.abort(); appendBusy = false; infiniteObserver?.disconnect();
+      request?.abort();
+      request = new AbortController();
+      const current = ++revision;
+      root.setAttribute('aria-busy','true');
+      const endpoint = new URL(target);
+      endpoint.searchParams.set('section_id',root.dataset.sectionId);
+      try {
+        const response = await fetch(endpoint,{signal:request.signal,credentials:'same-origin',headers:{Accept:'text/html'}});
+        if (!response.ok) throw new Error('No se pudieron cargar los resultados.');
+        const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+        const next = doc.getElementById(root.id);
+        const wrap = next?.querySelector('.eme-search-v4__wrap');
+        if (!wrap) throw new Error('La sección de búsqueda no está disponible.');
+        const resultCountValue = next.dataset.resultCount;
+        const resultCount = Number(resultCountValue);
+        const resultTerms = next.dataset.searchTerms;
+        const requestedTerms = target.searchParams.get('q') || '';
+        if (!/^\d+$/.test(resultCountValue || '') || !Number.isSafeInteger(resultCount) || resultCount < 0 || typeof resultTerms !== 'string' || resultTerms.trim() !== requestedTerms.trim()) {
+          throw new Error('La respuesta de búsqueda no corresponde a la consulta.');
+        }
+        if (current !== revision || !root.isConnected) return;
+        closeFilters(false);
+        closeSheet(false);
+        root.querySelector('.eme-search-v4__wrap').replaceWith(wrap);
+        const nextForm = next.querySelector('.eme-search-v4__filter-form');
+        if (nextForm) filters.querySelector('form').replaceWith(nextForm);
+        root.dataset.defaultSort = next.dataset.defaultSort;
+        root.dataset.resultCount = String(resultCount);
+        root.dataset.searchTerms = resultTerms;
+        if (push) history.pushState({emeSearch:true},'',target);
+        hydrate();
+        const status = root.querySelector('[data-eme-results-status]');
+        status.textContent = `${root.dataset.resultCount} resultados para ${root.dataset.searchTerms}`;
+        if (scroll) {
+          const heading = root.querySelector('.eme-search-v4__hero');
+          const headerSpace = parseFloat(root.style.getPropertyValue('--eme-dialog-header')) || 0;
+          window.scrollTo({top:Math.max(0,heading.getBoundingClientRect().top + window.scrollY - headerSpace),behavior:'auto'});
+        }
+        if (focus) root.querySelector('[data-eme-open-filters]')?.focus({preventScroll:true});
+      } catch(error) {
+        if (error.name !== 'AbortError' && current === revision && root.isConnected) {
+          if (push) location.assign(target.toString());
+          else location.replace(target.toString());
+        }
+      } finally {
+        if (current === revision) root.setAttribute('aria-busy','false');
+      }
+    }
+    async function fallbackAdd(form) {
+      const body = new FormData(form);
+      const drawer = document.querySelector('cart-drawer, cart-notification');
+      const ids = typeof drawer?.getSectionsToRender === 'function' ? drawer.getSectionsToRender().map(section => section.id).slice(0,5) : [];
+      if (ids.length) { body.set('sections',ids.join(',')); body.set('sections_url',location.pathname); }
+      const timeout = AbortSignal.timeout(12000);
+      const requestSignal = typeof AbortSignal.any === 'function' ? AbortSignal.any([signal,timeout]) : timeout;
+      const response = await fetch(config.addUrl,{method:'POST',body,headers:{Accept:'application/json'},credentials:'same-origin',signal:requestSignal});
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.status) {
+        const apiMessage = [data?.description,data?.message].find(value => typeof value === 'string' && value.trim());
+        const error = new Error(apiMessage || 'No se pudo añadir el producto.');
+        error.cartDefiniteRejection = [400,422].includes(response.status) && [400,422].includes(Number(data?.status)) && Boolean(apiMessage);
+        throw error;
+      }
+      const addedItems = Array.isArray(data?.items) ? data.items : data?.id ? [data] : [];
+      const requestedId = String(body.get('id') || '');
+      const addedLine = addedItems.find(item => /^\d+$/.test(requestedId) && String(item?.variant_id || item?.id) === requestedId && Number.isInteger(Number(item?.quantity)) && Number(item.quantity) > 0);
+      if (!addedLine) throw new Error(config.addUnconfirmed);
+      let refreshPending = false;
+      let cart = null;
+      try {
+        const timeout = AbortSignal.timeout(8000);
+        const readSignal = typeof AbortSignal.any === 'function' ? AbortSignal.any([signal,timeout]) : timeout;
+        const snapshot = await fetch(config.cartUrl,{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store',signal:readSignal});
+        const result = await snapshot.json().catch(() => null);
+        if (snapshot.ok && manualCartSnapshot(result)) cart = result;
+      } catch {}
+      refreshPending = !cart;
+      try {
+        if (typeof drawer?.renderContents === 'function' && data) drawer.renderContents(data);
+        else if (typeof drawer?.open === 'function') drawer.open();
+        else {
+          const route = window.Shopify?.routes?.root || '/';
+          location.assign(`${route}cart`);
+        }
+        if (data) document.dispatchEvent(new CustomEvent('cart:updated',{detail:{source:'eme-search',item:data},bubbles:true}));
+      } catch { refreshPending = true; }
+      return {cart,refreshPending};
+    }
+    function setBusy(form,busy) {
+      form.dataset.emeSubmitting = String(busy);
+      form.querySelectorAll('[data-eme-add-button]').forEach(button => {
+        if (busy) { button.dataset.wasDisabled = String(button.disabled); button.disabled = true; button.setAttribute('aria-busy','true'); }
+        else { button.disabled = button.dataset.wasDisabled === 'true'; button.removeAttribute('aria-busy'); delete button.dataset.wasDisabled; }
+      });
+    }
+    function prepareSubmit(form,event) {
+      if (form.dataset.emeSubmitting === 'true' || hasUncertainSubmission()) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (hasUncertainSubmission()) reviewUncertainCart(true);
+        return;
+      }
+      const button = event.submitter;
+      const selectedId = button?.dataset.emeVariantId;
+      if (selectedId) form.querySelector('[data-eme-variant-input]').value = selectedId;
+      if (button?.dataset.quantity) form.querySelector('[name=quantity]').value = button.dataset.quantity;
+      const inlineError = form.querySelector('[data-eme-mobile-add-error]');
+      if (inlineError) { inlineError.hidden = true; inlineError.textContent = ''; }
+      const component = form.closest('product-form-component');
+      const native = customElements.get('product-form-component') && typeof component?.handleSubmit === 'function';
+      const returnFocus = sheetTrigger || button;
+      let done = false, observedPromise;
+      const timer = setTimeout(() => pending.uncertain(),20000);
+      const cleanup = () => {
+        clearTimeout(timer);
+        if (pendingForms.get(form) === pending) pendingForms.delete(form);
+        submissions.delete(pending);
+        setBusy(form,false);
+        syncCartRecovery();
+      };
+      const finish = (success,message) => {
+        if (done || signal.aborted) return;
+        const restoreFocus = recovery?.contains(document.activeElement);
+        done = true; cleanup();
+        if (restoreFocus && !hasUncertainSubmission()) {
+          const visibleReturn = returnFocus?.isConnected && returnFocus.getClientRects().length && getComputedStyle(returnFocus).visibility !== 'hidden';
+          (visibleReturn ? returnFocus : root.querySelector('[data-eme-open-filters]'))?.focus({preventScroll:true});
+        }
+        if (success) {
+          closeSheet(false);
+          toast(message || 'PRODUCTO AÑADIDO AL CARRITO');
+          const drawer = document.querySelector('#cart-drawer');
+          try { if (typeof drawer?.open === 'function') drawer.open(); } catch { toast(config.addedRefreshPending); }
+        } else {
+          const feedback = String(message || 'No se pudo añadir el producto.');
+          if (inlineError && sheet?.open && sheet.contains(form)) {
+            inlineError.textContent = feedback;
+            inlineError.hidden = false;
+            inlineError.focus();
+          } else toast(feedback);
+        }
+      };
+      const pending = {
+        isUncertain:false,
+        finish,
+        uncertain() {
+          if (done || signal.aborted || pending.isUncertain) return;
+          pending.isUncertain = true;
+          clearTimeout(timer);
+          form.querySelectorAll('[data-eme-add-button]').forEach(addButton => addButton.removeAttribute('aria-busy'));
+          const moveFocus = form.contains(document.activeElement);
+          closeSheet(false);
+          reviewUncertainCart(moveFocus);
+          document.dispatchEvent(new CustomEvent('eme:cart:uncertain',{detail:{sourceId:component?.id || root.id}}));
+        },
+        observe(promise) {
+          if (done || observedPromise) return;
+          observedPromise = promise;
+          promise.then(result => {
+            if (done || signal.aborted) return;
+            if (!result?.cart || typeof result.detail?.didError !== 'boolean') { pending.uncertain(); return; }
+            finish(!result.detail.didError);
+          },() => pending.uncertain());
+        },
+        cancel() { if (!done) { done = true; cleanup(); } }
+      };
+      pendingForms.set(form,pending);
+      submissions.add(pending);
+      setBusy(form,true);
+      if (!native) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        const completeCartUpdate = beginManualCartUpdate(component || root,form.querySelector('[data-eme-variant-input]').value,form.querySelector('[name=quantity]').value);
+        const result = fallbackAdd(form);
+        result.then(result => {
+          if (signal.aborted) return;
+          completeCartUpdate(result.cart);
+          finish(true,result.refreshPending ? config.addedRefreshPending : undefined);
+        },error => {
+          if (signal.aborted) return;
+          if (error.cartDefiniteRejection) { completeCartUpdate(null); finish(false,error.message); }
+          else pending.uncertain();
+        });
+      }
+    }
+    // Horizon dispatches its cart promise at document capture; prepare before it.
+    window.addEventListener('submit',event => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !root.contains(form) || !form.matches('[data-eme-horizon-form]')) return;
+      prepareSubmit(form,event);
+    },{capture:true,signal});
+    root.addEventListener('submit',event => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (form.matches('.eme-search-v4__filter-form, .eme-search-v4__search-form')) {
+        if (root.getAttribute('aria-busy') === 'true') return;
+        event.preventDefault();
+        const url = new URL(form.action);
+        const data = new FormData(form);
+        for (const [name,value] of data) if (String(value).trim() !== '') url.searchParams.append(name,String(value));
+        navigate(url,{scroll:form.matches('.eme-search-v4__search-form'),focus:true});
+      }
+    },{capture:true,signal});
+    root.addEventListener('click',event => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const variant = target.closest('[data-eme-variant-id]');
+      if (variant) {
+        const form = variant.closest('form');
+        form.querySelector('[data-eme-variant-input]').value = variant.dataset.emeVariantId;
+        if (variant.dataset.quantity) form.querySelector('[name=quantity]').value = variant.dataset.quantity;
+      }
+      const opener = target.closest('[data-eme-open-filters]');
+      if (opener) {
+        closeSheet(false); layout(); filterTrigger = opener;
+        filters.querySelector('form').reset(); resetState();
+        filters.showModal(); opener.setAttribute('aria-expanded','true'); lock(); return;
+      }
+      if (target.closest('[data-eme-close-filters]')) { closeFilters(); return; }
+      if (target.closest('[data-eme-close-sheet]')) { closeSheet(); return; }
+      if (target.closest('[data-eme-reload-results]')) { event.preventDefault(); location.reload(); return; }
+      const toggle = target.closest('[data-eme-mobile-toggle]');
+      if (toggle) {
+        if (hasUncertainSubmission()) { event.preventDefault(); reviewUncertainCart(true); return; }
+        if (submissions.size) { event.preventDefault(); toast(config.cartUpdating); return; }
+        closeFilters(false); sheetTrigger = toggle;
+        content.replaceChildren(toggle.closest('.eme-product-card').querySelector('template').content.cloneNode(true));
+        const title = content.querySelector('[data-eme-quick-title]');
+        if (title?.id) sheet.setAttribute('aria-labelledby',title.id);
+        sheet.showModal(); toggle.setAttribute('aria-expanded','true'); lock(); return;
+      }
+      const wish = target.closest('[data-eme-wishlist-toggle]');
+      if (wish) { event.preventDefault(); event.stopPropagation(); toggleWish(wish); return; }
+      const imageView = target.closest('[data-eme-image-view]');
+      if (imageView) { applyView(imageView.dataset.emeImageView); return; }
+      const arrow = target.closest('[data-eme-next], [data-eme-previous]');
+      if (arrow) { const carousel = arrow.closest('[data-eme-carousel]'); showSlide(carousel,stateFor(carousel).index + (arrow.hasAttribute('data-eme-next') ? 1 : -1)); return; }
+      if (target.closest('[data-eme-reset-draft]')) {
+        filters.querySelectorAll('input[name^="filter."]').forEach(input => { input.checked = false; if (input.type !== 'checkbox') input.value = ''; });
+        filters.querySelectorAll('input[name=sort_by]').forEach(input => input.checked = input.value === root.dataset.defaultSort);
+        resetState(); return;
+      }
+      if (target.closest('[data-eme-clear-filters]')) {
+        if (root.getAttribute('aria-busy') === 'true' || appendBusy) return;
+        event.preventDefault();
+        const url = new URL(target.closest('[data-eme-clear-filters]').href);
+        navigate(url,{focus:true}); return;
+      }
+      const link = target.closest('.eme-search-v4__filter-chip, .eme-search-v4__pagination-link');
+      if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+        if (root.getAttribute('aria-busy') === 'true' || appendBusy || link.classList.contains('is-retry')) return;
+        if (link.matches('[data-eme-next-page]') && root.dataset.infiniteScroll === 'true' && window.IntersectionObserver) {
+          event.preventDefault(); loadNext(); return;
+        }
+        event.preventDefault(); navigate(link.href,{scroll:link.matches('.eme-search-v4__pagination-link'),focus:true});
+      }
+    },{signal});
+    filters?.addEventListener('change',resetState,{signal});
+    for (const dialog of [filters,sheet].filter(Boolean)) {
+      dialog.addEventListener('cancel',event => { event.preventDefault(); dialog === filters ? closeFilters() : closeSheet(); },{signal});
+      dialog.addEventListener('close',lock,{signal});
+      dialog.addEventListener('click',event => {
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog === filters ? closeFilters() : closeSheet();
+      },{signal});
+    }
+    root.addEventListener('pointerdown',event => {
+      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const carousel = event.target.closest?.('[data-eme-carousel]');
+      if (!carousel || event.target.closest('button')) return;
+      stateFor(carousel).pointer = {id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,drag:false};
+    },{signal});
+    root.addEventListener('pointermove',event => {
+      const carousel = event.target.closest?.('[data-eme-carousel]');
+      const pointer = carousel && stateFor(carousel).pointer;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      pointer.lastX = event.clientX; pointer.lastY = event.clientY;
+      if (!pointer.drag && Math.abs(pointer.lastX-pointer.x)>12 && Math.abs(pointer.lastX-pointer.x)>Math.abs(pointer.lastY-pointer.y)*1.2) {
+        pointer.drag = true; carousel.setPointerCapture(event.pointerId); carousel.classList.add('is-dragging');
+      }
+      if (pointer.drag && event.cancelable) event.preventDefault();
+    },{passive:false,signal});
+    const finishPointer = event => {
+      const carousel = event.target.closest?.('[data-eme-carousel]');
+      if (!carousel) return;
+      const state = stateFor(carousel), pointer = state.pointer;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      const dx = pointer.lastX-pointer.x;
+      if (pointer.drag) {
+        state.suppressUntil = performance.now()+400;
+        if (event.type !== 'pointercancel' && Math.abs(dx)>38) showSlide(carousel,state.index+(dx<0?1:-1));
+      }
+      state.pointer = null; carousel.classList.remove('is-dragging');
+      if (carousel.hasPointerCapture(event.pointerId)) carousel.releasePointerCapture(event.pointerId);
+    };
+    root.addEventListener('pointerup',finishPointer,{signal});
+    root.addEventListener('pointercancel',finishPointer,{signal});
+    root.addEventListener('click',event => {
+      const carousel = event.target.closest?.('[data-eme-carousel]');
+      if (carousel && performance.now() < stateFor(carousel).suppressUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+    },{capture:true,signal});
+    root.addEventListener('dragstart',event => { if (event.target.closest?.('[data-eme-carousel]')) event.preventDefault(); },{signal});
+    window.addEventListener('storage',syncWishes,{signal});
+    window.addEventListener('eme:wishlist:change',syncWishes,{signal});
+    document.addEventListener('eme:wishlist:updated',syncWishes,{signal});
+    window.addEventListener('resize',layout,{passive:true,signal});
+    window.addEventListener('scroll',layout,{passive:true,signal});
+    window.addEventListener('popstate',() => navigate(location.href,{push:false}),{signal});
+    mobile.addEventListener('change',() => { closeSheet(false); layout(); },{signal});
+    function hydrate() { applyView(view); syncWishes(); resetState(); syncCartRecovery(); layout(); initInfinite(); }
+    controllers.set(root,{destroy() {
+      closeSheet(false); closeFilters(false); request?.abort(); appendRequest?.abort(); infiniteObserver?.disconnect(); life.abort();
+      headerObserver?.disconnect(); clearTimeout(toastTimer); cancelAnimationFrame(layoutFrame);
+      [...submissions].forEach(pending => pending.cancel());
+      controllers.delete(root);
+    }});
+    hydrate();
+    const types = root.dataset.searchTypes?.split(',') || [];
+    if (root.dataset.performed === 'true' && (types.length !== 1 || types[0] !== 'product')) navigate(location.href,{push:false});
+  }
+  const initAll = () => document.querySelectorAll(ROOT_SELECTOR).forEach(init);
+  window[key] = {initAll};
+  document.addEventListener('shopify:section:load',initAll);
+  document.addEventListener('shopify:section:unload',event => {
+    event.target.querySelectorAll?.(ROOT_SELECTOR).forEach(root => controllers.get(root)?.destroy());
+  });
+  initAll();
+})();
+  </script>
+</section>
+{% schema %}
+{
+  "name": "Buscador EME",
+  "enabled_on": {
+    "templates": [
+      "search"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título",
+      "default": "BUSCAR"
+    },
+    {
+      "type": "link_list",
+      "id": "recovery_menu",
+      "label": "Menú de categorías sin resultados"
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "Productos por página",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "default": 24
+    },
+    {
+      "type": "select",
+      "id": "desktop_columns",
+      "label": "Columnas computador",
+      "options": [
+        {
+          "value": "3",
+          "label": "3 columnas"
+        },
+        {
+          "value": "4",
+          "label": "4 columnas"
+        },
+        {
+          "value": "5",
+          "label": "5 columnas"
+        }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "range",
+      "id": "top_space_desktop",
+      "label": "Espacio mínimo PC",
+      "min": 0,
+      "max": 240,
+      "step": 4,
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "top_space_mobile",
+      "label": "Espacio mínimo móvil",
+      "min": 0,
+      "max": 180,
+      "step": 4,
+      "default": 0
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_quick_add",
+      "label": "Activar tallas al pasar mouse",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "Fondo página",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color texto",
+      "default": "#080808"
+    },
+    {
+      "type": "color",
+      "id": "line_color",
+      "label": "Color líneas",
+      "default": "#D9D9D9"
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Fondo tarjetas",
+      "default": "#EFEFEF"
+    },
+    {
+      "type": "range",
+      "id": "product_media_limit",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "label": "Fotos por producto",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "image_fit",
+      "label": "Ajuste foto producto",
+      "default": "contain",
+      "options": [
+        {
+          "value": "contain",
+          "label": "Mostrar completa"
+        },
+        {
+          "value": "cover",
+          "label": "Llenar espacio"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "min": 11,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Tamaño nombre producto",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "price_size",
+      "min": 11,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Tamaño precio",
+      "default": 13
+    },
+    {
+      "type": "color",
+      "id": "sale_price_color",
+      "label": "Color precio en oferta",
+      "default": "#1428ff"
+    },
+    {
+      "type": "range",
+      "id": "quick_add_glass_opacity",
+      "min": 10,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Transparencia glass",
+      "default": 92
+    },
+    {
+      "type": "checkbox",
+      "id": "show_badge",
+      "label": "Mostrar etiquetas",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_automatic_discount",
+      "label": "Mostrar porcentaje descuento",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "discount_badge_background",
+      "label": "Fondo etiqueta descuento",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "discount_badge_text",
+      "label": "Texto etiqueta descuento",
+      "default": "#000000"
+    },
+    {
+      "type": "text",
+      "id": "badge_text",
+      "label": "Texto etiqueta respaldo",
+      "default": "BLACK"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_infinite_scroll",
+      "label": "Cargar más productos al bajar",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Fotos y colores"
+    },
+    {
+      "type": "select",
+      "id": "default_image_view",
+      "label": "Vista inicial",
+      "options": [
+        {
+          "value": "model",
+          "label": "Modelo"
+        },
+        {
+          "value": "product",
+          "label": "Prenda"
+        }
+      ],
+      "default": "model"
+    },
+    {
+      "type": "range",
+      "id": "model_image_index",
+      "label": "Posición foto con modelo",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "product_image_index",
+      "label": "Posición foto de prenda",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "checkbox",
+      "id": "show_color_swatches",
+      "label": "Mostrar colores del producto",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_extra_filters",
+      "label": "Mostrar otros filtros de Shopify",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search_input",
+      "label": "Mostrar campo de búsqueda siempre",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Archivos de tipografía"
+    },
+    {
+      "type": "url",
+      "id": "font_regular_url",
+      "label": "URL Helvetica Neue Regular"
+    },
+    {
+      "type": "url",
+      "id": "font_bold_url",
+      "label": "URL Helvetica Neue Bold"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Buscador EME"
+    }
+  ]
+}
+{% endschema %}
+

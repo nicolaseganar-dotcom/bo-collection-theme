@@ -1,0 +1,474 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "bo_banner_kQYDE3": {
+      "type": "bo-banner",
+      "name": "Campaña Black Friday",
+      "settings": {
+        "black_campaign_line": "Descuentos en prendas seleccionadas",
+        "campaign_crop": true,
+        "image_desktop": "shopify://shop_images/ca01bff2-e12b-41a8-841e-IKI.png",
+        "image_mobile": "shopify://shop_images/WhatsApp_Image_2026-11-22_at_23.28_5e00f83d-0153-4300-9154-5dd8a70356a7.png",
+        "link": "/collections/all?view=bo-black",
+        "link_label": "Ver colección Black",
+        "full_bleed": true,
+        "overlay_opacity": 0,
+        "heading": "",
+        "text": "",
+        "button_label": "",
+        "button_link": "",
+        "content_below_image": false,
+        "content_position": "bottom-center",
+        "content_width": 520,
+        "text_color": "#111111"
+      }
+    },
+    "bo_productos_edit_wt7MRW": {
+      "type": "bo-productos-edit",
+      "name": "Selección Black mixta",
+      "settings": {
+        "new_women_collection": "nueva-coleccion",
+        "black_featured_products": [
+          "slay-girl-rosado-hoodie",
+          "slay-girl-red-hoodie",
+          "slay-girl-cafe-hoodie",
+          "not-now-blue-hoodie",
+          "essential-elite-special-hoodie",
+          "essential-elite-red-hoodie",
+          "essential-elite-rosado-hoodie",
+          "legendary-blue-hoodie",
+          "legendary-special-hoodie",
+          "legendary-grey-hoodie",
+          "elite-worldwide-grey-hoodie",
+          "elite-worldwide-hoodie",
+          "attitude-hoodie",
+          "hoodie-rebels-club-soft-grey-1-hombre",
+          "elite-club-blue-edition-tee",
+          "camisa-boxy-blue-elite-club",
+          "camisa-boxy-beige-elite-club-mujer",
+          "rough-black-pants-026-mujer",
+          "degraded-red-tee-elite-series-mujer",
+          "special-heavy-tee-026-black-edition-mujer"
+        ],
+        "card_presentation": "auto",
+        "secondary_card_presentation": "hombre",
+        "reference_layout": true,
+        "font_source": "uploaded",
+        "font_regular_url": "",
+        "font_bold_url": "",
+        "enable_stacked_scroll": false,
+        "sheet_radius": 0,
+        "sheet_background": "#ffffff",
+        "text_color": "#000000",
+        "max_width": 1800,
+        "padding_top": 24,
+        "padding_bottom": 64,
+        "mobile_padding_top": 20,
+        "mobile_padding_bottom": 44,
+        "shopify_font": "arimo_n4",
+        "heading": "Black Friday",
+        "tab_prefix": "",
+        "heading_size": 24,
+        "mobile_heading_size": 20,
+        "collection": "coleccion",
+        "show_view_all": true,
+        "view_all_text": "Ver colección Black",
+        "view_all_url": "/collections/all?view=bo-black",
+        "grid_gap": 12,
+        "image_fit": "cover",
+        "card_background": "#f1f1f1",
+        "mobile_columns": "2",
+        "sale_price_color": "#ae3244",
+        "title_size": 13,
+        "price_size": 13,
+        "enable_quick_add": true,
+        "quick_add_glass_opacity": 62,
+        "show_badge": true,
+        "show_automatic_discount": true,
+        "discount_badge_background": "#000000",
+        "discount_badge_text": "#ffffff",
+        "discount_badge_format": "[porcentaje]% OFF",
+        "discount_badge_opacity": 100,
+        "discount_badge_size": 10,
+        "discount_badge_mobile_size": 9,
+        "discount_badge_radius": 4,
+        "badge_text": "BLACK",
+        "secondary_collection": "",
+        "secondary_view_all_url": "",
+        "secondary_heading": "",
+        "product_limit": 16
+      }
+    },
+    "bo_black_budget": {
+      "type": "bo-black-budget",
+      "disabled": true,
+      "settings": {
+        "title": "Comprar por precio",
+        "all_label": "Todas las ofertas",
+        "prefix": "Hasta"
+      }
+    },
+    "bo_productos_edit_wxApER": {
+      "type": "bo-productos-edit",
+      "disabled": true,
+      "name": "Productos editorial",
+      "settings": {
+        "new_women_collection": "",
+        "black_featured_products": [],
+        "card_presentation": "general",
+        "secondary_card_presentation": "general",
+        "reference_layout": true,
+        "font_source": "uploaded",
+        "font_regular_url": "",
+        "font_bold_url": "",
+        "enable_stacked_scroll": false,
+        "sheet_radius": 14,
+        "sheet_background": "#ffffff",
+        "text_color": "#000000",
+        "max_width": 1800,
+        "padding_top": 44,
+        "padding_bottom": 64,
+        "mobile_padding_top": 20,
+        "mobile_padding_bottom": 44,
+        "shopify_font": "arimo_n4",
+        "heading": "Best Sellers",
+        "tab_prefix": "Best Sellers",
+        "heading_size": 38,
+        "mobile_heading_size": 20,
+        "collection": "elite-drop-026",
+        "show_view_all": true,
+        "view_all_text": "Ver todo",
+        "view_all_url": "",
+        "grid_gap": 4,
+        "image_fit": "contain",
+        "card_background": "#f1f1f1",
+        "mobile_columns": "2",
+        "sale_price_color": "#1428ff",
+        "title_size": 13,
+        "price_size": 13,
+        "enable_quick_add": true,
+        "quick_add_glass_opacity": 92,
+        "show_badge": true,
+        "show_automatic_discount": true,
+        "discount_badge_background": "#ffffff",
+        "discount_badge_text": "#000000",
+        "discount_badge_format": "[porcentaje]% OFF",
+        "discount_badge_opacity": 56,
+        "discount_badge_size": 10,
+        "discount_badge_mobile_size": 9,
+        "discount_badge_radius": 4,
+        "badge_text": "BLACK",
+        "secondary_collection": "",
+        "secondary_view_all_url": "",
+        "secondary_heading": "Mujer",
+        "product_limit": 12
+      }
+    },
+    "bo_categorias_QHUFWL": {
+      "type": "bo-categorias",
+      "blocks": {
+        "category_GjMVwx": {
+          "type": "category",
+          "settings": {
+            "title": "Mujer",
+            "collection": "mujer",
+            "custom_link": "",
+            "desktop_image": "shopify://shop_images/IMG_7090.jpg",
+            "mobile_image": "shopify://shop_images/IMG_7084.jpg",
+            "image_position": "center center",
+            "title_x": 50,
+            "title_y": 50
+          }
+        },
+        "category_QQAKfL": {
+          "type": "category",
+          "settings": {
+            "title": "Hombre",
+            "collection": "hombre",
+            "custom_link": "",
+            "desktop_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_05_25_04_p.m.-3_1.png",
+            "mobile_image": "shopify://shop_images/BOGIRLS-1_dc82c32c-417b-4c8a-b95f-726ce00b8355.jpg",
+            "image_position": "center center",
+            "title_x": 50,
+            "title_y": 50
+          }
+        }
+      },
+      "block_order": [
+        "category_GjMVwx",
+        "category_QQAKfL"
+      ],
+      "name": "Mujer y Hombre",
+      "settings": {
+        "editorial_pair": true,
+        "desktop_card_width": 40,
+        "mobile_card_width": 82,
+        "show_arrows": true,
+        "overlay_opacity": 15,
+        "text_color": "#ffffff",
+        "accessibility_label": "Comprar por colección"
+      }
+    },
+    "bo_floating_looks": {
+      "type": "bo-floating-looks",
+      "blocks": {
+        "rojo": {
+          "type": "look",
+          "settings": {
+            "name": "Slay Girl / Rojo",
+            "outer_product": "slay-girl-red-hoodie",
+            "outer_photo": "shopify://shop_images/Sudadera_roja_con_logo_ovalado.png",
+            "inner_product": "special-heavy-long-sleeve-026-black-edition-mujer",
+            "inner_photo": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_01_53_44-10.png"
+          }
+        },
+        "azul": {
+          "type": "look",
+          "settings": {
+            "name": "Elite Club / Azul",
+            "outer_product": "camisa-boxy-beige-elite-club-mujer",
+            "outer_photo": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_01_55_45-1.png",
+            "inner_product": "elite-club-blue-edition-tee-mujer",
+            "inner_photo": "shopify://shop_images/3832764b-b1c9-4e9a-8bbe-539766e17e56.png"
+          }
+        },
+        "rosado": {
+          "type": "look",
+          "settings": {
+            "name": "Slay Girl / Rosado",
+            "outer_product": "slay-girl-rosado-hoodie",
+            "outer_photo": "shopify://shop_images/08428594-5391-4ce1-86ab-b3a33d8bd701.png",
+            "inner_product": "degraded-black-tee-elite-series",
+            "inner_photo": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_01_39_33-1.png"
+          }
+        }
+      },
+      "block_order": [
+        "rojo",
+        "azul",
+        "rosado"
+      ],
+      "settings": {
+        "title": "Shop the look"
+      }
+    },
+    "eme_shop_the_look_auditado_tyPp76": {
+      "type": "eme-shop-the-look-auditado",
+      "blocks": {
+        "look_JMQaxA": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/FA141D0D-DA2A-4BAF-B275-3EB8859C5997.png",
+            "mobile_image": "shopify://shop_images/FA141D0D-DA2A-4BAF-B275-3EB8859C5997.png",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "legendary-blue-hoodie",
+            "additional_products": []
+          }
+        },
+        "look_bo_camisa": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_09_58_50-3.png",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "camisa-boxy-beige-elite-club-mujer",
+            "additional_products": []
+          }
+        },
+        "look_bo_rojo": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/3DB119E4-BB09-42EC-BB76-F6EEBF6EE7FA.png",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "slay-girl-red-hoodie",
+            "additional_products": []
+          }
+        },
+        "look_HYQpnM": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/BOGIRLS-1_dc82c32c-417b-4c8a-b95f-726ce00b8355.jpg",
+            "mobile_image": "shopify://shop_images/BOGIRLS-1_dc82c32c-417b-4c8a-b95f-726ce00b8355.jpg",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "poleron-elite-worldwide-negro",
+            "additional_products": []
+          }
+        },
+        "look_bo_rebels": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/bfa2e09f-c17d-464d-a9b2-11c0f8274f81.png",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "polera-heavycotton-black-rebels-club",
+            "additional_products": []
+          }
+        },
+        "look_bo_rough": {
+          "type": "look",
+          "settings": {
+            "desktop_image": "shopify://shop_images/Elegancia_casual_en_estudio_blanco_1.png",
+            "desktop_image_position": "center center",
+            "mobile_image_position": "center center",
+            "product": "rough-black-pants-026",
+            "additional_products": []
+          }
+        }
+      },
+      "block_order": [
+        "look_JMQaxA",
+        "look_bo_camisa",
+        "look_bo_rojo",
+        "look_HYQpnM",
+        "look_bo_rebels",
+        "look_bo_rough"
+      ],
+      "disabled": true,
+      "name": "Shop the look",
+      "settings": {
+        "heading": "Shop the look",
+        "accessible_label": "Looks BO Collection"
+      }
+    },
+    "novedades_eme_horizon_zrELJf": {
+      "type": "novedades-eme-horizon",
+      "name": "Novedades EME Horizon",
+      "settings": {
+        "card_presentation": "mujer",
+        "secondary_card_presentation": "general",
+        "reference_layout": true,
+        "font_source": "uploaded",
+        "font_regular_url": "",
+        "font_bold_url": "",
+        "enable_stacked_scroll": false,
+        "sheet_radius": 0,
+        "sheet_background": "#ffffff",
+        "text_color": "#000000",
+        "shopify_font": "arimo_n4",
+        "heading": "Más vendidos",
+        "show_secondary_panel": false,
+        "heading_clickable": false,
+        "heading_url": "",
+        "show_title_prefix": false,
+        "tab_prefix": "Novedades",
+        "heading_size": 24,
+        "mobile_heading_size": 20,
+        "collection": "mas-vendidos",
+        "show_view_all": true,
+        "view_all_text": "Ver todo",
+        "view_all_url": "shopify://collections/mas-vendidos",
+        "secondary_view_all_url": "",
+        "grid_gap": 13,
+        "image_fit": "cover",
+        "card_background": "#efefef",
+        "mobile_columns": "2",
+        "sale_price_color": "#ae3244",
+        "enable_quick_add": true,
+        "quick_add_glass_opacity": 56,
+        "show_badge": true,
+        "show_automatic_discount": true,
+        "discount_badge_background": "#000000",
+        "discount_badge_text": "#ffffff",
+        "badge_text": "BLACK",
+        "badge_all_new": false,
+        "secondary_use_primary_collection": true,
+        "secondary_collection": "",
+        "secondary_heading": "",
+        "product_limit": 12,
+        "editorial_image": "shopify://shop_images/Change_model_one_t-shirt_2K_20260929205057.jpg",
+        "editorial_mobile_image": "shopify://shop_images/ImagendeChatGPT28oct2026_20_13_52.jpg",
+        "editorial_url": "shopify://collections/mas-vendidos",
+        "secondary_editorial_image": "shopify://shop_images/exec-4809993e-3e42-4bf8-ae15-5eac3d6d8afa.png",
+        "secondary_editorial_url": ""
+      }
+    },
+    "grid_8_productos_horizon_auditado_Lkhg34": {
+      "type": "grid-8-productos-horizon-auditado",
+      "disabled": true,
+      "name": "Grid 8 productos Horizon",
+      "settings": {
+        "enable_stacked_scroll": true,
+        "sheet_radius": 14,
+        "sheet_background": "#ffffff",
+        "text_color": "#000000",
+        "max_width": 1800,
+        "padding_top": 44,
+        "padding_bottom": 64,
+        "mobile_padding_top": 20,
+        "mobile_padding_bottom": 44,
+        "typography": "helvetica",
+        "heading": "Summer Sales",
+        "heading_size": 38,
+        "mobile_heading_size": 20,
+        "collection": "coleccion",
+        "show_view_all": true,
+        "view_all_text": "Ver todo",
+        "view_all_url": "",
+        "grid_gap": 4,
+        "image_fit": "cover",
+        "card_background": "#f1f1f1",
+        "mobile_columns": "2",
+        "sale_price_color": "#1428ff",
+        "title_size": 13,
+        "price_size": 13,
+        "enable_quick_add": true,
+        "quick_add_glass_opacity": 92,
+        "show_badge": true,
+        "show_automatic_discount": true,
+        "discount_badge_background": "#ffffff",
+        "discount_badge_text": "#000000",
+        "badge_text": "BLACK"
+      }
+    },
+    "eme_back_in_stock_fixed_3gDCQa": {
+      "type": "eme-back-in-stock-fixed",
+      "blocks": {
+        "image_panel_VXyXkt": {
+          "type": "image_panel",
+          "settings": {
+            "desktop_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_05_25_02_p.m.-1_1.png",
+            "link": "shopify://collections/coleccion",
+            "link_label": "Ver todos los productos",
+            "image_position": "center center"
+          }
+        }
+      },
+      "block_order": [
+        "image_panel_VXyXkt"
+      ],
+      "name": "Back in Stock visual",
+      "settings": {
+        "title": "Ver catálogo",
+        "title_color": "#ffffff",
+        "desktop_split": 60,
+        "mobile_split": 50,
+        "background_color": "#e6dfdc",
+        "single_image": true,
+        "animate": true
+      }
+    }
+  },
+  "order": [
+    "bo_banner_kQYDE3",
+    "bo_productos_edit_wt7MRW",
+    "bo_black_budget",
+    "bo_productos_edit_wxApER",
+    "bo_categorias_QHUFWL",
+    "bo_floating_looks",
+    "eme_shop_the_look_auditado_tyPp76",
+    "novedades_eme_horizon_zrELJf",
+    "grid_8_productos_horizon_auditado_Lkhg34",
+    "eme_back_in_stock_fixed_3gDCQa"
+  ]
+}

@@ -1,0 +1,165 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "eme-sobre-nosotros",
+      "blocks": {
+        "opening_01": {
+          "type": "opening",
+          "settings": {
+            "gap_before": 0,
+            "heading": "De apuesta personal a construir nuestro propio camino.",
+            "body": "<p>(1) CADA PERSONA TIENE SU PROPIO LENGUAJE CREATIVO. EL NUESTRO VIVE EN LAS PRENDAS: EN LOS COLORES, LAS FORMAS Y LOS DETALLES QUE ELEGIMOS PARA CONTAR QUIÉNES SOMOS.</p>",
+            "media_url": "",
+            "image_alt": ""
+          }
+        },
+        "origins_01": {
+          "type": "origins",
+          "settings": {
+            "gap_before": 268,
+            "body": "<p>(2) CONSTRUIR ALGO PROPIO SIGNIFICA DAR EL PRIMER PASO SIN TENER TODAS LAS RESPUESTAS. SON IDEAS SOBRE UNA MESA, DÍAS DE PRUEBAS, CAMBIOS DE RUMBO Y MUCHAS HORAS PARA TRANSFORMAR LO QUE IMAGINAMOS EN ALGO REAL.</p><p>EN CADA ETAPA NOS ACOMPAÑA LA MISMA CONVICCIÓN: LAS COSAS QUE IMPORTAN SE CONSTRUYEN CON DEDICACIÓN, PACIENCIA Y PERSONAS QUE CREEN EN ELLAS.</p>",
+            "media_url": "",
+            "image_alt": "",
+            "secondary_url": "",
+            "secondary_alt": ""
+          }
+        },
+        "travel_01": {
+          "type": "travel",
+          "settings": {
+            "gap_before": 200,
+            "media_url": "",
+            "image_alt": ""
+          }
+        },
+        "creative_01": {
+          "type": "creative",
+          "settings": {
+            "gap_before": 100,
+            "heading": "Las prendas son nuestras canciones; los eventos, conciertos donde todo cobra sentido.",
+            "body": "<p>(3) PENSAMOS CADA COLECCIÓN COMO UNA NUEVA MANERA DE COMPARTIR NUESTRAS IDEAS.</p><p>UNA CONVERSACIÓN, UN VIAJE, UN RECUERDO O UN ENCUENTRO PUEDEN CAMBIAR LA FORMA EN QUE VEMOS EL MUNDO. DE AHÍ NACEN PRENDAS QUE HABLAN DE LO QUE SENTIMOS Y QUE ENCUENTRAN NUEVAS HISTORIAS EN QUIENES LAS LLEVAN.</p>",
+            "media_url": "",
+            "image_alt": "",
+            "secondary_url": "",
+            "secondary_alt": ""
+          }
+        },
+        "values_01": {
+          "type": "values",
+          "settings": {
+            "gap_before": 100,
+            "body": "<p>(4) CREAR TAMBIÉN ES APRENDER. REVISAMOS LO QUE HACEMOS, PROBAMOS OTRAS FORMAS Y NOS DAMOS ESPACIO PARA EVOLUCIONAR. QUEREMOS QUE CADA DECISIÓN Y CADA DETALLE CONSERVEN LA INTENCIÓN CON LA QUE EMPEZAMOS: HACER COSAS EN LAS QUE CREEMOS.</p>",
+            "media_url": "",
+            "image_alt": ""
+          }
+        },
+        "campaign_01": {
+          "type": "campaign",
+          "settings": {
+            "gap_before": 100,
+            "media_url": "",
+            "image_alt": "",
+            "show_overlay": true,
+            "overlay_url": "",
+            "overlay_alt": ""
+          }
+        },
+        "community_01": {
+          "type": "community",
+          "settings": {
+            "gap_before": 100,
+            "body": "<p>(5) UNA MARCA CRECE CON LAS PERSONAS QUE LA HACEN SUYA.</p><p>DETRÁS DE CADA PRENDA HAY UN EQUIPO; ALREDEDOR DE ELLA, UNA COMUNIDAD QUE APORTA SU PROPIA FORMA DE VIVIRLA. COMPARTIR IDEAS, MOMENTOS Y EXPERIENCIAS ES LO QUE CONVIERTE ESTE CAMINO EN ALGO QUE VA MÁS ALLÁ DE NOSOTROS.</p>",
+            "media_url": "",
+            "image_alt": "",
+            "secondary_url": "",
+            "secondary_alt": ""
+          }
+        },
+        "portrait_01": {
+          "type": "portrait",
+          "settings": {
+            "gap_before": 100,
+            "media_url": "",
+            "image_alt": ""
+          }
+        },
+        "future_01": {
+          "type": "future",
+          "settings": {
+            "gap_before": 100,
+            "heading": "El futuro es nuestro.",
+            "body": "<p>(6) QUEREMOS SEGUIR EXPLORANDO, MEJORANDO LO QUE HACEMOS Y ABRIENDO ESPACIO A NUEVAS IDEAS. EL SIGUIENTE PASO CONSERVA LA ENERGÍA DEL PRIMERO: CREAR PRENDAS CON SENTIDO Y EXPERIENCIAS QUE VALGA LA PENA COMPARTIR.</p>",
+            "video_link": "https://www.youtube.com/watch?v=_B7GlFNuHio",
+            "video_title": "Conoce nuestra historia"
+          }
+        },
+        "closing_detail_01": {
+          "type": "closing_detail",
+          "settings": {
+            "gap_before": 100,
+            "media_url": "",
+            "image_alt": ""
+          }
+        },
+        "closing_full_01": {
+          "type": "closing_full",
+          "settings": {
+            "gap_before": 100,
+            "media_url": "",
+            "image_alt": ""
+          }
+        }
+      },
+      "block_order": [
+        "opening_01",
+        "origins_01",
+        "travel_01",
+        "creative_01",
+        "values_01",
+        "campaign_01",
+        "community_01",
+        "portrait_01",
+        "future_01",
+        "closing_detail_01",
+        "closing_full_01"
+      ],
+      "settings": {
+        "page_heading": "Sobre nosotros",
+        "reference_media": true,
+        "scroll_screens": 18,
+        "parallax": true,
+        "smoothing": true,
+        "show_controls": false,
+        "previous_label": "Retroceder en nuestra historia",
+        "next_label": "Avanzar en nuestra historia",
+        "auto_header": true,
+        "header_space_desktop": 120,
+        "header_space_mobile": 100,
+        "header_gap": 20,
+        "header_selector": ".shopify-section-group-header-group, #shopify-section-header, sticky-header, [data-header-section], header",
+        "font_regular_url": "",
+        "font_bold_url": "",
+        "show_watermark": true,
+        "watermark_text": "",
+        "watermark_opacity": 60,
+        "background": "#ffffff",
+        "intro_background": "#f1ede7",
+        "text_color": "#000000",
+        "watermark_color": "#e4dcd1",
+        "video_autoplay": true
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

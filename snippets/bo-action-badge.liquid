@@ -1,0 +1,83 @@
+{%- liquid
+  assign badge_label = blank
+
+  if badge_product.available == false
+    assign badge_label = 'bo_conversion.collection_sold_out' | t
+  else
+    assign badge_title = badge_product.title | downcase
+    assign is_preorder = false
+    if badge_title contains 'preventa' or badge_title contains 'pre-order' or badge_title contains 'preorder'
+      assign is_preorder = true
+    else
+      for tag in badge_product.tags
+        assign tag_key = tag | handleize
+        if tag_key == 'preventa' or tag_key == 'pre-order' or tag_key == 'preorder'
+          assign is_preorder = true
+          break
+        endif
+      endfor
+    endif
+
+    if is_preorder
+      assign badge_label = 'bo_conversion.card_preorder' | t
+    elsif badge_product.variants_count <= 50 and badge_product.variants_count == badge_product.variants.size
+      assign size_index = nil
+      for option in badge_product.options_with_values
+        assign option_name = option.name | downcase | strip
+        if option_name == 'talla' or option_name == 'size' or option_name == 'talle' or option_name == 'medida'
+          if option.values.size > 1
+            assign size_index = option.position | minus: 1
+          endif
+          break
+        endif
+      endfor
+
+      assign available_size = blank
+      assign has_multiple_sizes = false
+      assign inventory_known = true
+      assign available_units = 0
+      for variant in badge_product.variants
+        if variant.available
+          if size_index != nil
+            assign variant_size = variant.options[size_index]
+            if available_size == blank
+              assign available_size = variant_size
+            elsif available_size != variant_size
+              assign has_multiple_sizes = true
+            endif
+          endif
+          if variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity > 0
+            assign available_units = available_units | plus: variant.inventory_quantity
+          else
+            assign inventory_known = false
+          endif
+        endif
+      endfor
+
+      if available_size != blank and available_size.size <= 8 and has_multiple_sizes == false
+        assign badge_label = 'bo_conversion.card_only_size' | t: size: available_size
+      elsif inventory_known and available_units == 1
+        assign badge_label = 'bo_conversion.card_last_unit' | t
+      elsif inventory_known and available_units > 1 and available_units <= 5
+        assign badge_label = 'bo_conversion.card_low_stock' | t
+      endif
+    endif
+
+    if badge_label == blank
+      assign release_product = badge_product
+      if badge_product.metafields.bo_catalog.canonical_product != blank
+        assign release_product = badge_product.metafields.bo_catalog.canonical_product.value
+      endif
+      assign release_date = release_product.metafields.bo_catalog.release_at.value
+      if release_date != blank
+        assign release_epoch = release_date | date: '%s' | plus: 0
+        assign now_epoch = 'now' | date: '%s' | plus: 0
+        assign launch_age = now_epoch | minus: release_epoch
+        if release_epoch > 0 and launch_age >= 0 and launch_age < 2592000
+          assign badge_label = 'bo_conversion.card_new_in' | t
+        endif
+      endif
+    endif
+  endif
+  echo badge_label
+-%}

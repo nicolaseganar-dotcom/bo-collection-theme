@@ -1,0 +1,664 @@
+{% liquid
+  assign section_id = 'custom-contact-' | append: section.id
+  assign form_id = 'CustomContactForm-' | append: section.id
+  assign heading_tag = section.settings.heading_tag | default: 'h1'
+%}
+<section
+  id="{{ section_id }}"
+  class="custom-contact"
+  data-protect-header="{{ section.settings.protect_from_header }}"
+  style="
+    --contact-width: {{ section.settings.content_width }}px;
+    --contact-desktop-top: {{ section.settings.desktop_top_spacing }}px;
+    --contact-desktop-bottom: {{ section.settings.desktop_bottom_spacing }}px;
+    --contact-mobile-top: {{ section.settings.mobile_top_spacing }}px;
+    --contact-mobile-bottom: {{ section.settings.mobile_bottom_spacing }}px;
+    --contact-header-gap: {{ section.settings.header_safety_gap }}px;
+    --contact-bg: {{ section.settings.background_color }};
+    --contact-text: {{ section.settings.text_color }};
+    --contact-line: {{ section.settings.line_color }};
+    --contact-button-bg: {{ section.settings.button_background }};
+    --contact-button-text: {{ section.settings.button_text_color }};
+    --contact-button-hover-bg: {{ section.settings.button_hover_background }};
+    --contact-button-hover-text: {{ section.settings.button_hover_text_color }};
+    --contact-font: {% if section.settings.use_theme_font %}var(--font-body--family, var(--font-body-family, 'Helvetica Neue', Helvetica, Arial, sans-serif)){% else %}'Helvetica Neue', Helvetica, Arial, sans-serif{% endif %};
+  "
+>
+  <div class="custom-contact__inner">
+    {% if section.settings.heading != blank %}
+      <{{ heading_tag }} class="custom-contact__heading">
+        {{ section.settings.heading | escape }}
+      </{{ heading_tag }}>
+    {% endif %}
+    {% form 'contact', id: form_id, class: 'custom-contact__form' %}
+      {% if form.posted_successfully? %}
+        <div
+          class="custom-contact__feedback custom-contact__feedback--success"
+          role="status"
+          aria-live="polite"
+          tabindex="-1"
+          data-contact-success
+        >
+          {{ section.settings.success_message | escape }}
+        </div>
+      {% endif %}
+      {% if form.errors %}
+        <div
+          id="CustomContactErrors-{{ section.id }}"
+          class="custom-contact__feedback custom-contact__feedback--error"
+          role="alert"
+          tabindex="-1"
+          data-contact-errors
+        >
+          {{ form.errors | default_errors }}
+        </div>
+      {% endif %}
+      <div class="custom-contact__field">
+        <label for="CustomContactName-{{ section.id }}">
+          {{ section.settings.name_label | escape }}
+        </label>
+        <input
+          id="CustomContactName-{{ section.id }}"
+          placeholder="{{ section.settings.name_label | escape }}"
+          type="text"
+          name="contact[name]"
+          value="{{ form.name | escape }}"
+          autocomplete="name"
+          required
+        >
+      </div>
+      <div class="custom-contact__field">
+        <label for="CustomContactEmail-{{ section.id }}">
+          {{ section.settings.email_label | escape }}
+        </label>
+        <input
+          id="CustomContactEmail-{{ section.id }}"
+          placeholder="{{ section.settings.email_label | escape }}"
+          type="email"
+          name="contact[email]"
+          value="{{ form.email | escape }}"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          inputmode="email"
+          required
+          {% if form.errors contains 'email' %}
+            aria-invalid="true"
+            aria-describedby="CustomContactErrors-{{ section.id }}"
+          {% endif %}
+        >
+      </div>
+      <div class="custom-contact__field custom-contact__field--message">
+        <label for="CustomContactMessage-{{ section.id }}">
+          {{ section.settings.message_label | escape }}
+        </label>
+        <textarea
+          id="CustomContactMessage-{{ section.id }}"
+          name="contact[body]"
+          placeholder="{{ section.settings.message_label | escape }}"
+          rows="1"
+          required
+          data-contact-autoresize
+        >{{ form.body | escape }}</textarea>
+      </div>
+      <button
+        type="submit"
+        class="custom-contact__submit"
+        data-contact-submit
+      >
+        <span data-contact-submit-label>{{ section.settings.button_label | escape }}</span>
+      </button>
+    {% endform %}
+    {% if section.settings.show_legal_text %}
+      <div class="custom-contact__legal">
+        {% if section.settings.legal_text != blank %}
+          <p>
+            {{ section.settings.legal_text | escape }}
+            {% if section.settings.privacy_url != blank or shop.privacy_policy.url != blank %}
+              <a href="{{ section.settings.privacy_url | default: shop.privacy_policy.url | escape }}">
+                {{ section.settings.privacy_label | escape }}
+              </a>
+            {% endif %}
+          </p>
+        {% endif %}
+        {% if section.settings.whatsapp_text != blank %}
+          <p>
+            {{ section.settings.whatsapp_text | escape }}
+            {% if section.settings.whatsapp_url != blank and section.settings.whatsapp_label != blank %}
+              <a
+                href="{{ section.settings.whatsapp_url | escape }}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ section.settings.whatsapp_label | escape }}
+              </a>
+            {% endif %}
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+<style>
+  #{{ section_id }} .custom-contact__field label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  #{{ section_id }} input::placeholder, #{{ section_id }} textarea::placeholder { color: var(--contact-text); opacity: 1; }
+  #{{ section_id }} .custom-contact__submit::before, #{{ section_id }} .custom-contact__submit::after { content: none; }
+  @media (max-width: 749px) {
+    #{{ section_id }} .custom-contact__field input, #{{ section_id }} .custom-contact__field textarea { font-size: 16px; }
+    #{{ section_id }} input::placeholder, #{{ section_id }} textarea::placeholder { font-size: 12px; }
+  }
+
+  #{{ section_id }} {
+    width: 100%;
+    margin: 0;
+    background: var(--contact-bg);
+    color: var(--contact-text);
+    padding:
+      {% if section.settings.protect_from_header %}
+        max(var(--contact-desktop-top), var(--contact-overlap, 0px))
+      {% else %}
+        var(--contact-desktop-top)
+      {% endif %}
+      20px
+      var(--contact-desktop-bottom);
+  }
+  #{{ section_id }},
+  #{{ section_id }} *,
+  #{{ section_id }} *::before,
+  #{{ section_id }} *::after {
+    box-sizing: border-box;
+  }
+  #{{ section_id }} .custom-contact__inner {
+    width: 100%;
+    max-width: var(--contact-width);
+    margin: 0 auto;
+    color: var(--contact-text);
+    font-family: var(--contact-font);
+  }
+  #{{ section_id }} .custom-contact__heading {
+    margin: 0;
+    padding: 0;
+    color: var(--contact-text);
+    font-family: var(--contact-font);
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  #{{ section_id }} .custom-contact__form {
+    width: 100%;
+    margin: 24px 0 0;
+  }
+  #{{ section_id }} .custom-contact__field {
+    width: 100%;
+    margin: 0 0 14px;
+  }
+  #{{ section_id }} .custom-contact__field--message {
+    margin-bottom: 32px;
+  }
+  #{{ section_id }} .custom-contact__field label {
+    display: block;
+    margin: 0 0 10px;
+    padding: 0;
+    color: var(--contact-text);
+    font-family: var(--contact-font);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+  #{{ section_id }} .custom-contact__field input,
+  #{{ section_id }} .custom-contact__field textarea {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--contact-line);
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--contact-text);
+    font-family: var(--contact-font);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 16px;
+    resize: none;
+    transition: border-color 180ms ease;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  #{{ section_id }} .custom-contact__field textarea {
+    overflow: hidden;
+  }
+  #{{ section_id }} .custom-contact__field input:focus,
+  #{{ section_id }} .custom-contact__field textarea:focus {
+    border-bottom-color: var(--contact-text);
+  }
+  #{{ section_id }} .custom-contact__field input:focus-visible,
+  #{{ section_id }} .custom-contact__field textarea:focus-visible {
+    outline: 1px solid var(--contact-text);
+    outline-offset: 4px;
+  }
+  #{{ section_id }} .custom-contact__field input[aria-invalid='true'] {
+    border-bottom-color: #b00020;
+  }
+  #{{ section_id }} .custom-contact__submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 33px;
+    margin: 0;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: var(--contact-button-bg);
+    color: var(--contact-button-text);
+    cursor: pointer;
+    font-family: var(--contact-font);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    text-align: center;
+    text-transform: uppercase;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      opacity 180ms ease;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #{{ section_id }} .custom-contact__submit:hover:not(:disabled) {
+      border-color: var(--contact-button-hover-bg);
+      background: var(--contact-button-hover-bg);
+      color: var(--contact-button-hover-text);
+    }
+  }
+  #{{ section_id }} .custom-contact__submit:focus-visible {
+    outline: 1px solid var(--contact-text);
+    outline-offset: 3px;
+  }
+  #{{ section_id }} .custom-contact__submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+  #{{ section_id }} .custom-contact__legal {
+    margin-top: 32px;
+    color: var(--contact-text);
+    font-family: var(--contact-font);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  #{{ section_id }} .custom-contact__legal p {
+    margin: 0 0 18px;
+  }
+  #{{ section_id }} .custom-contact__legal p:last-child {
+    margin-bottom: 0;
+  }
+  #{{ section_id }} .custom-contact__legal a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  #{{ section_id }} .custom-contact__feedback {
+    margin: 0 0 24px;
+    padding: 12px 14px;
+    border: 1px solid currentColor;
+    font-family: var(--contact-font);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  #{{ section_id }} .custom-contact__feedback--success {
+    background: transparent;
+    color: var(--contact-text);
+  }
+  #{{ section_id }} .custom-contact__feedback--error {
+    color: #b00020;
+  }
+  #{{ section_id }} .custom-contact__feedback--error ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  #{{ section_id }} .custom-contact__feedback--error a {
+    color: inherit;
+  }
+  @media screen and (max-width: 749px) {
+    #{{ section_id }} {
+      padding:
+        {% if section.settings.protect_from_header %}
+          max(var(--contact-mobile-top), var(--contact-overlap, 0px))
+        {% else %}
+          var(--contact-mobile-top)
+        {% endif %}
+        20px
+        var(--contact-mobile-bottom);
+    }
+    #{{ section_id }} .custom-contact__heading {
+      font-size: 16px;
+    }
+    #{{ section_id }} .custom-contact__form {
+      margin-top: 24px;
+    }
+    #{{ section_id }} .custom-contact__legal {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+  @media screen and (max-width: 749px) {
+    #{{ section_id }} .custom-contact__field input, #{{ section_id }} .custom-contact__field textarea { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #{{ section_id }} .custom-contact__field input,
+    #{{ section_id }} .custom-contact__field textarea,
+    #{{ section_id }} .custom-contact__submit {
+      transition: none;
+    }
+  }
+</style>
+<script data-contact-initialize>
+(() => {
+  window.customContactInitialize = window.customContactInitialize || ((root) => {
+    if (!root || root.dataset.contactReady) return;
+    root.dataset.contactReady = 'true';
+    const textarea = root.querySelector('textarea');
+    const resize = () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.max(40, textarea.scrollHeight) + 'px';
+    };
+    textarea.addEventListener('input', resize);
+    resize();
+    const feedback = root.querySelector('[data-contact-errors], [data-contact-success]');
+    if (feedback) feedback.focus({ preventScroll: true });
+    const protect = () => {
+      if (root.dataset.protectHeader !== 'true') return;
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      let overlap = 0;
+      document.querySelectorAll('header, header-component, #header-group, .shopify-section-group-header-group').forEach(header => {
+        const style = getComputedStyle(header);
+        const rect = header.getBoundingClientRect();
+        if (style.position === 'fixed' && rect.height > 0 && rect.top <= top) overlap = Math.max(overlap, rect.bottom - top);
+      });
+      const gap = parseFloat(getComputedStyle(root).getPropertyValue('--contact-header-gap')) || 0;
+      root.style.setProperty('--contact-overlap', (overlap > 0 ? overlap + gap : 0) + 'px');
+    };
+    protect();
+    const observer = new ResizeObserver(protect);
+    observer.observe(document.documentElement);
+    const unload = (event) => {
+      if (!event.target.contains(root)) return;
+      observer.disconnect();
+      document.removeEventListener('shopify:section:unload', unload);
+    };
+    document.addEventListener('shopify:section:unload', unload);
+  });
+  window.customContactInitialize(document.getElementById('{{ section_id }}'));
+  if (!window.customContactEditorBound) {
+    window.customContactEditorBound = true;
+    document.addEventListener('shopify:section:load', event => {
+      event.target.querySelectorAll('.custom-contact').forEach(window.customContactInitialize);
+    });
+  }
+})();
+</script>
+{% schema %}
+{
+  "name": "Contacto estilo Eme",
+  "disabled_on": {
+    "groups": [
+      "header",
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título",
+      "default": "CONTACTO"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Nivel del título",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        }
+      ],
+      "default": "h1"
+    },
+    {
+      "type": "text",
+      "id": "name_label",
+      "label": "Etiqueta nombre",
+      "default": "NOMBRE"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "Etiqueta email",
+      "default": "EMAIL"
+    },
+    {
+      "type": "text",
+      "id": "message_label",
+      "label": "Etiqueta mensaje",
+      "default": "MENSAJE"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Texto botón",
+      "default": "ENVIAR MENSAJE"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje enviado correctamente",
+      "default": "Gracias. Tu mensaje fue enviado correctamente."
+    },
+    {
+      "type": "header",
+      "content": "Textos inferiores"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_legal_text",
+      "label": "Mostrar textos inferiores",
+      "default": true
+    },
+    {
+      "type": "textarea",
+      "id": "legal_text",
+      "label": "Texto legal",
+      "default": "Al enviar este formulario aceptas recibir comunicaciones relacionadas con tu solicitud. Consulta nuestra"
+    },
+    {
+      "type": "text",
+      "id": "privacy_label",
+      "label": "Texto link privacidad",
+      "default": "Política de privacidad."
+    },
+    {
+      "type": "url",
+      "id": "privacy_url",
+      "label": "Link política de privacidad"
+    },
+    {
+      "type": "textarea",
+      "id": "whatsapp_text",
+      "label": "Texto de ayuda",
+      "default": "¿Tu consulta no aparece aquí? Escríbenos directamente por"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_label",
+      "label": "Texto link WhatsApp",
+      "default": "WhatsApp."
+    },
+    {
+      "type": "url",
+      "id": "whatsapp_url",
+      "label": "Link WhatsApp"
+    },
+    {
+      "type": "header",
+      "content": "Diseño"
+    },
+    {
+      "type": "checkbox",
+      "id": "use_theme_font",
+      "label": "Usar tipografía del tema",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Color de fondo",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color de texto",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "line_color",
+      "label": "Color líneas campos",
+      "default": "#979797"
+    },
+    {
+      "type": "color",
+      "id": "button_background",
+      "label": "Fondo botón",
+      "default": "#F1EDE7"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Texto botón",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_background",
+      "label": "Fondo botón al pasar",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_text_color",
+      "label": "Texto botón al pasar",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "content_width",
+      "label": "Ancho del formulario",
+      "min": 420,
+      "max": 700,
+      "step": 10,
+      "default": 500,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Espaciado"
+    },
+    {
+      "type": "checkbox",
+      "id": "protect_from_header",
+      "label": "Proteger contenido del header",
+      "info": "Usa la altura nativa del header de Horizon como mínimo de seguridad.",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "header_safety_gap",
+      "label": "Margen extra bajo el header",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "default": 24,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "desktop_top_spacing",
+      "label": "Separación superior escritorio",
+      "min": 40,
+      "max": 360,
+      "step": 4,
+      "default": 156,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "desktop_bottom_spacing",
+      "label": "Separación inferior escritorio",
+      "min": 40,
+      "max": 360,
+      "step": 4,
+      "default": 88,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_top_spacing",
+      "label": "Separación superior móvil",
+      "min": 24,
+      "max": 240,
+      "step": 4,
+      "default": 124,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_bottom_spacing",
+      "label": "Separación inferior móvil",
+      "min": 24,
+      "max": 240,
+      "step": 4,
+      "default": 64,
+      "unit": "px"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Contacto estilo Eme"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,170 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "header",
+  "name": "t:names.header",
+  "sections": {
+    "header_announcements_9jGBFp": {
+      "type": "header-announcements",
+      "disabled": true,
+      "blocks": {
+        "announcement_BxgCk9": {
+          "type": "_announcement",
+          "settings": {
+            "text": "Welcome to our store",
+            "link": "",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "weight": "",
+            "letter_spacing": "normal",
+            "case": "none",
+            "text_color": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "announcement_BxgCk9"
+      ],
+      "name": "t:names.announcement_bar",
+      "settings": {
+        "speed": 5,
+        "section_width": "page-width",
+        "background_color": "{{ settings.color_palette.background }}",
+        "divider_width": 1,
+        "divider_color": "{{ settings.color_palette.color2 }}",
+        "padding-block-start": 15,
+        "padding-block-end": 15
+      }
+    },
+    "header_section": {
+      "type": "header",
+      "blocks": {
+        "collection_card_CzYpQb": {
+          "type": "collection_card",
+          "settings": {
+            "heading": "Nueva colección",
+            "subheading": "SS26",
+            "url": ""
+          }
+        },
+        "collection_card_KbzUEF": {
+          "type": "collection_card",
+          "settings": {
+            "heading": "Nueva colección",
+            "subheading": "SS26",
+            "url": ""
+          }
+        }
+      },
+      "block_order": [
+        "collection_card_CzYpQb",
+        "collection_card_KbzUEF"
+      ],
+      "settings": {
+        "match_eme_header": true,
+        "hide_native_header": true,
+        "fixed_header": true,
+        "auto_open_cart": true,
+        "ticker_opacity": 95,
+        "nav_opacity": 78,
+        "header_blur": 18,
+        "panel_opacity": 88,
+        "panel_blur": 22,
+        "border_opacity": 48,
+        "overlay_opacity": 13,
+        "show_ticker": true,
+        "ticker_text": "BLACK FRIDAY · PRENDAS SELECCIONADAS · BO COLLECTION · ENVÍOS A TODO CHILE ·",
+        "logo": "shopify://shop_images/LOGO_7_ANCHO_d248f37f-2e6d-4884-8654-fddc1754acb5.png",
+        "logo_width": 130,
+        "shop_label": "Colecciones",
+        "nav_men": "hombre",
+        "nav_women": "mujer",
+        "collections_label": "Contacto",
+        "collections_url": "shopify://pages/contacto",
+        "mobile_secondary_link_1_label": "COLECCIÓN MUJER",
+        "mobile_secondary_link_1_url": "shopify://collections/mujer",
+        "mobile_secondary_link_2_label": "Rastrear mi pedido",
+        "mobile_secondary_link_2_url": "https://bocollectioncl.com/pages/rastrear-mi-pedido",
+        "mobile_secondary_link_3_label": "",
+        "mobile_secondary_link_3_url": "",
+        "archive_label": "Black Friday",
+        "archive_url": "/collections/all?view=bo-black",
+        "about_label": "",
+        "about_url": "shopify://pages/sobre-nosotros",
+        "account_label": "Cuenta",
+        "search_label": "Buscar",
+        "cart_label": "Carrito",
+        "show_wishlist": true,
+        "wishlist_url": "",
+        "show_language": true,
+        "search_categories_menu": "menu-movil-categorias",
+        "search_products_collection": "mas-vendidos",
+        "search_card_badge": "",
+        "cart_trust_text": "Cambios y devoluciones • Envíos a todo Chile • Compra segura",
+        "cart_empty_menu": "menu-movil-categorias",
+        "show_cart_recommendations": true,
+        "cart_rec_title": "Completa tu pedido",
+        "cart_rec_limit": 3,
+        "cart_smart_upsell_products": [
+          "rough-black-pants-026",
+          "elite-club-grey-pants",
+          "special-heavy-tee-026-black-edition",
+          "degraded-black-tee-elite-series"
+        ],
+        "cart_recommendations_collection": "",
+        "cart_recommended_products": [],
+        "show_featured_column": true,
+        "show_men_column": false,
+        "show_women_column": false,
+        "show_accessories_column": false,
+        "show_column_titles": true,
+        "show_menu_promos": true,
+        "show_mobile_secondary": true,
+        "featured_menu": "menu-bo-collection",
+        "featured_new_collection": "nueva-coleccion",
+        "men_title": "Hombre",
+        "accessories_title": "Accesorios",
+        "accessories_menu": "",
+        "men_menu": "",
+        "women_title": "Mujer",
+        "women_menu": "",
+        "menu_promo_columns": "2",
+        "promo_one_image": "shopify://shop_images/ImagendeChatGPT30sept2026_01_15_42.png",
+        "promo_one_title": "Elite Drop 026",
+        "promo_one_collection": "",
+        "promo_one_url": "shopify://collections/elite-drop-026",
+        "promo_two_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_01_55_47-2.png",
+        "promo_two_title": "Camisas",
+        "promo_two_collection": "",
+        "promo_two_url": "shopify://collections/camisas",
+        "show_payment_benefits": true,
+        "payment_heading": "Beneficios al pagar",
+        "show_payment_mp": true,
+        "payment_mp_logo": "shopify://shop_images/mercadopagooo_2048x_283e948c-cb34-4437-aec5-50434a644d1c.avif",
+        "payment_mp_title": "Hasta 6 cuotas sin interés",
+        "payment_mp_note": "Con tarjetas participantes",
+        "show_payment_venti": true,
+        "payment_venti_logo": "shopify://shop_images/2be310f0-fcbb-4273-9482-3a9c93eff486.jpg",
+        "payment_venti_title": "3 cuotas sin interés",
+        "payment_venti_note": "Con débito y crédito",
+        "payment_terms_label": "Ver condiciones",
+        "payment_terms": "<p>Las cuotas disponibles dependen de tu tarjeta, banco y de las condiciones de cada medio de pago. Consulta las opciones disponibles antes de confirmar tu compra.</p>",
+        "menu_media_max": 520,
+        "featured_primary_label": "Colecciones",
+        "featured_category_label": "Categorías"
+      }
+    }
+  },
+  "order": [
+    "header_announcements_9jGBFp",
+    "header_section"
+  ]
+}

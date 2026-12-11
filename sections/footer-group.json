@@ -1,0 +1,79 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "footer",
+  "name": "t:names.footer",
+  "sections": {
+    "footer_bo_eme_Lh3RAm": {
+      "type": "footer-bo-eme",
+      "name": "Footer BO estilo EME",
+      "settings": {
+        "background_color": "#f1ede7",
+        "text_color": "#000000",
+        "mobile_box_color": "#eae6de",
+        "wordmark_color": "#d2cbc0",
+        "focus_color": "#000000",
+        "font_regular_filename": "HelveticaNeueRoman.otf",
+        "font_medium_filename": "HelveticaNeueMedium.otf",
+        "font_black_filename": "HelveticaNeueBlack.otf",
+        "show_newsletter": true,
+        "newsletter_title": "Recibe los próximos drops de BO",
+        "newsletter_subtitle": "",
+        "email_placeholder": "Correo electrónico",
+        "submit_label": "Enviar",
+        "success_message": "Gracias por suscribirte.",
+        "show_consent": true,
+        "consent_before": "He leído y acepto la",
+        "consent_link": "Política de Privacidad",
+        "privacy_url": "",
+        "general_menu": "bo-footer-general",
+        "policies_menu": "politicas",
+        "social_menu": "redes-sociales",
+        "desktop_policies_title": "POLÍTICAS",
+        "desktop_general_title": "GENERAL",
+        "desktop_social_title": "RRSS",
+        "mobile_general_title": "BOCOLLECTION",
+        "mobile_policies_title": "POLÍTICAS",
+        "mobile_social_title": "SOCIAL",
+        "single_open_mobile": true,
+        "legal_url": "",
+        "help_url": "",
+        "cookies_url": "",
+        "contact_url": "",
+        "instagram_url": "",
+        "youtube_url": "",
+        "tiktok_url": "",
+        "whatsapp_url": "",
+        "show_wordmark": true,
+        "wordmark_alt": "BO COLLECTION",
+        "wordmark_text": "BO COLLECTION",
+        "wordmark_mobile_scale": 100,
+        "wordmark_desktop_scale": 95,
+        "wordmark_word_spacing": 10,
+        "show_languages": true,
+        "show_copyright": true,
+        "copyright_text": "BOCOLLECTION",
+        "show_reviews_tab": false,
+        "reviews_label": "REVIEWS",
+        "reviews_brand": "BOCOLLECTION",
+        "reviews_url": "",
+        "newsletter_popup_enabled": false,
+        "popup_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_01_55_47-2.png",
+        "popup_logo": "shopify://shop_images/LOGO_7_ANCHO_d248f37f-2e6d-4884-8654-fddc1754acb5.png",
+        "popup_preview": false,
+        "whatsapp_help_enabled": true,
+        "whatsapp_number": "56995947028"
+      }
+    }
+  },
+  "order": [
+    "footer_bo_eme_Lh3RAm"
+  ]
+}

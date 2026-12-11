@@ -1,0 +1,1479 @@
+{% liquid
+
+  assign section_dom_id = 'eme-recommended-' | append: section.id
+
+  assign fallback_collection = section.settings.collection
+
+  if fallback_collection == blank and product != blank
+
+    assign fallback_collection = product.collections.first
+
+  endif
+
+  assign products_limit = section.settings.products_to_show | default: 10 | at_least: 1 | at_most: 10
+
+  assign products_fetch_limit = products_limit | plus: 1
+
+  assign recommended_products = fallback_collection.products
+
+  assign fallback_has_products = false
+
+  for fallback_product in recommended_products limit: 2
+
+    if fallback_product.id != product.id
+
+      assign fallback_has_products = true
+
+      break
+
+    endif
+
+  endfor
+
+  unless fallback_has_products
+
+    assign recommended_products = collections['all'].products
+
+  endunless
+
+  assign automatic_recommendations = false
+
+  if section.settings.product_source != 'collection' and product != blank
+
+    assign automatic_recommendations = true
+
+    if recommendations.performed and recommendations.products_count > 0
+
+      assign recommended_products = recommendations.products
+
+    endif
+
+  endif
+
+  assign recommendations_pending = false
+
+  if automatic_recommendations and recommendations.performed != true
+
+    assign recommendations_pending = true
+
+  endif
+
+  assign rendered_count = 0
+
+  assign regular_font_url = section.settings.font_regular_url
+
+  assign medium_font_url = section.settings.font_bold_url
+
+  if regular_font_url == blank
+
+    assign regular_font_name = section.settings.font_regular_filename | default: 'HelveticaNeueRoman.otf'
+
+    assign regular_font_url = regular_font_name | file_url
+
+  endif
+
+  if medium_font_url == blank
+
+    assign medium_font_name = section.settings.font_medium_filename | default: 'HelveticaNeueMedium.otf'
+
+    assign medium_font_url = medium_font_name | file_url
+
+  endif
+
+  assign heading = section.settings.heading | default: 'Recomendado'
+
+  if heading == 'Recomendados'
+
+    assign heading = 'Recomendado'
+
+  endif
+
+  assign currency_code = cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency
+
+%}
+
+
+
+<section
+
+  id="{{ section_dom_id }}"
+
+  class="eme-recommended"
+
+  aria-labelledby="{{ section_dom_id }}-heading"
+
+  data-eme-recommended
+
+  data-section-id="{{ section.id }}"
+
+  data-design-mode="{{ request.design_mode }}"
+
+  data-product-id="{{ product.id }}"
+
+  data-recommendations-url="{{ routes.product_recommendations_url }}"
+
+  data-recommendations-pending="{{ recommendations_pending }}"
+
+  data-limit="{{ products_limit }}"
+
+  data-cart-add-url="{{ routes.cart_add_url }}"
+
+  data-cart-url="{{ routes.cart_url }}"
+  data-cart-add-unconfirmed="{{ 'bo_conversion.cart_add_unconfirmed' | t | escape }}"
+  data-cart-added-refresh-pending="{{ 'bo_conversion.cart_added_refresh_pending' | t | escape }}"
+  data-cart-updating="{{ 'bo_conversion.cart_updating' | t | escape }}"
+
+  data-events-url="{{ 'events.js' | asset_url }}"
+
+  data-open-cart-after-add="{{ section.settings.open_cart_after_add }}"
+
+  {% if recommendations_pending %}aria-busy="true"{% endif %}
+
+  style="--eme-font: 'EmeRecommended-{{ section.id }}', 'Helvetica Neue', Arial, sans-serif; --eme-section-bg: {{ section.settings.section_background | default: '#efefef' }}; --eme-shell-bg: {{ section.settings.shell_background | default: '#ffffff' }}; --eme-card-bg: {{ section.settings.card_background | default: '#efefef' }}; --eme-text: {{ section.settings.text_color | default: '#000000' }}; --eme-sale-price: {{ section.settings.sale_price_color | default: '#b42318' }};"
+
+>
+
+  <div class="eme-recommended__shell">
+
+    <div data-eme-content>
+
+      <h2 id="{{ section_dom_id }}-heading" class="eme-recommended__heading">{{ heading | escape }}</h2>
+
+      <div class="eme-recommended__grid" data-eme-grid>
+
+        {% for card_product in recommended_products limit: products_fetch_limit %}
+
+          {% if card_product.id == product.id %}{% continue %}{% endif %}
+
+          {% if rendered_count >= products_limit %}{% break %}{% endif %}
+
+          {% liquid
+
+            assign rendered_count = rendered_count | plus: 1
+
+            assign default_variant = card_product.selected_or_first_available_variant
+            assign primary_image = default_variant.featured_image | default: card_product.featured_image
+            assign primary_alt = primary_image.alt | default: card_product.title
+            assign quick_add_requires_product_page = false
+
+            assign quick_option_index = 0
+
+            assign color_option = ''
+            assign color_option_index = 0
+
+            for option in card_product.options_with_values
+
+              assign option_name = option.name | downcase
+
+              if option_name contains 'talla' or option_name contains 'size' or option_name contains 'tamaño' or option_name contains 'tamano'
+
+                assign quick_option_index = forloop.index0
+
+              endif
+
+              if option_name contains 'color' or option_name contains 'colour' or option_name contains 'tono'
+
+                assign color_option = option
+                assign color_option_index = forloop.index0
+
+              endif
+
+            endfor
+            if color_option.values.size > 1 and default_variant.featured_image == blank and card_product.available
+              assign quick_add_requires_product_page = true
+            endif
+
+            assign quick_variants = card_product.variants
+
+            if section.settings.enable_quick_add and card_product.available and card_product.has_only_default_variant == false and card_product.requires_selling_plan == false
+
+              for selected_value in default_variant.options
+
+                unless forloop.index0 == quick_option_index
+
+                  assign option_key = 'option' | append: forloop.index
+
+                  assign quick_variants = quick_variants | where: option_key, selected_value
+
+                endunless
+
+              endfor
+
+            endif
+
+            assign display_price = default_variant.price | default: card_product.price
+
+            assign display_compare_at_price = default_variant.compare_at_price
+
+            assign is_on_sale = false
+
+            if display_compare_at_price != blank and display_compare_at_price > display_price
+
+              assign is_on_sale = true
+
+            endif
+
+            assign automatic_discount = 0
+
+            if is_on_sale and display_compare_at_price > 0
+
+              assign discount_amount = display_compare_at_price | minus: display_price
+
+              assign automatic_discount = discount_amount | times: 100.0 | divided_by: display_compare_at_price | round
+
+            endif
+
+          %}
+
+          {% capture variant_buttons %}
+
+            {% if section.settings.enable_quick_add and card_product.available and card_product.has_only_default_variant == false and card_product.requires_selling_plan == false %}
+
+              {% for variant in quick_variants %}
+
+                <button type="button" class="eme-recommended__size-button" data-eme-add data-variant-id="{{ variant.id }}" aria-label="Añadir {{ card_product.title | escape }}, {{ variant.title | escape }}" {% unless variant.available %}disabled{% endunless %}>
+
+                  <span data-add-label>{{ variant.options[quick_option_index] | escape }}</span>
+
+                </button>
+
+              {% endfor %}
+
+            {% endif %}
+
+          {% endcapture %}
+
+          <article class="eme-recommended__card" data-eme-card data-product-id="{{ card_product.id }}">
+
+            <div class="eme-recommended__media">
+
+              <a href="{{ card_product.url }}" class="eme-recommended__image-link" aria-label="Ver {{ card_product.title | escape }}">
+
+                {% if primary_image != blank %}
+
+                  {{ primary_image | image_url: width: 1600 | image_tag: class: 'eme-recommended__image', loading: 'lazy', decoding: 'async', widths: '200,320,480,640,800,1024,1280,1600', sizes: 'auto', alt: primary_alt }}
+
+                {% else %}
+
+                  {{ 'product-1' | placeholder_svg_tag: 'eme-recommended__placeholder' }}
+
+                {% endif %}
+
+              </a>
+
+              {% if section.settings.show_badges %}
+                {%- capture action_badge -%}{%- render 'bo-action-badge', badge_product: card_product -%}{%- endcapture -%}
+                <div class="eme-recommended__badges">
+                  {% if action_badge != blank %}
+                    <span class="eme-recommended__badge" data-bo-action-badge>{{ action_badge | escape }}</span>
+                  {% elsif section.settings.show_automatic_discount and automatic_discount > 0 %}
+                    <span class="eme-recommended__badge" data-bo-action-badge style="background: {{ section.settings.discount_badge_background }}; color: {{ section.settings.discount_badge_text }};">{{ automatic_discount }}% OFF</span>
+                  {% endif %}
+                </div>
+              {% endif %}
+
+              {% if section.settings.enable_quick_add %}
+
+                {% if card_product.requires_selling_plan or quick_add_requires_product_page %}
+
+                  <a class="eme-recommended__quick-add eme-recommended__single-add" href="{{ card_product.url }}">VER PRODUCTO</a>
+
+                  <a class="eme-recommended__mobile-add" href="{{ card_product.url }}" aria-label="Ver opciones de {{ card_product.title | escape }}">
+
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.35662 12H5.64338V6.35662H0V5.64338H5.64338V0H6.35662V5.64338H12V6.35662H6.35662V12Z"/></svg>
+
+                  </a>
+
+                {% else %}
+
+                  <div class="eme-recommended__quick-add">
+
+                    {% if card_product.available == false %}
+
+                      <span class="eme-recommended__quick-add-label">AGOTADO</span>
+
+                    {% elsif card_product.has_only_default_variant %}
+
+                      <button type="button" class="eme-recommended__single-add" data-eme-add data-variant-id="{{ default_variant.id }}"><span data-add-label>AÑADIR</span></button>
+
+                    {% else %}
+
+                      <span class="eme-recommended__quick-add-label">AÑADIR</span>
+
+                      <div class="eme-recommended__size-list">{{ variant_buttons }}</div>
+
+                    {% endif %}
+
+                  </div>
+
+                  {% if card_product.available %}
+
+                    <button type="button" class="eme-recommended__mobile-add" {% if card_product.has_only_default_variant %}data-eme-add data-variant-id="{{ default_variant.id }}" aria-label="Añadir {{ card_product.title | escape }}"{% else %}data-eme-mobile-open aria-controls="{{ section_dom_id }}-sheet" aria-haspopup="dialog" aria-expanded="false" aria-label="Elegir opciones para {{ card_product.title | escape }}"{% endif %}>
+
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.35662 12H5.64338V6.35662H0V5.64338H5.64338V0H6.35662V5.64338H12V6.35662H6.35662V12Z"/></svg>
+
+                    </button>
+
+                    {% unless card_product.has_only_default_variant %}<template data-eme-size-options>{{ variant_buttons }}</template>{% endunless %}
+
+                  {% endif %}
+
+                {% endif %}
+
+              {% endif %}
+
+            </div>
+
+            <div class="eme-recommended__details">
+                {% render 'bo-express-badge', item: card_product %}
+
+              <div class="eme-recommended__meta-row">
+
+                <a href="{{ card_product.url }}" class="eme-recommended__product-title">{{ card_product.title | escape }}</a>
+
+                {% if section.settings.show_wishlist %}
+
+                  <button type="button" class="eme-recommended__wishlist" data-eme-wishlist data-product-handle="{{ card_product.handle | escape }}" data-product-title="{{ card_product.title | escape }}" data-product-url="{{ card_product.url }}" data-product-price="{{ display_price | money | escape }}" {% if primary_image != blank %}data-product-image="{{ primary_image | image_url: width: 600 }}"{% endif %} aria-label="Guardar {{ card_product.title | escape }}" aria-pressed="false">
+
+                    <svg class="eme-recommended__bookmark" viewBox="0 0 12 14" aria-hidden="true"><path d="M10.625 2C10.625 1.65482 10.3452 1.375 10 1.375H2C1.65482 1.375 1.375 1.65482 1.375 2V12.3369L6 9.5625L10.625 12.3369V2ZM11.375 13.6621L6 10.4365L0.625 13.6621V2C0.625 1.24061 1.24061 0.625 2 0.625H10C10.7594 0.625 11.375 1.24061 11.375 2V13.6621Z"/></svg>
+
+                    <svg class="eme-recommended__bookmark-filled" viewBox="0 0 12 14" aria-hidden="true"><path d="M10 1H2C1.44772 1 1 1.44772 1 2V13L6 10L11 13V2C11 1.44772 10.5523 1 10 1Z"/></svg>
+
+                  </button>
+
+                {% endif %}
+
+              </div>
+
+              {% if color_option.values.size > 1 and quick_add_requires_product_page == false %}
+                <p class="eme-recommended__selected-color">{{ color_option.name | escape }}: {{ default_variant.options[color_option_index] | escape }}</p>
+              {% endif %}
+
+              <p class="eme-recommended__price{% if is_on_sale %} eme-recommended__price--sale{% endif %}">
+
+                {% if is_on_sale %}
+
+                  <s class="eme-recommended__price-original" aria-label="Precio original">{{ currency_code }}&nbsp;{{ display_compare_at_price | money_without_currency }}</s>
+
+                {% endif %}
+
+                <span class="eme-recommended__price-current" aria-label="{% if is_on_sale %}Precio con descuento{% else %}Precio{% endif %}">{{ currency_code }}&nbsp;{{ display_price | money_without_currency }}</span>
+
+              </p>
+
+              {% if section.settings.show_swatches and color_option != blank %}
+
+                <a class="eme-recommended__swatches-link" href="{{ card_product.url }}" aria-label="Ver colores de {{ card_product.title | escape }}">
+
+                  <span class="eme-recommended__swatches" aria-hidden="true">
+
+                    {% for value in color_option.values limit: 3 %}
+
+                      {% liquid
+
+                        assign swatch_name = value.name | default: value
+
+                        assign color_name = swatch_name | downcase
+
+                        assign swatch_color = value.swatch.color
+
+                        if swatch_color == blank
+
+                          assign swatch_color = '#a8a8a8'
+
+                          if color_name contains 'negro' or color_name contains 'black' or color_name contains 'shadow' or color_name contains 'charcoal'
+
+                            assign swatch_color = '#292a2d'
+
+                          elsif color_name contains 'blanco' or color_name contains 'white' or color_name contains 'cream' or color_name contains 'sand' or color_name contains 'arena'
+
+                            assign swatch_color = '#fefced'
+
+                          elsif color_name contains 'beige' or color_name contains 'camel' or color_name contains 'fawn'
+
+                            assign swatch_color = '#a68a77'
+
+                          elsif color_name contains 'navy' or color_name contains 'marino'
+
+                            assign swatch_color = '#0b1636'
+
+                          elsif color_name contains 'azul' or color_name contains 'blue'
+
+                            assign swatch_color = '#274f9d'
+
+                          elsif color_name contains 'verde' or color_name contains 'green' or color_name contains 'olive'
+
+                            assign swatch_color = '#59745c'
+
+                          elsif color_name contains 'brown' or color_name contains 'cafe' or color_name contains 'marron'
+
+                            assign swatch_color = '#624727'
+
+                          elsif color_name contains 'red' or color_name contains 'rojo'
+
+                            assign swatch_color = '#8d2738'
+
+                          elsif color_name contains 'pink' or color_name contains 'rosa'
+
+                            assign swatch_color = '#d9a9b4'
+
+                          endif
+
+                        endif
+
+                      %}
+
+                      <span class="eme-recommended__swatch" title="{{ swatch_name | escape }}" style="background-color: {{ swatch_color }}; {% if value.swatch.image != blank %}background-image: url('{{ value.swatch.image | image_url: width: 40 }}');{% endif %}"></span>
+
+                    {% endfor %}
+
+                    {% if color_option.values.size > 3 %}<span class="eme-recommended__more-colors"><span>+</span><span>{{ color_option.values.size | minus: 3 }}</span></span>{% endif %}
+
+                  </span>
+
+                </a>
+
+              {% endif %}
+
+            </div>
+
+          </article>
+
+        {% endfor %}
+
+      </div>
+
+      {% if rendered_count == 0 %}
+
+        <p class="eme-recommended__empty" data-eme-empty role="status">{% if request.design_mode %}Selecciona una colección con productos en los ajustes de esta sección.{% elsif recommendations_pending %}Cargando productos recomendados…{% else %}No hay productos disponibles para mostrar en este momento.{% endif %}</p>
+
+      {% endif %}
+
+    </div>
+
+    <p class="eme-recommended__status" data-eme-status role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <div class="eme-recommended__recovery" data-eme-cart-recovery hidden role="alert" tabindex="-1">
+      <p>{{ 'bo_conversion.cart_add_unconfirmed' | t }}</p>
+      <a href="{{ routes.cart_url }}">{{ 'bo_conversion.cart_review_action' | t }}</a>
+      <a href="{{ canonical_url }}" data-eme-page-reload>{{ 'bo_conversion.page_reload_action' | t }}</a>
+    </div>
+
+  </div>
+
+  <dialog id="{{ section_dom_id }}-sheet" class="eme-recommended__sheet" data-eme-size-sheet aria-label="Selecciona una talla" tabindex="-1">
+
+    <div class="eme-recommended__sheet-panel">
+
+      <button type="button" class="eme-recommended__sheet-close" data-eme-mobile-close aria-label="Cerrar selector de talla"><span class="eme-recommended__sheet-handle" aria-hidden="true"></span></button>
+
+      <div class="eme-recommended__sheet-options" data-eme-sheet-options></div>
+
+      <p class="eme-recommended__sheet-status" data-eme-sheet-status role="status" aria-live="polite" aria-atomic="true"></p>
+
+    </div>
+
+  </dialog>
+
+</section>
+
+
+
+{% style %}
+
+  #shopify-section-{{ section.id }} { margin-block-start: 0; padding-block-start: 0; }
+
+  @font-face { font-family: 'EmeRecommended-{{ section.id }}'; src: url({{ regular_font_url | json }}); font-style: normal; font-weight: 400; font-display: swap; }
+
+  @font-face { font-family: 'EmeRecommended-{{ section.id }}'; src: url({{ medium_font_url | json }}); font-style: normal; font-weight: 700; font-display: swap; }
+
+{% endstyle %}
+
+
+
+{% stylesheet %}
+
+  .eme-recommended, .eme-recommended *, .eme-recommended *::before, .eme-recommended *::after { box-sizing: border-box; }
+
+  .eme-recommended { width: 100%; max-width: 100%; margin: 0; padding: 16px; background: var(--eme-section-bg); color: var(--eme-text); font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; text-transform: none; font-synthesis: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  .eme-recommended[hidden] { display: none !important; }
+
+  .eme-recommended[aria-busy="true"] .eme-recommended__heading::after { content: " ·"; }
+
+  .eme-recommended :is(a,button,span,p,h2) { font-family: var(--eme-font) !important; font-style: normal; }
+
+  .eme-recommended :is(a,button) { color: inherit; text-decoration: none; }
+
+  .eme-recommended button { appearance: none; border: 0; box-shadow: none; margin: 0; padding: 0; cursor: pointer; background: transparent; font: inherit; letter-spacing: inherit; }
+
+  .eme-recommended :is(button,a):focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+
+  .eme-recommended button:disabled { cursor: default; }
+
+  .eme-recommended__shell { position: relative; width: 100%; padding: 16px; border-radius: 8px; background: var(--eme-shell-bg); }
+
+  .eme-recommended .eme-recommended__heading { margin: 0 0 12px; padding: 0; color: inherit; font: 700 11px/15px var(--eme-font); letter-spacing: -.02em; text-transform: uppercase; }
+
+  .eme-recommended__grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; justify-content: center; gap: 12px; width: 100%; }
+
+  .eme-recommended__card { position: relative; min-width: 0; max-width: 100%; margin: 0; }
+
+  .eme-recommended__media { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--eme-card-bg); }
+
+  .eme-recommended__image-link { display: block; width: 100%; height: 100%; }
+
+  .eme-recommended .eme-recommended__image, .eme-recommended .eme-recommended__placeholder { display: block; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; object-fit: cover; object-position: center; transform: none; user-select: none; -webkit-user-drag: none; border-radius: inherit; }
+
+  .eme-recommended__badges { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: flex-start; max-width: calc(100% - 52px); pointer-events: none; }
+
+  .eme-recommended .eme-recommended__badge { display: block; max-width: 100%; padding: 8px; border-radius: 4px; background: #fff; color: #000; font: 400 9px/13px var(--eme-font); letter-spacing: -.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .eme-recommended .eme-recommended__badge[data-bo-action-badge] { box-sizing: border-box; white-space: normal; }
+
+  .eme-recommended__details { display: block; margin-top: 4px; }
+
+  .eme-recommended__quick-add { display: none; }
+
+  .eme-recommended .eme-recommended__mobile-add { position: absolute; left: 50%; bottom: 8px; z-index: 3; display: flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.9); transform: translateX(-50%); transition: scale 150ms ease; touch-action: manipulation; }
+
+  .eme-recommended__mobile-add svg { width: 10px; height: 10px; fill: currentColor; }
+
+  .eme-recommended__mobile-add:active { scale: .95; }
+
+  .eme-recommended__mobile-add[aria-busy="true"] svg { opacity: .35; }
+
+  .eme-recommended__meta-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 18px; }
+  .eme-recommended__selected-color { margin: 2px 0; font-size: 11px; line-height: 1.4; }
+
+  .eme-recommended .eme-recommended__product-title { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+
+  .eme-recommended .eme-recommended__price { margin: 0; padding: 0; color: inherit; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+
+  .eme-recommended .eme-recommended__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+
+  .eme-recommended .eme-recommended__price-original { color: #737373; font-weight: 400; text-decoration: line-through; white-space: nowrap; }
+
+  .eme-recommended .eme-recommended__price-current { color: var(--eme-text); white-space: nowrap; }
+
+  .eme-recommended .eme-recommended__price--sale .eme-recommended__price-current { color: var(--eme-sale-price, #b42318); font-weight: 700; }
+
+
+
+  .eme-recommended .eme-recommended__wishlist { flex: 0 0 14px; display: block; width: 14px; height: 14px; padding: 0; touch-action: manipulation; transition: transform 150ms ease; }
+
+  .eme-recommended__wishlist svg { display: block; width: 14px; height: 14px; fill: currentColor; transition: transform 150ms ease; pointer-events: none; }
+
+  .eme-recommended__wishlist .eme-recommended__bookmark-filled, .eme-recommended__wishlist.is-saved .eme-recommended__bookmark { display: none; }
+
+  .eme-recommended__wishlist.is-saved .eme-recommended__bookmark-filled { display: block; }
+
+  .eme-recommended__wishlist:active { transform: scale(.9); }
+
+  .eme-recommended__swatches-link { display: block; }
+
+  .eme-recommended__swatches { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 11px; }
+
+  .eme-recommended__swatch { display: block; flex: 0 0 11px; width: 11px; height: 11px; border: 1px solid rgba(0,0,0,.1); border-radius: 50%; background-size: cover; background-position: center; }
+
+  .eme-recommended__more-colors { display: flex; height: 11px; align-items: center; justify-content: center; font: 400 11px/15px var(--eme-font); letter-spacing: -.005em; }
+
+  .eme-recommended__more-colors > span:first-child { padding-top: 1px; }
+
+  .eme-recommended__more-colors > span:last-child { padding-top: 2.9px; }
+
+  .eme-recommended__empty { margin: 0; font: inherit; }
+
+  .eme-recommended__status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .eme-recommended .eme-recommended__status.is-error { position: static; width: auto; height: auto; margin: 12px 0 0; clip-path: none; white-space: normal; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+
+  .eme-recommended__recovery { margin-top: 12px; padding: 12px; border: 1px solid currentColor; border-radius: 4px; }
+  .eme-recommended__recovery[hidden] { display: none !important; }
+  .eme-recommended__recovery p { margin: 0 0 8px; }
+  .eme-recommended .eme-recommended__recovery a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px; text-decoration: underline; }
+
+  .eme-recommended .eme-recommended__sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 80dvh; height: min(376px,72dvh); padding: 0; border: 0; margin: 0; background: #fff; color: var(--eme-text); font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; overflow: hidden; }
+
+  .eme-recommended__sheet:not([open]) { display: none; }
+
+  .eme-recommended__sheet::backdrop { background: rgba(0,0,0,.45); }
+
+  .eme-recommended__sheet-panel { display: flex; flex-direction: column; width: 100%; height: 100%; padding-bottom: env(safe-area-inset-bottom,0px); }
+
+  .eme-recommended .eme-recommended__sheet-close { display: grid; flex: 0 0 28px; width: 100%; height: 28px; place-items: center; }
+
+  .eme-recommended__sheet-handle { display: block; width: 100px; height: 4px; border-radius: 999px; background: #eee; }
+
+  .eme-recommended__sheet-options { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; justify-content: safe center; align-items: stretch; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+
+  .eme-recommended .eme-recommended__sheet-options .eme-recommended__size-button { display: block; flex-shrink: 0; width: 100%; min-height: 48px; padding: 12px; color: inherit; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; text-align: center; }
+
+  .eme-recommended .eme-recommended__sheet-options .eme-recommended__size-button:disabled { opacity: .4; text-decoration: line-through; }
+
+  .eme-recommended__sheet-status { margin: 0; padding: 0 16px; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+
+  .eme-recommended__sheet-status:not(:empty) { padding-bottom: 16px; }
+
+  .eme-recommended__sheet[open] { animation: eme-recommended-sheet-in 220ms ease; }
+
+  @keyframes eme-recommended-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  @media (min-width: 641px) { .eme-recommended__grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+
+  @media (min-width: 1024px) { .eme-recommended__media { border-radius: 4px; } }
+
+  @media (max-width: 1024px) {
+
+    .eme-recommended .eme-recommended__product-title { font-size: 12px; }
+
+  }
+
+  @media (min-width: 1025px) {
+
+    .eme-recommended .eme-recommended__heading { letter-spacing: -.005em; }
+
+    .eme-recommended .eme-recommended__badge { font-size: 10px; line-height: 14px; }
+
+    .eme-recommended .eme-recommended__mobile-add { display: none; }
+
+    .eme-recommended .eme-recommended__quick-add { position: absolute; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 4px; min-height: 32px; padding: 4px 12px; background: rgba(255,255,255,.5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(100%); transition: transform 300ms ease-in-out,opacity 300ms ease-in-out,visibility 300ms ease-in-out; }
+
+    .eme-recommended .eme-recommended__quick-add-label, .eme-recommended .eme-recommended__single-add { flex-shrink: 0; font: 700 11px/15px var(--eme-font); letter-spacing: -.005em; text-transform: uppercase; text-align: center; }
+
+    .eme-recommended__size-list { display: flex; align-items: center; gap: 16px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+
+    .eme-recommended__size-list::-webkit-scrollbar { display: none; }
+
+    .eme-recommended .eme-recommended__size-list .eme-recommended__size-button { flex-shrink: 0; padding: 0; color: inherit; font: 400 11px/15px var(--eme-font); letter-spacing: -.005em; text-align: center; }
+
+    .eme-recommended .eme-recommended__size-list .eme-recommended__size-button:disabled { opacity: .4; }
+
+    .eme-recommended__card:is(:hover,:focus-within) .eme-recommended__quick-add { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+
+  }
+
+  @media (hover: hover) {
+
+    .eme-recommended__product-title:hover { text-decoration: underline; }
+
+    .eme-recommended__size-button:hover:not(:disabled) { opacity: .8; }
+
+    .eme-recommended__mobile-add:hover { scale: 1.05; }
+
+    .eme-recommended__wishlist:hover .eme-recommended__bookmark { display: none; }
+
+    .eme-recommended__wishlist:hover .eme-recommended__bookmark-filled { display: block; transform: scale(1.1); }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) { .eme-recommended *, .eme-recommended *::backdrop { animation: none !important; transition: none !important; } }
+
+{% endstylesheet %}
+
+
+
+{% javascript %}
+
+  (() => {
+
+    if (window.__emeRecommendedHorizonV3) { window.__emeRecommendedHorizonV3.initAll(); return; }
+
+    const instances = new WeakMap();
+
+    const wishlistKey = 'eme_wishlist_v1';
+
+    const legacyWishlistKey = 'eme-recommended-wishlist';
+
+    let wishlistMemory = [];
+
+    let cartBusy = false;
+
+    const uncertainCartOrigins = new Set();
+
+    const ajaxUrl = value => {
+
+      const url = new URL(value || '/cart', location.origin);
+
+      if (!url.pathname.endsWith('.js')) url.pathname += '.js';
+
+      return url.href;
+
+    };
+
+    const cartSectionIds = () => [...new Set([...document.querySelectorAll('cart-items-component[data-section-id]')].map(el => el.dataset.sectionId).filter(Boolean))].slice(0,5);
+    const cartRequestSignal = (signal, milliseconds) => {
+      const timeout = AbortSignal.timeout(milliseconds);
+      return signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal,timeout]) : timeout;
+    };
+    async function readCartSnapshot(section, signal) {
+      try {
+        const response = await fetch(ajaxUrl(section.dataset.cartUrl),{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store',signal:cartRequestSignal(signal,8000)});
+        if (!response.ok) return null;
+        const cart = await response.json().catch(() => null);
+        return Array.isArray(cart?.items) && Number.isFinite(cart.item_count) && Number.isFinite(cart.total_price) ? cart : null;
+      } catch (error) { return null; }
+    }
+    async function openCartBounded(section) {
+      let timer;
+      try { await Promise.race([openCart(section),new Promise(resolve => { timer = setTimeout(resolve,2000); })]); }
+      catch (error) {}
+      finally { clearTimeout(timer); }
+    }
+
+    const readWishlist = () => {
+
+      try {
+
+        const items = JSON.parse(localStorage.getItem(wishlistKey) || '[]');
+
+        if (Array.isArray(items)) wishlistMemory = [...new Map(items.filter(item => item && item.handle).map(item => [item.handle,item])).values()];
+
+      } catch (error) {}
+
+      return wishlistMemory.slice();
+
+    };
+
+    const saveWishlist = items => {
+
+      wishlistMemory = items;
+
+      try {
+
+        localStorage.setItem(wishlistKey,JSON.stringify(items));
+
+        localStorage.setItem(legacyWishlistKey,JSON.stringify(items.map(item => item.handle)));
+
+      } catch (error) { return false; }
+
+      document.dispatchEvent(new CustomEvent('eme:wishlist:updated',{detail:{items}}));
+
+      window.dispatchEvent(new CustomEvent('eme:wishlist:change'));
+
+      return true;
+
+    };
+
+    function migrateWishlist() {
+
+      try {
+
+        if (localStorage.getItem('eme_recommended_migrated_v2')) return;
+
+        const legacy = JSON.parse(localStorage.getItem(legacyWishlistKey) || '[]');
+
+        const items = readWishlist();
+
+        if (Array.isArray(legacy)) legacy.filter(handle => typeof handle === 'string').forEach(handle => { if (!items.some(item => item.handle === handle)) items.push({handle}); });
+
+        if (!legacy.length || saveWishlist(items)) localStorage.setItem('eme_recommended_migrated_v2','true');
+
+      } catch (error) {}
+
+    }
+
+    function cartEventSnapshot(cart) {
+      if (!cart || !cart.token || !/^[A-Z]{3}$/.test(cart.currency || '') || !Array.isArray(cart.items)) return null;
+      if (!Number.isSafeInteger(cart.item_count) || cart.item_count < 0 || !Number.isFinite(cart.total_price) || cart.total_price < 0) return null;
+      if (!cart.items.every(item => item && (item.key || item.id) && Number.isSafeInteger(item.quantity) && item.quantity > 0 && Number.isFinite(item.final_line_price) && item.final_line_price >= 0)) return null;
+      if (cart.items.reduce((count,item) => count + item.quantity,0) !== cart.item_count) return null;
+      try {
+        const digits = new Intl.NumberFormat('en',{style:'currency',currency:cart.currency}).resolvedOptions().maximumFractionDigits;
+        const money = value => new Intl.NumberFormat('en',{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:false}).format(Number(value) / 100);
+        return {
+          id:'gid://shopify/Cart/' + String(cart.token),totalQuantity:cart.item_count,
+          cost:{totalAmount:{amount:money(cart.total_price),currencyCode:cart.currency}},
+          lines:cart.items.map(item => ({id:String(item.key || item.id),quantity:item.quantity,cost:{totalAmount:{amount:money(item.final_line_price),currencyCode:cart.currency}}})),
+          discountCodes:(Array.isArray(cart.discount_codes) ? cart.discount_codes : []).map(discount => ({code:discount.code,applicable:discount.applicable}))
+        };
+      } catch (error) { return null; }
+    }
+
+    function beginCartUpdate(section,variantId) {
+      let resolve,reject,settled = false;
+      const promise = new Promise((yes,no) => { resolve = yes; reject = no; });
+      promise.catch(() => {});
+      const update = new Event('shopify:cart:lines-update',{bubbles:true,cancelable:true});
+      Object.assign(update,{action:'add',context:'product',lines:[{merchandiseId:'gid://shopify/ProductVariant/' + String(variantId),quantity:1}],promise});
+      const drawers = section.dataset.openCartAfterAdd === 'false' ? [...document.querySelectorAll('cart-drawer-component[auto-open]')] : [];
+      drawers.forEach(drawer => drawer.removeAttribute('auto-open'));
+      try { section.dispatchEvent(update); }
+      finally { drawers.forEach(drawer => drawer.setAttribute('auto-open','')); }
+      return {
+        resolve(value) { if (!settled) { settled = true; resolve(value); } },
+        reject(error) { if (!settled) { settled = true; reject(error); } }
+      };
+    }
+
+    async function refreshCartFallback(sections, signal) {
+
+      const ids = cartSectionIds();
+
+      if (!ids.length) return;
+
+      try {
+
+        if (!sections || ids.some(id => !sections[id])) {
+
+          const url = new URL(location.href);
+
+          url.searchParams.set('sections',ids.join(','));
+
+          const response = await fetch(url.href,{headers:{Accept:'application/json'},credentials:'same-origin',signal:cartRequestSignal(signal,8000)});
+
+          if (!response.ok) return;
+
+          sections = await response.json();
+
+        }
+
+        ids.forEach(id => {
+
+          if (!sections[id]) return;
+
+          const parsed = new DOMParser().parseFromString(sections[id],'text/html');
+
+          const currentDrawer = document.querySelector('theme-drawer#cart-drawer,cart-drawer-component');
+
+          const replacementDrawer = parsed.querySelector('.cart-drawer__inner');
+
+          const currentInner = currentDrawer?.querySelector('.cart-drawer__inner');
+
+          if (currentInner && replacementDrawer) { currentInner.replaceWith(replacementDrawer); return; }
+
+          const current = [...document.querySelectorAll('cart-items-component')].find(el => el.dataset.sectionId === id);
+
+          const replacement = [...parsed.querySelectorAll('cart-items-component')].find(el => el.dataset.sectionId === id);
+
+          if (current && replacement) current.replaceWith(replacement);
+
+        });
+
+      } catch (error) {}
+
+    }
+
+    async function openCart(section) {
+
+      if (section.dataset.openCartAfterAdd === 'false') return;
+
+      const actions = window.Shopify?.actions;
+
+      if (actions?.openCart && !actions.openCart.isDefault?.()) { try { await actions.openCart(); return; } catch (error) {} }
+
+      const drawer = document.querySelector('theme-drawer#cart-drawer');
+
+      if (drawer) {
+
+        if (!customElements.get('theme-drawer')) await Promise.race([customElements.whenDefined('theme-drawer'),new Promise(resolve => setTimeout(resolve,1500))]);
+
+        if (drawer.isOpen || drawer.hasAttribute('open')) return;
+
+        if (typeof drawer.open === 'function') { try { await drawer.open(); return; } catch (error) {} }
+
+      }
+
+      const oldDrawer = document.querySelector('cart-drawer-component');
+
+      if (oldDrawer?.isOpen || oldDrawer?.querySelector('dialog[open]')) return;
+
+      if (typeof oldDrawer?.showDialog === 'function') { try { oldDrawer.showDialog(); return; } catch (error) {} }
+
+      if (typeof oldDrawer?.open === 'function') { try { oldDrawer.open(); return; } catch (error) {} }
+
+      const trigger = document.querySelector('[aria-controls="cart-drawer"][data-testid="cart-drawer-trigger"],[aria-controls="cart-drawer"]');
+
+      if (trigger) { trigger.click(); return; }
+
+      location.assign(section.dataset.cartUrl || '/cart');
+
+    }
+
+    function init(section) {
+
+      if (instances.has(section)) return;
+
+      const controller = new AbortController();
+
+      const {signal} = controller;
+
+      const dialog = section.querySelector('[data-eme-size-sheet]');
+
+      const optionsContainer = section.querySelector('[data-eme-sheet-options]');
+
+      let opener;
+
+      let previousOverflow;
+
+      let previousPadding;
+
+      let observer;
+
+      let loading = false;
+
+      let disposed = false;
+
+      const status = section.querySelector('[data-eme-status]');
+
+      const sheetStatus = section.querySelector('[data-eme-sheet-status]');
+
+      const cartOriginId = section.id || section.dataset.sectionId;
+      const cartRecovery = section.querySelector('[data-eme-cart-recovery]');
+
+      const setStatus = (message,isError = false) => {
+
+        status.textContent = message;
+
+        status.classList.toggle('is-error',isError);
+
+        if (dialog.open) sheetStatus.textContent = message;
+
+      };
+
+      function syncCartRecovery() {
+        const uncertain = uncertainCartOrigins.has(cartOriginId);
+        if (cartRecovery) cartRecovery.hidden = !uncertain;
+        if (uncertain) {
+          section.querySelectorAll('[data-eme-add]').forEach(button => { button.disabled = true; });
+          const reload = cartRecovery?.querySelector('[data-eme-page-reload]');
+          if (reload) reload.href = location.href;
+        }
+        return uncertain;
+      }
+
+      const syncWishlist = () => {
+
+        const handles = new Set(readWishlist().map(item => item.handle));
+
+        section.querySelectorAll('[data-eme-wishlist]').forEach(button => {
+
+          const saved = handles.has(button.dataset.productHandle);
+
+          button.classList.toggle('is-saved',saved);
+
+          button.setAttribute('aria-pressed',String(saved));
+
+          button.setAttribute('aria-label',(saved ? 'Quitar ' : 'Guardar ') + button.dataset.productTitle);
+
+        });
+
+      };
+
+      const unlockBody = () => {
+
+        if (previousOverflow === undefined) return;
+
+        document.body.style.overflow = previousOverflow;
+
+        document.body.style.paddingRight = previousPadding;
+
+        previousOverflow = undefined;
+
+      };
+
+      const closeSheet = (restoreFocus = true) => {
+
+        if (!dialog.open) return;
+
+        dialog.close();
+
+        unlockBody();
+
+        opener?.setAttribute('aria-expanded','false');
+
+        if (restoreFocus && opener?.isConnected) opener.focus({preventScroll:true});
+
+      };
+
+      function openSheet(button) {
+
+        if (syncCartRecovery()) {
+          setStatus(section.dataset.cartAddUnconfirmed,true);
+          cartRecovery?.focus();
+          return;
+        }
+        if (cartBusy) {
+          setStatus(section.dataset.cartUpdating);
+          return;
+        }
+
+        const template = button.closest('[data-eme-card]')?.querySelector('[data-eme-size-options]');
+
+        if (!template) return;
+
+        document.dispatchEvent(new CustomEvent('eme:mobile-sheet:opening',{detail:{sheet:dialog}}));
+
+        opener = button;
+
+        optionsContainer.replaceChildren(template.content.cloneNode(true));
+
+        sheetStatus.textContent = '';
+
+        dialog.setAttribute('aria-label','Elegir opciones para ' + button.closest('[data-eme-card]').querySelector('.eme-recommended__product-title').textContent.trim());
+
+        previousOverflow = document.body.style.overflow;
+
+        previousPadding = document.body.style.paddingRight;
+
+        const scrollbarWidth = innerWidth - document.documentElement.clientWidth;
+
+        if (scrollbarWidth > 0) document.body.style.paddingRight = (parseFloat(getComputedStyle(document.body).paddingRight) + scrollbarWidth) + 'px';
+
+        document.body.style.overflow = 'hidden';
+
+        dialog.showModal();
+
+        button.setAttribute('aria-expanded','true');
+
+        (optionsContainer.querySelector('button:not(:disabled)') || dialog).focus({preventScroll:true});
+
+      }
+
+      async function addToCart(button) {
+
+        const variantId = button.dataset.variantId;
+
+        if (uncertainCartOrigins.has(cartOriginId) || cartBusy || button.disabled || !/^\d+$/.test(variantId || '')) return;
+
+        cartBusy = true;
+
+        const addButtons = [...section.querySelectorAll('[data-eme-add]')];
+
+        const originalStates = addButtons.map(el => [el,el.disabled]);
+
+        originalStates.forEach(([el]) => { el.disabled = true; });
+
+        button.setAttribute('aria-busy','true');
+
+        const label = button.querySelector('[data-add-label]');
+
+        const originalLabel = label?.textContent;
+
+        let accepted = false;
+        let definiteRejection = false;
+        let eventCart = null;
+        let eventResult = null;
+        let eventError = null;
+
+        if (label) label.textContent = '…';
+
+        setStatus(section.dataset.cartUpdating);
+
+        const pendingUpdate = beginCartUpdate(section,variantId);
+        const settleCartUpdate = () => {
+          if (accepted || definiteRejection) pendingUpdate.resolve({
+            cart:cartEventSnapshot(eventCart),
+            detail:{items:eventCart?.items,itemCount:eventCart?.item_count,source:'product-form-component',sourceId:cartOriginId,sections:eventResult?.sections,didError:!accepted}
+          });
+          else pendingUpdate.reject(eventError || new Error(section.dataset.cartAddUnconfirmed));
+        };
+
+        try {
+
+          const payload = {items:[{id:Number(variantId),quantity:1}],sections_url:location.pathname};
+
+          const ids = cartSectionIds();
+
+          if (ids.length) payload.sections = ids;
+
+          let response = null;
+          let result = {};
+          let addError = null;
+          try {
+            response = await fetch(ajaxUrl(section.dataset.cartAddUrl),{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},credentials:'same-origin',signal:cartRequestSignal(signal,12000),body:JSON.stringify(payload)});
+            result = await response.json().catch(() => ({}));
+            eventResult = result;
+            if (!response.ok || result.status) throw new Error(result.description || result.message || 'No se pudo añadir el producto.');
+            const ownLine = Array.isArray(result.items) && result.items.some(item =>
+              String(item?.variant_id ?? item?.id) === String(variantId) && Number.isSafeInteger(Number(item?.quantity)) && Number(item.quantity) > 0);
+            if (!ownLine) throw new Error(section.dataset.cartAddUnconfirmed);
+            accepted = true;
+          } catch (error) { addError = error; }
+          const explicitApiError = [result?.description,result?.message].some(message => typeof message === 'string' && message.trim());
+          definiteRejection = response && response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429 &&
+            Number(result?.status) === response.status && explicitApiError;
+          if (!accepted && !definiteRejection && !uncertainCartOrigins.has(cartOriginId)) {
+            uncertainCartOrigins.add(cartOriginId);
+            document.dispatchEvent(new CustomEvent('eme:cart:uncertain',{detail:{sourceId:cartOriginId}}));
+          }
+          if (disposed || signal.aborted) return;
+          const cart = await readCartSnapshot(section,signal);
+          eventCart = cart;
+          if (disposed || signal.aborted) return;
+          if (!accepted) {
+            if (cart) document.querySelectorAll('[data-cart-count],[data-eme-cart-count]').forEach(el => { el.textContent = cart.item_count; });
+            document.dispatchEvent(new CustomEvent('cart:refresh'));
+            const failure = definiteRejection && addError ? addError : new Error(section.dataset.cartAddUnconfirmed);
+            failure.cartUnconfirmed = !definiteRejection;
+            throw failure;
+          }
+
+          if (label) label.textContent = '✓';
+
+          settleCartUpdate();
+
+          setStatus(cart ? 'Producto añadido al carrito.' : section.dataset.cartAddedRefreshPending,!cart);
+
+          closeSheet(false);
+
+          if (cart && (typeof customElements === 'undefined' || !customElements.get('cart-items-component'))) await refreshCartFallback(result.sections,signal);
+          if (!cart) document.dispatchEvent(new CustomEvent('cart:refresh'));
+
+          if (cart) {
+
+            document.querySelectorAll('cart-icon').forEach(icon => { if (typeof icon.renderCartBubble === 'function') icon.renderCartBubble(cart.item_count); });
+
+            document.querySelectorAll('[data-cart-count],[data-eme-cart-count]').forEach(el => { el.textContent = cart.item_count; });
+
+          }
+
+          await openCartBounded(section);
+
+        } catch (error) {
+          eventError = error;
+          settleCartUpdate();
+
+          if (!accepted) {
+
+            if (label) label.textContent = originalLabel;
+            if (error.cartUnconfirmed) {
+              syncCartRecovery();
+              closeSheet(false);
+              await openCartBounded(section);
+            }
+            setStatus(error.message || 'No se pudo añadir el producto.',true);
+
+          } else {
+            closeSheet(false);
+            setStatus(section.dataset.cartAddedRefreshPending,true);
+            await openCartBounded(section);
+          }
+
+        } finally {
+
+          settleCartUpdate();
+
+          cartBusy = false;
+
+          originalStates.forEach(([el,disabled]) => {
+            if (uncertainCartOrigins.has(cartOriginId)) el.disabled = true;
+            else if (!accepted || el !== button) el.disabled = disabled;
+          });
+
+          const restoreButton = () => {
+
+            button.removeAttribute('aria-busy');
+
+            button.disabled = uncertainCartOrigins.has(cartOriginId) || originalStates.find(([el]) => el === button)?.[1] || false;
+
+            if (label?.isConnected) label.textContent = originalLabel;
+
+            syncCartRecovery();
+
+          };
+
+          if (accepted) setTimeout(restoreButton,850);
+
+          else restoreButton();
+
+        }
+
+      }
+
+      section.addEventListener('click',event => {
+
+        const button = event.target.closest('[data-eme-add],[data-eme-mobile-open],[data-eme-mobile-close],[data-eme-wishlist],[data-eme-page-reload]');
+
+        if (!button || !section.contains(button)) return;
+
+        event.preventDefault();
+
+        if (button.matches('[data-eme-page-reload]')) { location.reload(); return; }
+
+        if (button.matches('[data-eme-add]')) { addToCart(button); return; }
+
+        if (button.matches('[data-eme-mobile-open]')) { openSheet(button); return; }
+
+        if (button.matches('[data-eme-mobile-close]')) { closeSheet(); return; }
+
+        const items = readWishlist();
+
+        const handle = button.dataset.productHandle;
+
+        const index = items.findIndex(item => item.handle === handle);
+
+        if (index >= 0) items.splice(index,1);
+
+        else items.push({handle,title:button.dataset.productTitle,url:button.dataset.productUrl,image:button.dataset.productImage || '',price:button.dataset.productPrice});
+
+        if (saveWishlist(items)) setStatus(index >= 0 ? 'Producto eliminado de guardados.' : 'Producto guardado.');
+
+        else setStatus('No se pudo guardar el producto en este navegador.',true);
+
+        syncWishlist();
+
+      },{signal});
+
+      dialog.addEventListener('click',event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientY < r.top || event.clientY > r.bottom || event.clientX < r.left || event.clientX > r.right) closeSheet(); } },{signal});
+
+      dialog.addEventListener('cancel',event => { event.preventDefault(); closeSheet(); },{signal});
+
+      dialog.addEventListener('keydown',event => {
+
+        if (event.key !== 'Tab') return;
+
+        const buttons = [...dialog.querySelectorAll('button:not(:disabled)')];
+
+        const first = buttons[0],last = buttons[buttons.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+
+      },{signal});
+
+      dialog.addEventListener('close',() => { unlockBody(); opener?.setAttribute('aria-expanded','false'); },{signal});
+
+      document.addEventListener('eme:mobile-sheet:opening',event => { if (event.detail?.sheet !== dialog) closeSheet(false); },{signal});
+
+      document.addEventListener('eme:wishlist:updated',syncWishlist,{signal});
+
+      document.addEventListener('eme:cart:uncertain',event => {
+        if (event.detail?.sourceId === cartOriginId && uncertainCartOrigins.has(cartOriginId)) syncCartRecovery();
+      },{signal});
+
+      window.addEventListener('eme:wishlist:change',syncWishlist,{signal});
+
+      window.addEventListener('storage',event => { if (event.key === wishlistKey || event.key === null) syncWishlist(); },{signal});
+
+      window.addEventListener('resize',() => { if (innerWidth >= 1025) closeSheet(); },{signal});
+
+      async function loadRecommendations() {
+
+        if (loading || disposed || section.dataset.recommendationsPending !== 'true') return;
+
+        loading = true;
+
+        observer?.disconnect();
+
+        const requestController = new AbortController();
+
+        const abortRequest = () => requestController.abort();
+
+        signal.addEventListener('abort', abortRequest, {once: true});
+
+        const requestTimeout = setTimeout(abortRequest, 8000);
+
+        const finishEmptyState = () => {
+
+          const empty = section.querySelector('[data-eme-empty]');
+
+          if (empty && !disposed) {
+
+            empty.textContent = section.dataset.designMode === 'true'
+
+              ? 'Selecciona una colección con productos en los ajustes de esta sección.'
+
+              : 'No hay productos disponibles para mostrar en este momento.';
+
+          }
+
+        };
+
+        try {
+
+          if (!section.dataset.productId || !section.dataset.recommendationsUrl) {
+
+            finishEmptyState();
+
+            return;
+
+          }
+
+          const url = new URL(section.dataset.recommendationsUrl, location.origin);
+
+          url.searchParams.set('section_id', section.dataset.sectionId);
+
+          url.searchParams.set('product_id', section.dataset.productId);
+
+          url.searchParams.set('limit', section.dataset.limit);
+
+          url.searchParams.set('intent', 'related');
+
+          const response = await fetch(url.href, {
+
+            headers: {Accept: 'text/html'},
+
+            credentials: 'same-origin',
+
+            signal: requestController.signal
+
+          });
+
+          if (!response.ok) throw new Error('No se pudieron cargar las recomendaciones.');
+
+          const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+
+          const replacement = parsed.getElementById(section.id)?.querySelector('[data-eme-content]');
+
+          if (disposed) return;
+
+          // Preserve the server-rendered collection if the response is empty or invalid.
+
+          if (!replacement?.querySelector('[data-eme-card]')) {
+
+            finishEmptyState();
+
+            return;
+
+          }
+
+          const apply = () => {
+
+            if (disposed) return;
+
+            section.querySelector('[data-eme-content]').replaceChildren(...replacement.childNodes);
+
+            section.hidden = false;
+
+            syncWishlist();
+
+            syncCartRecovery();
+
+          };
+
+          if (dialog.open) dialog.addEventListener('close', apply, {once: true, signal});
+
+          else apply();
+
+        } catch (error) {
+
+          finishEmptyState();
+
+        } finally {
+
+          clearTimeout(requestTimeout);
+
+          signal.removeEventListener('abort', abortRequest);
+
+          section.dataset.recommendationsPending = 'false';
+
+          section.removeAttribute('data-loading');
+
+          section.removeAttribute('aria-busy');
+
+        }
+
+      }
+
+      instances.set(section,{destroy() { disposed = true; closeSheet(false); observer?.disconnect(); controller.abort(); instances.delete(section); }});
+
+      migrateWishlist();
+
+      syncWishlist();
+
+      syncCartRecovery();
+
+      if (section.dataset.recommendationsPending === 'true') {
+
+        if ('IntersectionObserver' in window) { observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) loadRecommendations(); },{rootMargin:'200px 0px'}); observer.observe(section); }
+
+        else loadRecommendations();
+
+      }
+
+    }
+
+    function initAll() { document.querySelectorAll('[data-eme-recommended]').forEach(init); }
+
+    window.__emeRecommendedHorizonV3 = {initAll};
+
+    document.addEventListener('shopify:section:load',initAll);
+
+    document.addEventListener('shopify:section:unload',event => { const sections = event.target.matches?.('[data-eme-recommended]') ? [event.target] : [...event.target.querySelectorAll('[data-eme-recommended]')]; sections.forEach(section => instances.get(section)?.destroy()); });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initAll,{once:true});
+
+    else initAll();
+
+  })();
+
+{% endjavascript %}
+
+
+
+{% schema %}
+
+{
+
+  "name": "Recomendados EME Horizon",
+
+  "settings": [
+
+    { "type": "header", "content": "Contenido" },
+
+    { "type": "text", "id": "heading", "label": "Título", "default": "Recomendado" },
+
+    { "type": "select", "id": "product_source", "label": "Productos", "options": [{ "value": "automatic", "label": "Recomendaciones de Shopify" },{ "value": "collection", "label": "Colección elegida" }], "default": "automatic" },
+
+    { "type": "collection", "id": "collection", "label": "Colección elegida o respaldo", "info": "Se usa si Shopify no devuelve recomendaciones. Si queda vacía, se usa una colección del producto o el catálogo." },
+
+    { "type": "range", "id": "products_to_show", "label": "Productos a mostrar", "min": 1, "max": 10, "step": 1, "default": 10 },
+
+    { "type": "header", "content": "Helvetica Neue de Archivos" },
+
+    { "type": "paragraph", "content": "Roman se usa como 400 y Medium como 700, igual que EME. Las fuentes se conectan automáticamente por su nombre en Contenido > Archivos." },
+
+    { "type": "text", "id": "font_regular_filename", "label": "Archivo Roman", "default": "HelveticaNeueRoman.otf" },
+
+    { "type": "text", "id": "font_medium_filename", "label": "Archivo Medium", "default": "HelveticaNeueMedium.otf" },
+
+    { "type": "url", "id": "font_regular_url", "label": "URL Roman opcional", "info": "Déjala vacía si el archivo tiene el nombre anterior." },
+
+    { "type": "url", "id": "font_bold_url", "label": "URL Medium opcional", "info": "Usa Medium para 700. Déjala vacía para conectar el archivo automáticamente." },
+
+    { "type": "header", "content": "Funciones" },
+
+    { "type": "checkbox", "id": "enable_quick_add", "label": "Activar añadir rápido", "default": true },
+
+    { "type": "checkbox", "id": "open_cart_after_add", "label": "Abrir carrito al añadir", "default": true },
+
+    { "type": "checkbox", "id": "show_wishlist", "label": "Mostrar guardar en escritorio", "default": true },
+
+    { "type": "checkbox", "id": "show_swatches", "label": "Mostrar colores en escritorio", "default": true },
+
+    { "type": "header", "content": "Etiquetas" },
+
+    { "type": "checkbox", "id": "show_badges", "label": "Mostrar etiquetas", "default": true },
+
+    { "type": "select", "id": "badge_mode", "label": "Etiqueta de respaldo", "options": [{ "value": "tag", "label": "Según etiqueta del producto" },{ "value": "all", "label": "En todos" },{ "value": "none", "label": "No mostrar" }], "default": "tag" },
+
+    { "type": "text", "id": "badge_tag", "label": "Tag del producto", "default": "back-in-stock" },
+
+    { "type": "text", "id": "badge_text", "label": "Texto de respaldo", "default": "BACK IN STOCK" },
+
+    { "type": "checkbox", "id": "show_automatic_discount", "label": "Mostrar porcentaje de descuento", "default": false },
+
+    { "type": "color", "id": "discount_badge_background", "label": "Fondo descuento", "default": "#ffffff" },
+
+    { "type": "color", "id": "discount_badge_text", "label": "Texto descuento", "default": "#000000" },
+
+    { "type": "header", "content": "Colores" },
+
+    { "type": "color", "id": "section_background", "label": "Fondo exterior", "default": "#efefef" },
+
+    { "type": "color", "id": "shell_background", "label": "Fondo interior", "default": "#ffffff" },
+
+    { "type": "color", "id": "card_background", "label": "Fondo de imagen", "default": "#efefef" },
+
+    { "type": "color", "id": "text_color", "label": "Texto", "default": "#000000" },
+
+    { "type": "color", "id": "sale_price_color", "label": "Precio con descuento", "default": "#b42318" }
+
+  ],
+
+  "presets": [{ "name": "Recomendados EME Horizon" }]
+
+}
+
+{% endschema %}

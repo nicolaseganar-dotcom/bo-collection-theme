@@ -1,0 +1,1074 @@
+{% liquid
+  assign bo_id = 'bo-b2b-' | append: section.id
+  assign bo_drawer_id = 'bo-b2b-drawer-' | append: section.id
+  assign bo_form_id = 'bo-b2b-form-' | append: section.id
+  assign bo_heading_tag = 'h1'
+  assign bo_image = section.settings.image_desktop | default: section.settings.image_mobile
+  assign bo_overlay_alpha = section.settings.overlay_opacity | times: 0.01
+  assign bo_overlay = section.settings.overlay_color | color_modify: 'alpha', bo_overlay_alpha
+  assign bo_loading = 'lazy'
+  assign bo_priority = 'auto'
+  assign bo_index = section.index | default: 1
+  if bo_index < 3
+    assign bo_loading = 'eager'
+    assign bo_priority = 'high'
+  endif
+%}
+
+{% style %}
+  {% if section.settings.font_regular_url != blank %}
+    @font-face {
+      font-family: 'BOHelvetica-{{ section.id }}';
+      src: url({{ section.settings.font_regular_url | json }});
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+  {% endif %}
+  {% if section.settings.font_medium_url != blank %}
+    @font-face {
+      font-family: 'BOHelvetica-{{ section.id }}';
+      src: url({{ section.settings.font_medium_url | json }});
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+    }
+  {% endif %}
+  {% if section.settings.font_bold_url != blank %}
+    @font-face {
+      font-family: 'BOHelvetica-{{ section.id }}';
+      src: url({{ section.settings.font_bold_url | json }});
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+    }
+  {% endif %}
+{% endstyle %}
+
+<bo-wholesale
+  id="{{ bo_id }}"
+  data-bo-b2b
+  data-section-id="{{ section.id }}"
+  data-reserve-header="{{ section.settings.reserve_header_space }}"
+  data-header-desktop="{{ section.settings.header_space_desktop }}"
+  data-header-mobile="{{ section.settings.header_space_mobile }}"
+  data-header-gap-desktop="{{ section.settings.header_gap_desktop }}"
+  data-header-gap-mobile="{{ section.settings.header_gap_mobile }}"
+  style="
+    --bo-height-desktop: {{ section.settings.height_desktop }}px;
+    --bo-height-mobile: {{ section.settings.height_mobile }}px;
+    --bo-header-desktop: {% if section.settings.reserve_header_space %}{{ section.settings.header_space_desktop | plus: section.settings.header_gap_desktop }}{% else %}0{% endif %}px;
+    --bo-header-mobile: {% if section.settings.reserve_header_space %}{{ section.settings.header_space_mobile | plus: section.settings.header_gap_mobile }}{% else %}0{% endif %}px;
+    --bo-overlay: {{ bo_overlay }};
+    --bo-text: {{ section.settings.text_color }};
+    --bo-button-bg: {{ section.settings.button_background }};
+    --bo-button-text: {{ section.settings.button_text_color }};
+    --bo-radius: 0px;
+    --bo-position-desktop: {{ section.settings.image_position_desktop }};
+    --bo-position-mobile: {{ section.settings.image_position_mobile }};
+    --bo-font: {% if section.settings.font_regular_url != blank %}'BOHelvetica-{{ section.id }}', {% endif %}'Helvetica Neue', 'Arial Nova', Helvetica, Arial, sans-serif;
+    --bo-heading-font: {% if section.settings.font_regular_url != blank or section.settings.font_medium_url != blank %}'BOHelvetica-{{ section.id }}', 'Helvetica Neue', 'Arial Nova', Helvetica, Arial, sans-serif{% else %}var(--bo-font){% endif %};
+  "
+>
+  <div class="bo-wholesale__hero">
+    <div class="bo-wholesale__media" aria-hidden="true">
+      {% if bo_image != blank %}
+        <picture>
+          {% if section.settings.image_mobile != blank %}
+            <source
+              media="(max-width: 989px)"
+              srcset="{{ section.settings.image_mobile | image_url: width: 375 }} 375w, {{ section.settings.image_mobile | image_url: width: 550 }} 550w, {{ section.settings.image_mobile | image_url: width: 750 }} 750w, {{ section.settings.image_mobile | image_url: width: 990 }} 990w, {{ section.settings.image_mobile | image_url: width: 1500 }} 1500w"
+              sizes="100vw"
+            >
+          {% endif %}
+          {{ bo_image | image_url: width: 2800 | image_tag: class: 'bo-wholesale__image', loading: bo_loading, fetchpriority: bo_priority, decoding: 'async', widths: '750, 1100, 1500, 2000, 2400, 2800', sizes: '100vw', alt: '' }}
+        </picture>
+      {% else %}
+        {{ 'lifestyle-2' | placeholder_svg_tag: 'bo-wholesale__image bo-wholesale__placeholder' }}
+      {% endif %}
+    </div>
+
+    {% if section.settings.top_left != blank or section.settings.top_center != blank or section.settings.top_right != blank %}
+      <div class="bo-wholesale__meta">
+        <span>{{ section.settings.top_left | escape }}</span>
+        <span class="bo-wholesale__meta-center">{{ section.settings.top_center | escape }}</span>
+        <span class="bo-wholesale__meta-right">{{ section.settings.top_right | escape }}</span>
+      </div>
+    {% endif %}
+
+    <div class="bo-wholesale__hero-copy">
+      {% if section.settings.eyebrow != blank %}
+        <p class="bo-wholesale__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {% endif %}
+      {% if section.settings.title != blank %}
+        <{{ bo_heading_tag }} class="bo-wholesale__title">{{ section.settings.title | escape | newline_to_br }}</{{ bo_heading_tag }}>
+      {% endif %}
+      <a class="bo-wholesale__hero-link" href="#{{ bo_form_id }}" data-bo-b2b-open>
+        <span>{{ section.settings.button_label | escape }}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="bo-wholesale__content">
+    <div class="bo-wholesale__introduction">
+      {% if section.settings.text != blank %}
+        <div class="bo-wholesale__description">{{ section.settings.text }}</div>
+      {% endif %}
+      <div class="bo-wholesale__actions">
+        <a class="bo-wholesale__button bo-wholesale__button--primary" href="#{{ bo_form_id }}" data-bo-b2b-open>
+          <span>{{ section.settings.button_label | escape }}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        {% if section.settings.whatsapp_url != blank %}
+          <a class="bo-wholesale__button" href="{{ section.settings.whatsapp_url | escape }}" target="_blank" rel="noopener noreferrer">
+            <span>{{ section.settings.whatsapp_label | escape }}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if section.blocks.size > 0 or section.settings.panel_title != blank %}
+      <div class="bo-wholesale__benefits">
+        <span class="bo-wholesale__brand-mark" aria-hidden="true">BO®</span>
+        {% if section.settings.panel_overline != blank %}
+          <p class="bo-wholesale__overline">{{ section.settings.panel_overline | escape }}</p>
+        {% endif %}
+        {% if section.settings.panel_title != blank %}
+          <h2 class="bo-wholesale__subtitle">{{ section.settings.panel_title | escape }}</h2>
+        {% endif %}
+        {% if section.blocks.size > 0 %}
+          <ol class="bo-wholesale__benefit-list">
+            {% for block in section.blocks %}
+              {% if block.type == 'benefit' %}
+                <li class="bo-wholesale__benefit" {{ block.shopify_attributes }}>
+                  <span class="bo-wholesale__benefit-number" aria-hidden="true">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>
+                  <div>
+                    {% if block.settings.title != blank %}<h3>{{ block.settings.title | escape }}</h3>{% endif %}
+                    {% if block.settings.text != blank %}<p>{{ block.settings.text | escape }}</p>{% endif %}
+                  </div>
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ol>
+        {% endif %}
+        <a class="bo-wholesale__text-link" href="#{{ bo_form_id }}" data-bo-b2b-open>
+          <span>VER CONDICIONES B2B</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if section.settings.metric_1_number != blank or section.settings.metric_2_number != blank or section.settings.metric_3_number != blank %}
+    <div class="bo-wholesale__proof">
+      {% if section.settings.proof_label != blank %}<p class="bo-wholesale__overline">{{ section.settings.proof_label | escape }}</p>{% endif %}
+      {% for i in (1..3) %}
+        {% liquid
+          assign bo_number_key = 'metric_' | append: i | append: '_number'
+          assign bo_label_key = 'metric_' | append: i | append: '_label'
+        %}
+        {% if section.settings[bo_number_key] != blank or section.settings[bo_label_key] != blank %}
+          <div class="bo-wholesale__metric">
+            <strong>{{ section.settings[bo_number_key] | escape }}</strong>
+            <span>{{ section.settings[bo_label_key] | escape }}</span>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if section.settings.show_marquee %}
+    <div class="bo-wholesale__ticker bo-wholesale__ticker--animated">
+      <div class="bo-wholesale__ticker-window" aria-hidden="true">
+        <div class="bo-wholesale__ticker-track">
+          {% for group in (1..2) %}
+            <div class="bo-wholesale__ticker-group">
+              {% for repeat in (1..4) %}<span>BO COLLECTION® / WHOLESALE / CHILE</span><span> / </span>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      
+        <button class="bo-wholesale__ticker-toggle" type="button" data-bo-pause aria-label="Pausar o reanudar la cinta" aria-pressed="false" hidden>
+          <svg class="bo-wholesale__pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          <svg class="bo-wholesale__play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 10 7-10 7Z" /></svg>
+        </button>
+    </div>
+  {% endif %}
+
+  <div class="bo-wholesale__form-panel" data-bo-panel>
+    <div class="bo-wholesale__form-header">
+      <span>{{ section.settings.top_center | default: shop.name | escape }}</span>
+      <button class="bo-wholesale__close" type="button" data-bo-b2b-close aria-label="Cerrar formulario" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>
+      </button>
+    </div>
+    <div class="bo-wholesale__form-content">
+      <div class="bo-wholesale__form-intro">
+        <p class="bo-wholesale__overline">B2B / WHOLESALE</p>
+        <h2 id="{{ bo_drawer_id }}-title" class="bo-wholesale__subtitle">{{ section.settings.form_title | escape }}</h2>
+        {% if section.settings.form_intro != blank %}<p>{{ section.settings.form_intro | escape | newline_to_br }}</p>{% endif %}
+      </div>
+
+      {% form 'contact', id: bo_form_id, class: 'bo-wholesale__form' %}
+        {% if form.posted_successfully? %}
+          <div class="bo-wholesale__form-success" data-bo-b2b-response role="status" tabindex="-1">
+            <h3>SOLICITUD RECIBIDA</h3>
+            <p>Gracias. Nuestro equipo revisará tu información y te contactará con catálogo, disponibilidad y condiciones comerciales.</p>
+          </div>
+        {% else %}
+          {% if form.errors %}
+            <div id="{{ bo_form_id }}-errors" class="bo-wholesale__form-errors" data-bo-b2b-response role="alert" tabindex="-1">
+              {{ form.errors | default_errors }}
+            </div>
+          {% endif %}
+          <input type="hidden" name="contact[Tipo de contacto]" value="Solicitud BO Collection B2B / Wholesale">
+          <div class="bo-wholesale__form-grid">
+            <div class="bo-wholesale__field">
+              <label for="BoB2BName-{{ section.id }}">TU NOMBRE <span aria-hidden="true">*</span></label>
+              <input id="BoB2BName-{{ section.id }}" type="text" name="contact[name]" value="{{ form.name | default: customer.name | escape }}" autocomplete="name" maxlength="120" placeholder="Nombre y apellido" required>
+            </div>
+            <div class="bo-wholesale__field">
+              <label for="BoB2BStore-{{ section.id }}">TIENDA / EMPRESA <span aria-hidden="true">*</span></label>
+              <input id="BoB2BStore-{{ section.id }}" type="text" name="contact[Tienda]" value="{{ form.Tienda | escape }}" autocomplete="organization" maxlength="150" placeholder="Nombre de tu tienda" required>
+            </div>
+            <div class="bo-wholesale__field">
+              <label for="BoB2BEmail-{{ section.id }}">CORREO ELECTRÓNICO <span aria-hidden="true">*</span></label>
+              <input id="BoB2BEmail-{{ section.id }}" type="email" name="contact[email]" value="{{ form.email | default: customer.email | escape }}" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="hola@tutienda.cl" {% if form.errors contains 'email' %}aria-invalid="true" aria-describedby="{{ bo_form_id }}-errors"{% endif %} required>
+            </div>
+            <div class="bo-wholesale__field">
+              <label for="BoB2BPhone-{{ section.id }}">WHATSAPP <span aria-hidden="true">*</span></label>
+              <input id="BoB2BPhone-{{ section.id }}" type="tel" name="contact[WhatsApp]" value="{{ form.WhatsApp | escape }}" autocomplete="tel" inputmode="tel" maxlength="40" placeholder="+56 9 1234 5678" required>
+            </div>
+            <div class="bo-wholesale__field">
+              <label for="BoB2BCity-{{ section.id }}">CIUDAD / REGIÓN</label>
+              <input id="BoB2BCity-{{ section.id }}" type="text" name="contact[Ciudad / Región]" value="{{ form['Ciudad / Región'] | escape }}" autocomplete="address-level2" maxlength="120" placeholder="Santiago, Región Metropolitana">
+            </div>
+            <div class="bo-wholesale__field">
+              <label for="BoB2BType-{{ section.id }}">TIPO DE TIENDA</label>
+              <select id="BoB2BType-{{ section.id }}" name="contact[Tipo de tienda]">
+                <option value="">Seleccionar</option>
+                {% assign bo_store_types = 'Tienda física|Ecommerce|Tienda física + Ecommerce|Concept Store|Multimarca|Otro' | split: '|' %}
+                {% for store_type in bo_store_types %}<option value="{{ store_type | escape }}"{% if form['Tipo de tienda'] == store_type %} selected{% endif %}>{{ store_type | escape }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="bo-wholesale__field bo-wholesale__field--full">
+              <label for="BoB2BSocial-{{ section.id }}">INSTAGRAM / SITIO WEB</label>
+              <input id="BoB2BSocial-{{ section.id }}" type="text" name="contact[Instagram / Web]" value="{{ form['Instagram / Web'] | escape }}" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="@tutienda / www.tutienda.cl">
+            </div>
+            <div class="bo-wholesale__field bo-wholesale__field--full">
+              <label for="BoB2BMessage-{{ section.id }}">CUÉNTANOS SOBRE TU TIENDA</label>
+              <textarea id="BoB2BMessage-{{ section.id }}" name="contact[body]" rows="4" maxlength="5000" placeholder="Marcas que trabajas, tipo de cliente, tiendas físicas, volumen estimado...">{{ form.body | escape }}</textarea>
+            </div>
+          </div>
+          <p class="bo-wholesale__required-note">Los campos con * son obligatorios.</p>
+          <button class="bo-wholesale__button bo-wholesale__button--primary bo-wholesale__submit" type="submit">
+            <span data-bo-submit-label>SOLICITAR ACCESO B2B</span><span aria-hidden="true">↗</span>
+          </button>
+          <p class="bo-wholesale__legal">
+            Al enviar esta solicitud, nuestro equipo comercial podrá contactarte para evaluar la incorporación de BO Collection a tu tienda.
+            {% if shop.privacy_policy != blank %}<a href="{{ shop.privacy_policy.url }}">Política de privacidad</a>.{% endif %}
+          </p>
+        {% endif %}
+      {% endform %}
+    </div>
+  </div>
+  <dialog id="{{ bo_drawer_id }}" class="bo-wholesale__dialog" aria-labelledby="{{ bo_drawer_id }}-title" data-bo-dialog></dialog>
+</bo-wholesale>
+
+{% stylesheet %}
+  bo-wholesale { display: block; width: 100%; color: #111; background: #fff; font-family: var(--bo-font); font-size: 14px; line-height: 1.4; -webkit-font-smoothing: antialiased; --bo-header-safe: var(--bo-header-desktop); }
+  bo-wholesale *, bo-wholesale *::before, bo-wholesale *::after { box-sizing: border-box; }
+  bo-wholesale :is(h1,h2,h3,p,ol) { margin: 0; }
+  bo-wholesale :is(h1,h2,h3) { color: inherit; font-family: var(--bo-heading-font); font-style: normal; }
+  bo-wholesale :is(a,button,input,select,textarea) { font: inherit; }
+  bo-wholesale a { color: inherit; text-decoration: none; }
+  bo-wholesale button { appearance: none; cursor: pointer; letter-spacing: normal; text-transform: none; }
+  bo-wholesale [hidden] { display: none !important; }
+  bo-wholesale :is(a,button,input,select,textarea):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  bo-wholesale .bo-wholesale__hero { position: relative; display: flex; flex-direction: column; min-height: max(var(--bo-height-desktop), calc(var(--bo-header-safe) + 350px)); padding: calc(var(--bo-header-safe) + 20px) 16px 40px; color: var(--bo-text); background: #898b83; }
+  bo-wholesale .bo-wholesale__media { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  bo-wholesale .bo-wholesale__media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.10) 0%, rgba(0,0,0,.08) 35%, rgba(0,0,0,.32) 100%), var(--bo-overlay); }
+  bo-wholesale .bo-wholesale__media picture { display: block; width: 100%; height: 100%; }
+  bo-wholesale .bo-wholesale__image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--bo-position-desktop); }
+  bo-wholesale .bo-wholesale__placeholder { fill: #52544c; background: #a4a79c; }
+  bo-wholesale .bo-wholesale__meta { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 20px; font-size: 10px; font-weight: 500; letter-spacing: .08em; line-height: 1.5; text-transform: uppercase; }
+  bo-wholesale .bo-wholesale__meta-right { text-align: right; }
+  bo-wholesale .bo-wholesale__hero-copy { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: 100%; margin: 0 auto; padding: 72px 0 32px; max-width: 1100px; text-align: center; }
+  bo-wholesale .bo-wholesale__eyebrow { margin-bottom: 20px; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+  bo-wholesale .bo-wholesale__title { max-width: 15ch; font-size: clamp(58px, 7.35vw, 116px); font-weight: 500; line-height: .94; letter-spacing: -.055em; overflow-wrap: anywhere; text-transform: uppercase; text-wrap: balance; }
+  bo-wholesale .bo-wholesale__hero-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 48px; margin-top: 28px; padding: 14px 20px; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; background: #fff; color: #111; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: uppercase; transition: background .2s ease, transform .2s ease; }
+  bo-wholesale .bo-wholesale__content { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(48px, 8vw, 120px); padding: clamp(48px, 6vw, 88px) 24px; max-width: 1600px; margin-inline: auto; align-items: start; }
+  bo-wholesale .bo-wholesale__introduction { display: flex; flex-direction: column; align-items: flex-start; gap: 32px; padding-block: 8px; }
+  bo-wholesale .bo-wholesale__description { max-width: 600px; font-size: clamp(16px, 1.6vw, 22px); font-weight: 400; letter-spacing: -.025em; line-height: 1.48; text-wrap: pretty; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__description p + p { margin-top: 16px; }
+  bo-wholesale .bo-wholesale__description a { text-decoration: underline; text-underline-offset: 3px; }
+  bo-wholesale .bo-wholesale__actions { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; }
+  bo-wholesale .bo-wholesale__button { display: inline-flex; align-items: center; justify-content: space-between; gap: 28px; min-height: 48px; max-width: 100%; padding: 14px 18px; border: 1px solid #111; border-radius: 4px; background: #fff; color: #111; font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1.4; text-align: left; text-transform: uppercase; transition: opacity .2s ease, transform .2s ease; }
+  bo-wholesale .bo-wholesale__button--primary { background: var(--bo-button-bg); color: var(--bo-button-text); }
+  bo-wholesale .bo-wholesale__button span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__button span:last-child { flex-shrink: 0; font-size: 17px; }
+  bo-wholesale .bo-wholesale__overline { font-size: 11px; line-height: 1.5; text-transform: uppercase; }
+  bo-wholesale .bo-wholesale__subtitle { margin-top: 10px; font-size: 32px; font-weight: 500; letter-spacing: -.045em; line-height: 1.08; text-transform: uppercase; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__benefits { position: relative; min-width: 0; }
+  bo-wholesale .bo-wholesale__brand-mark { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #ddd; border-radius: 4px; font-size: 9px; font-weight: 600; letter-spacing: -.03em; }
+  bo-wholesale .bo-wholesale__benefit-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 28px; margin-top: 28px; padding: 0; list-style: none; }
+  bo-wholesale .bo-wholesale__benefit { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding-block: 24px; border-top: 1px solid #dcdcdc; }
+  bo-wholesale .bo-wholesale__benefit-number { padding-top: 2px; color: #595959; font-size: 11px; }
+  bo-wholesale .bo-wholesale__benefit h3 { font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__benefit p { margin-top: 7px; color: #595959; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__text-link { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; padding-block: 12px; border-top: 1px solid #dcdcdc; font-size: 12px; text-transform: uppercase; }
+  bo-wholesale .bo-wholesale__proof { display: grid; grid-template-columns: minmax(0,1fr) repeat(3,minmax(0,1fr)); align-items: center; gap: 24px; margin-inline: 24px; padding-block: 32px; border-top: 1px solid #dcdcdc; }
+  bo-wholesale .bo-wholesale__metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  bo-wholesale .bo-wholesale__metric strong { font-family: var(--bo-heading-font); font-size: 32px; font-weight: 400; letter-spacing: -.045em; line-height: 1; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__metric span { font-size: 11px; text-transform: uppercase; overflow-wrap: anywhere; }
+  bo-wholesale .bo-wholesale__ticker { display: flex; align-items: center; background: #111; color: #fff; }
+  bo-wholesale .bo-wholesale__ticker-window { flex: 1; min-width: 0; overflow: hidden; }
+  bo-wholesale .bo-wholesale__ticker-track { display: flex; width: max-content; }
+  bo-wholesale .bo-wholesale__ticker-group { display: flex; align-items: center; flex-shrink: 0; gap: 32px; min-width: 100vw; padding: 15px 16px; font-size: 11px; white-space: nowrap; }
+  bo-wholesale[data-enhanced] .bo-wholesale__ticker--animated .bo-wholesale__ticker-track { animation: bo-wholesale-ticker 40s linear infinite; }
+  bo-wholesale[data-enhanced] .bo-wholesale__ticker--paused .bo-wholesale__ticker-track, bo-wholesale .bo-wholesale__ticker:focus-within .bo-wholesale__ticker-track { animation-play-state: paused; }
+  bo-wholesale .bo-wholesale__ticker-toggle { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; border: 0; color: inherit; background: transparent; }
+  bo-wholesale .bo-wholesale__ticker-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  bo-wholesale .bo-wholesale__play-icon { display: none; }
+  bo-wholesale .bo-wholesale__ticker-toggle[aria-pressed="true"] .bo-wholesale__pause-icon { display: none; }
+  bo-wholesale .bo-wholesale__ticker-toggle[aria-pressed="true"] .bo-wholesale__play-icon { display: block; }
+  bo-wholesale .bo-wholesale__form-panel { background: #fff; color: #111; }
+  bo-wholesale > .bo-wholesale__form-panel { max-width: 840px; margin: 48px auto; border: 1px solid #dcdcdc; }
+  bo-wholesale .bo-wholesale__form-header { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 16px; min-height: 76px; padding: 16px 28px; border-bottom: 1px solid #dcdcdc; font-size: 12px; text-transform: uppercase; }
+  bo-wholesale .bo-wholesale__close { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-right: -10px; padding: 10px; border: 0; border-radius: 0; background: transparent; color: inherit; }
+  bo-wholesale .bo-wholesale__close svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+  bo-wholesale .bo-wholesale__form-content { min-height: 0; padding: 28px 28px max(32px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  bo-wholesale .bo-wholesale__form-intro { margin-bottom: 28px; }
+  bo-wholesale .bo-wholesale__form-intro .bo-wholesale__subtitle { font-size: 24px; }
+  bo-wholesale .bo-wholesale__form-intro > p:last-child:not(.bo-wholesale__overline) { margin-top: 16px; color: #595959; font-size: 14px; line-height: 1.5; }
+  bo-wholesale .bo-wholesale__form { margin: 0; scroll-margin-top: calc(var(--bo-header-safe) + 20px); }
+  bo-wholesale .bo-wholesale__form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 16px; }
+  bo-wholesale .bo-wholesale__field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  bo-wholesale .bo-wholesale__field--full { grid-column: 1 / -1; }
+  bo-wholesale .bo-wholesale__field label { font-size: 11px; line-height: 1.4; }
+  bo-wholesale .bo-wholesale__field :is(input,select,textarea) { width: 100%; min-width: 0; min-height: 48px; padding: 12px; border: 1px solid #b3b3b3; border-radius: 0; box-shadow: none; background: #fff; color: #111; font-size: 16px; line-height: 1.4; }
+  bo-wholesale .bo-wholesale__field textarea { min-height: 120px; resize: vertical; }
+  bo-wholesale .bo-wholesale__field input::placeholder, bo-wholesale .bo-wholesale__field textarea::placeholder { opacity: 1; color: #707070; }
+  bo-wholesale .bo-wholesale__field :is(input,textarea)[aria-invalid="true"] { border-color: #a22e22; }
+  bo-wholesale .bo-wholesale__required-note { margin-top: 20px; color: #595959; font-size: 12px; }
+  bo-wholesale .bo-wholesale__submit { width: 100%; margin-top: 16px; }
+  bo-wholesale .bo-wholesale__submit[aria-busy="true"] { opacity: .65; }
+  bo-wholesale .bo-wholesale__legal { margin-top: 16px; color: #595959; font-size: 12px; line-height: 1.5; }
+  bo-wholesale .bo-wholesale__legal a { text-decoration: underline; text-underline-offset: 3px; }
+  bo-wholesale .bo-wholesale__form-success, bo-wholesale .bo-wholesale__form-errors { margin-bottom: 24px; padding: 20px; border: 1px solid #b3b3b3; font-size: 14px; line-height: 1.5; }
+  bo-wholesale .bo-wholesale__form-success h3 { margin-bottom: 8px; font-size: 16px; font-weight: 500; }
+  bo-wholesale .bo-wholesale__form-errors { border-color: #a22e22; color: #a22e22; }
+  bo-wholesale .bo-wholesale__form-errors ul { margin: 0; padding-left: 20px; }
+  bo-wholesale .bo-wholesale__dialog { position: fixed; inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: transparent; color: #111; font-family: var(--bo-font); }
+  bo-wholesale .bo-wholesale__dialog:not([open]) { display: none; }
+  bo-wholesale .bo-wholesale__dialog::backdrop { background: rgba(0,0,0,.35); }
+  bo-wholesale .bo-wholesale__dialog > .bo-wholesale__form-panel { display: flex; flex-direction: column; width: min(600px,100%); height: 100%; margin-left: auto; box-shadow: -8px 0 32px rgba(0,0,0,.08); animation: bo-wholesale-panel-in .26s ease-out; }
+  @keyframes bo-wholesale-panel-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes bo-wholesale-ticker { to { transform: translateX(-50%); } }
+  @media (hover: hover) {
+    bo-wholesale .bo-wholesale__button:hover { opacity: .85; transform: translateY(-1px); }
+    bo-wholesale .bo-wholesale__hero-link:hover { background: #f1f1f1; transform: translateY(-1px); }
+    bo-wholesale .bo-wholesale__hero-link:hover, bo-wholesale .bo-wholesale__text-link:hover { opacity: .65; }
+    bo-wholesale .bo-wholesale__ticker:hover .bo-wholesale__ticker-track { animation-play-state: paused; }
+  }
+  @media (max-width: 989px) {
+    bo-wholesale { --bo-header-safe: var(--bo-header-mobile); }
+    bo-wholesale .bo-wholesale__hero { min-height: max(var(--bo-height-mobile), calc(var(--bo-header-safe) + 350px)); padding: calc(var(--bo-header-safe) + 16px) 16px 24px; }
+    bo-wholesale .bo-wholesale__image { object-position: var(--bo-position-mobile); }
+    bo-wholesale .bo-wholesale__meta { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; font-size: 10px; }
+    bo-wholesale .bo-wholesale__meta-center { display: none; }
+    bo-wholesale .bo-wholesale__hero-copy { padding: 48px 0 32px; }
+    bo-wholesale .bo-wholesale__title { font-size: clamp(48px,9vw,76px); max-width: 15ch; line-height: .96; }
+    bo-wholesale .bo-wholesale__eyebrow { margin-bottom: 14px; font-size: 10px; }
+    bo-wholesale .bo-wholesale__hero-link { margin-top: 20px; }
+    bo-wholesale .bo-wholesale__content { grid-template-columns: minmax(0,1fr); gap: 40px; padding: 40px 16px; }
+    bo-wholesale .bo-wholesale__introduction { gap: 24px; }
+    bo-wholesale .bo-wholesale__description { max-width: 620px; font-size: 18px; line-height: 1.5; }
+    bo-wholesale .bo-wholesale__subtitle { font-size: 32px; }
+    bo-wholesale .bo-wholesale__proof { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 12px; margin-inline: 16px; padding-block: 24px; }
+    bo-wholesale .bo-wholesale__proof > .bo-wholesale__overline { grid-column: 1 / -1; }
+    bo-wholesale .bo-wholesale__metric strong { font-size: 28px; }
+    bo-wholesale .bo-wholesale__metric span { font-size: 10px; }
+    bo-wholesale > .bo-wholesale__form-panel { margin: 32px 16px; }
+  }
+  @media (max-width: 599px) {
+    bo-wholesale .bo-wholesale__title { font-size: clamp(44px,11vw,64px); }
+    bo-wholesale .bo-wholesale__benefit-list { gap: 0 18px; }
+    bo-wholesale .bo-wholesale__benefit { padding-block: 20px; }
+    bo-wholesale .bo-wholesale__benefit p { font-size: 13px; }
+    bo-wholesale .bo-wholesale__subtitle { padding-right: 48px; }
+    bo-wholesale .bo-wholesale__actions { flex-direction: column; }
+    bo-wholesale .bo-wholesale__actions .bo-wholesale__button { width: 100%; }
+    bo-wholesale .bo-wholesale__form-header { min-height: 68px; padding: max(12px, env(safe-area-inset-top)) 20px 12px; }
+    bo-wholesale .bo-wholesale__form-content { padding: 24px 20px max(28px, env(safe-area-inset-bottom)); }
+    bo-wholesale .bo-wholesale__form-grid { grid-template-columns: minmax(0,1fr); gap: 20px; }
+    bo-wholesale .bo-wholesale__form-intro .bo-wholesale__subtitle { font-size: 30px; }
+    bo-wholesale .bo-wholesale__dialog > .bo-wholesale__form-panel { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    bo-wholesale *, bo-wholesale *::before, bo-wholesale *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    bo-wholesale .bo-wholesale__ticker-toggle { display: none; }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  if (!customElements.get('bo-wholesale')) {
+    class BoWholesale extends HTMLElement {
+      connectedCallback() {
+        if (this.controller) return;
+        this.initFrame = requestAnimationFrame(() => this.initialize());
+      }
+
+      initialize() {
+        if (!this.isConnected || this.controller) return;
+        this.controller = new AbortController();
+        this.signal = this.controller.signal;
+        this.media = matchMedia('(max-width: 989px)');
+        this.dialog = this.querySelector('[data-bo-dialog]');
+        this.panel = this.querySelector('[data-bo-panel]');
+        this.triggers = Array.from(this.querySelectorAll('[data-bo-b2b-open]'));
+        this.closeButton = this.querySelector('[data-bo-b2b-close]');
+        this.form = this.querySelector('.bo-wholesale__form');
+        this.updateHeader();
+        window.addEventListener('resize', () => this.scheduleHeader(), { passive: true, signal: this.signal });
+        window.addEventListener('load', () => this.scheduleHeader(), { once: true, signal: this.signal });
+        this.media.addEventListener('change', () => this.scheduleHeader(), { signal: this.signal });
+        if (document.fonts) document.fonts.ready.then(() => { if (this.isConnected) this.scheduleHeader(); });
+
+        if (!this.dialog || !this.panel || typeof this.dialog.showModal !== 'function') return;
+        this.dialog.append(this.panel);
+        this.setAttribute('data-enhanced', '');
+        this.closeButton.hidden = false;
+        this.triggers.forEach(trigger => {
+          trigger.setAttribute('aria-haspopup', 'dialog');
+          trigger.setAttribute('aria-controls', this.dialog.id);
+          trigger.setAttribute('aria-expanded', 'false');
+          trigger.addEventListener('click', event => {
+            event.preventDefault();
+            this.open(trigger);
+          }, { signal: this.signal });
+        });
+        this.closeButton.addEventListener('click', () => this.dismiss(), { signal: this.signal });
+        this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.dismiss(); }, { signal: this.signal });
+        this.dialog.addEventListener('close', () => { if (!this.dialog.open) this.release(); }, { signal: this.signal });
+        this.dialog.addEventListener('pointerdown', event => { this.outsidePointer = event.target === this.dialog; }, { signal: this.signal });
+        this.dialog.addEventListener('click', event => {
+          if (this.outsidePointer && event.target === this.dialog) this.dismiss();
+          this.outsidePointer = false;
+        }, { signal: this.signal });
+        this.dialog.addEventListener('keydown', event => this.trapFocus(event), { signal: this.signal });
+        this.form?.addEventListener('submit', event => this.onSubmit(event), { signal: this.signal });
+        window.addEventListener('pageshow', () => this.resetSubmit(), { signal: this.signal });
+
+        const pause = this.querySelector('[data-bo-pause]');
+        if (pause) {
+          pause.hidden = false;
+          pause.addEventListener('click', () => {
+            const paused = pause.getAttribute('aria-pressed') !== 'true';
+            pause.setAttribute('aria-pressed', String(paused));
+            pause.closest('.bo-wholesale__ticker').classList.toggle('bo-wholesale__ticker--paused', paused);
+          }, { signal: this.signal });
+        }
+        this.reopenResponse();
+      }
+
+      scheduleHeader() {
+        cancelAnimationFrame(this.headerFrame);
+        this.headerFrame = requestAnimationFrame(() => this.updateHeader());
+      }
+
+      findHeader() {
+        const selectors = ['[data-eme-header]', '.shopify-section-header', 'sticky-header', '.header-wrapper', 'header[role="banner"]', '.shopify-section-group-header-group'];
+        for (const selector of selectors) {
+          const matches = document.querySelectorAll(selector);
+          for (const candidate of matches) {
+            if (!this.contains(candidate) && candidate.getBoundingClientRect().height > 0) return candidate;
+          }
+        }
+        return null;
+      }
+
+      updateHeader() {
+        if (!this.isConnected || this.scrollLock) return;
+        if (this.dataset.reserveHeader !== 'true') {
+          this.style.setProperty('--bo-header-safe', '0px');
+          return;
+        }
+        const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+        const mobile = this.media.matches;
+        const fallback = number(mobile ? this.dataset.headerMobile : this.dataset.headerDesktop, mobile ? 105 : 140);
+        const gap = number(mobile ? this.dataset.headerGapMobile : this.dataset.headerGapDesktop, mobile ? 10 : 16);
+        const header = this.findHeader();
+        let safe = fallback + gap;
+        if (header) {
+          let floating = null;
+          let node = header;
+          while (node && node !== document.body) {
+            if (getComputedStyle(node).position === 'fixed') { floating = node; break; }
+            node = node.parentElement;
+          }
+          if (!floating) {
+            const inner = header.querySelector('[data-eme-header], sticky-header, .header-wrapper');
+            if (inner && getComputedStyle(inner).position === 'fixed') floating = inner;
+          }
+          if (floating) {
+            const rect = floating.getBoundingClientRect();
+            const cssTop = parseFloat(getComputedStyle(floating).top);
+            const bottom = rect.top >= 0 ? rect.bottom : (Number.isFinite(cssTop) ? cssTop : 0) + rect.height;
+            const start = this.getBoundingClientRect().top + window.scrollY;
+            const overlap = Math.max(0, bottom - start);
+            safe = overlap > 0 ? Math.ceil(overlap + gap) : 0;
+          } else {
+            safe = 0;
+          }
+          if (this.observedHeader !== header) {
+            this.resizeObserver?.disconnect();
+            this.mutationObserver?.disconnect();
+            this.observedHeader = header;
+            if ('ResizeObserver' in window) {
+              this.resizeObserver = new ResizeObserver(() => this.scheduleHeader());
+              this.resizeObserver.observe(header);
+              if (floating && floating !== header) this.resizeObserver.observe(floating);
+            }
+            this.mutationObserver = new MutationObserver(() => this.scheduleHeader());
+            this.mutationObserver.observe(header, { attributes: true, attributeFilter: ['class', 'style'] });
+            if (header.parentElement) this.mutationObserver.observe(header.parentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+          }
+        }
+        const next = `${safe}px`;
+        if (this.style.getPropertyValue('--bo-header-safe') !== next) this.style.setProperty('--bo-header-safe', next);
+      }
+
+      open(trigger) {
+        if (this.dialog.open) return;
+        if (BoWholesale.active && BoWholesale.active !== this) BoWholesale.active.dismiss();
+        this.previousFocus = trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+        this.dialog.showModal();
+        BoWholesale.active = this;
+        this.triggers.forEach(item => item.setAttribute('aria-expanded', 'true'));
+        this.lockScroll();
+        const response = this.panel.querySelector('[data-bo-b2b-response]');
+        (response || this.closeButton).focus({ preventScroll: true });
+      }
+
+      lockScroll() {
+        if (this.scrollLock) return;
+        const body = document.body;
+        const properties = ['position', 'top', 'left', 'width', 'overflow', 'padding-right', 'box-sizing'];
+        this.scrollLock = {
+          x: window.scrollX, y: window.scrollY,
+          body: properties.map(name => [name, body.style.getPropertyValue(name), body.style.getPropertyPriority(name)]),
+          rootOverflow: [document.documentElement.style.getPropertyValue('overflow'), document.documentElement.style.getPropertyPriority('overflow')]
+        };
+        const scrollbar = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        const padding = parseFloat(getComputedStyle(body).paddingRight) || 0;
+        document.documentElement.style.setProperty('overflow', 'hidden');
+        body.style.setProperty('position', 'fixed');
+        body.style.setProperty('top', `${-this.scrollLock.y}px`);
+        body.style.setProperty('left', `${-this.scrollLock.x}px`);
+        body.style.setProperty('width', '100%');
+        body.style.setProperty('box-sizing', 'border-box');
+        body.style.setProperty('overflow', 'hidden');
+        if (scrollbar) body.style.setProperty('padding-right', `${padding + scrollbar}px`);
+      }
+
+      dismiss() {
+        if (this.dialog?.open) this.dialog.close();
+        this.release();
+      }
+
+      release() {
+        this.triggers?.forEach(item => item.setAttribute('aria-expanded', 'false'));
+        if (BoWholesale.active === this) BoWholesale.active = null;
+        if (this.scrollLock) {
+          const state = this.scrollLock;
+          this.scrollLock = null;
+          state.body.forEach(([name, value, priority]) => {
+            if (value) document.body.style.setProperty(name, value, priority);
+            else document.body.style.removeProperty(name);
+          });
+          const [value, priority] = state.rootOverflow;
+          if (value) document.documentElement.style.setProperty('overflow', value, priority);
+          else document.documentElement.style.removeProperty('overflow');
+          window.scrollTo({ left: state.x, top: state.y, behavior: 'instant' });
+        }
+        if (this.previousFocus?.isConnected && this.isConnected) this.previousFocus.focus({ preventScroll: true });
+        this.previousFocus = null;
+        if (this.isConnected) this.scheduleHeader();
+      }
+
+      trapFocus(event) {
+        if (event.key !== 'Tab') return;
+        const elements = Array.from(this.panel.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(element => !element.hidden && element.getClientRects().length > 0);
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+        if (!first) { event.preventDefault(); return; }
+        if (event.shiftKey && (document.activeElement === first || !elements.includes(document.activeElement))) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !elements.includes(document.activeElement))) {
+          event.preventDefault(); first.focus();
+        }
+      }
+
+      onSubmit(event) {
+        if (event.defaultPrevented) return;
+        try { sessionStorage.setItem('bo-wholesale-pending', JSON.stringify({ id: this.dataset.sectionId, time: Date.now() })); } catch (_) {}
+        const button = this.form.querySelector('[type="submit"]');
+        if (button) button.setAttribute('aria-busy', 'true');
+        clearTimeout(this.submitTimer);
+        this.submitTimer = setTimeout(() => this.resetSubmit(), 15000);
+      }
+
+      resetSubmit() {
+        clearTimeout(this.submitTimer);
+        this.form?.querySelector('[type="submit"]')?.removeAttribute('aria-busy');
+      }
+
+      reopenResponse() {
+        const response = this.panel.querySelector('[data-bo-b2b-response]');
+        if (!response) return;
+        let pending = null;
+        try { pending = JSON.parse(sessionStorage.getItem('bo-wholesale-pending')); } catch (_) {}
+        const ownHash = location.hash === `#${this.form.id}`;
+        const ownPending = pending && pending.id === this.dataset.sectionId && Date.now() - pending.time < 1800000;
+        const onlyForm = document.querySelectorAll('bo-wholesale').length === 1 && location.search.includes('contact_posted=');
+        if (ownHash || ownPending || onlyForm) {
+          this.open();
+          if (ownPending) { try { sessionStorage.removeItem('bo-wholesale-pending'); } catch (_) {} }
+        }
+      }
+
+      disconnectedCallback() {
+        cancelAnimationFrame(this.initFrame);
+        cancelAnimationFrame(this.headerFrame);
+        clearTimeout(this.submitTimer);
+        this.dismiss();
+        this.controller?.abort();
+        this.controller = null;
+        this.resizeObserver?.disconnect();
+        this.mutationObserver?.disconnect();
+        this.observedHeader = null;
+      }
+    }
+    customElements.define('bo-wholesale', BoWholesale);
+  }
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "BO B2B Studio",
+  "tag": "section",
+  "class": "section-bo-wholesale",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Imágenes"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_desktop",
+      "label": "Imagen de computadora"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Imagen de celular",
+      "info": "Si no eliges una, se utiliza la imagen de computadora."
+    },
+    {
+      "type": "select",
+      "id": "image_position_desktop",
+      "label": "Posición imagen desktop",
+      "default": "center center",
+      "options": [
+        {
+          "value": "left center",
+          "label": "Izquierda"
+        },
+        {
+          "value": "center center",
+          "label": "Centro"
+        },
+        {
+          "value": "right center",
+          "label": "Derecha"
+        },
+        {
+          "value": "center top",
+          "label": "Arriba"
+        },
+        {
+          "value": "center bottom",
+          "label": "Abajo"
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "image_position_mobile",
+      "label": "Posición imagen móvil",
+      "default": "center center",
+      "options": [
+        {
+          "value": "left center",
+          "label": "Izquierda"
+        },
+        {
+          "value": "center center",
+          "label": "Centro"
+        },
+        {
+          "value": "right center",
+          "label": "Derecha"
+        },
+        {
+          "value": "center top",
+          "label": "Arriba"
+        },
+        {
+          "value": "center bottom",
+          "label": "Abajo"
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Espacio para el header"
+    },
+    {
+      "type": "checkbox",
+      "id": "reserve_header_space",
+      "label": "Reservar espacio para header flotante",
+      "default": true,
+      "info": "Detecta el header flotante EME y headers comunes. Evita duplicar el espacio cuando el header ya ocupa lugar en la página."
+    },
+    {
+      "type": "range",
+      "id": "header_space_desktop",
+      "label": "Reserva si no se detecta el header (PC)",
+      "min": 0,
+      "max": 250,
+      "step": 5,
+      "unit": "px",
+      "default": 140
+    },
+    {
+      "type": "range",
+      "id": "header_space_mobile",
+      "label": "Reserva si no se detecta el header (móvil)",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "default": 105
+    },
+    {
+      "type": "range",
+      "id": "header_gap_desktop",
+      "label": "Separación bajo header (PC)",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "header_gap_mobile",
+      "label": "Separación bajo header (móvil)",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "Contenido principal"
+    },
+    {
+      "type": "text",
+      "id": "top_left",
+      "label": "Texto superior izquierdo",
+      "default": "B2B PROGRAM OPEN"
+    },
+    {
+      "type": "text",
+      "id": "top_center",
+      "label": "Texto superior centro",
+      "default": "BO COLLECTION® / WHOLESALE"
+    },
+    {
+      "type": "text",
+      "id": "top_right",
+      "label": "Texto superior derecho",
+      "default": "CHILE / 2026"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Texto sobre el título",
+      "default": "RETAIL PARTNERS / WHOLESALE"
+    },
+    {
+      "type": "textarea",
+      "id": "title",
+      "label": "Título",
+      "default": "LLEVA BO A TU TIENDA"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Descripción",
+      "default": "<p>¿Tienes una tienda física u online? Forma parte de nuestra red de retailers y lleva BO Collection a tus clientes con acceso a catálogo B2B, stock disponible y condiciones comerciales especiales.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Botones"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Botón principal",
+      "default": "SOLICITAR CATÁLOGO B2B"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_label",
+      "label": "Texto WhatsApp",
+      "default": "HABLAR CON VENTAS"
+    },
+    {
+      "type": "url",
+      "id": "whatsapp_url",
+      "label": "Link WhatsApp"
+    },
+    {
+      "type": "header",
+      "content": "Beneficios"
+    },
+    {
+      "type": "text",
+      "id": "panel_overline",
+      "label": "Texto superior panel",
+      "default": "BO / RETAIL PROGRAM"
+    },
+    {
+      "type": "text",
+      "id": "panel_title",
+      "label": "Título panel",
+      "default": "WHY BO?"
+    },
+    {
+      "type": "header",
+      "content": "Métricas"
+    },
+    {
+      "type": "text",
+      "id": "proof_label",
+      "label": "Etiqueta métricas",
+      "default": "BO / RETAIL NETWORK"
+    },
+    {
+      "type": "text",
+      "id": "metric_1_number",
+      "label": "Métrica 1",
+      "default": "BO"
+    },
+    {
+      "type": "text",
+      "id": "metric_1_label",
+      "label": "Texto métrica 1",
+      "default": "COLLECTION"
+    },
+    {
+      "type": "text",
+      "id": "metric_2_number",
+      "label": "Métrica 2",
+      "default": "B2B"
+    },
+    {
+      "type": "text",
+      "id": "metric_2_label",
+      "label": "Texto métrica 2",
+      "default": "CATÁLOGO MAYORISTA"
+    },
+    {
+      "type": "text",
+      "id": "metric_3_number",
+      "label": "Métrica 3",
+      "default": "CL"
+    },
+    {
+      "type": "text",
+      "id": "metric_3_label",
+      "label": "Texto métrica 3",
+      "default": "DESPACHOS CHILE"
+    },
+    {
+      "type": "header",
+      "content": "Formulario"
+    },
+    {
+      "type": "text",
+      "id": "form_title",
+      "label": "Título formulario",
+      "default": "QUIERO VENDER BO"
+    },
+    {
+      "type": "textarea",
+      "id": "form_intro",
+      "label": "Introducción formulario",
+      "default": "Cuéntanos sobre tu tienda. Nuestro equipo revisará tu solicitud y podrá enviarte catálogo, disponibilidad y condiciones comerciales B2B."
+    },
+    {
+      "type": "header",
+      "content": "Diseño y tipografía"
+    },
+    {
+      "type": "range",
+      "id": "height_desktop",
+      "label": "Altura mínima de fotografía (PC)",
+      "min": 440,
+      "max": 1300,
+      "step": 20,
+      "unit": "px",
+      "default": 660,
+      "info": "La sección crece automáticamente si el contenido necesita más espacio."
+    },
+    {
+      "type": "range",
+      "id": "height_mobile",
+      "label": "Altura mínima de fotografía (móvil)",
+      "min": 450,
+      "max": 1700,
+      "step": 25,
+      "unit": "px",
+      "default": 650,
+      "info": "La sección crece automáticamente si el contenido necesita más espacio."
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color texto",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Color overlay",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Oscurecer imagen",
+      "min": 0,
+      "max": 70,
+      "step": 2,
+      "unit": "%",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "button_background",
+      "label": "Fondo botón principal",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Texto botón principal",
+      "default": "#ffffff"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_marquee",
+      "label": "Mostrar cinta inferior",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Fuentes opcionales"
+    },
+    {
+      "type": "paragraph",
+      "content": "Se conserva la tipografía B2B original: Helvetica Neue, texto Regular y títulos Medium (500). Si tus fuentes ya están cargadas en el tema no necesitas completar estos campos. Para una coincidencia exacta puedes pegar las URL de tus archivos Regular, Medium y Bold de Shopify."
+    },
+    {
+      "type": "url",
+      "id": "font_regular_url",
+      "label": "Archivo de fuente Regular (URL)"
+    },
+    {
+      "type": "url",
+      "id": "font_bold_url",
+      "label": "Archivo de fuente Bold (URL)"
+    },
+    {
+      "type": "url",
+      "id": "font_medium_url",
+      "label": "Archivo de fuente Medium (URL)"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "benefit",
+      "name": "Beneficio B2B",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título",
+          "default": "PRECIOS B2B"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Descripción",
+          "default": "Condiciones comerciales para tiendas y retailers."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BO B2B Studio",
+      "blocks": [
+        {
+          "type": "benefit",
+          "settings": {
+            "title": "PRECIOS B2B",
+            "text": "Condiciones comerciales para tiendas y retailers."
+          }
+        },
+        {
+          "type": "benefit",
+          "settings": {
+            "title": "STOCK DISPONIBLE",
+            "text": "Acceso a productos seleccionados para venta."
+          }
+        },
+        {
+          "type": "benefit",
+          "settings": {
+            "title": "REPOSICIÓN",
+            "text": "Productos y tallas disponibles según stock real."
+          }
+        },
+        {
+          "type": "benefit",
+          "settings": {
+            "title": "DESPACHOS A TODO CHILE",
+            "text": "Operación preparada para retailers a nivel nacional."
+          }
+        }
+      ]
+    }
+  ],
+  "max_blocks": 12
+}
+{% endschema %}
