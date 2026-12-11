@@ -18,7 +18,7 @@
     --ea-mark-opacity: {{ section.settings.watermark_opacity | divided_by: 100.0 }};
     --ea-top: {{ section.settings.header_space_desktop }}px;
     --ea-min-top: {{ section.settings.header_space_desktop }}px;
-    --ea-font: 'AboutFont-{{ section.id }}', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --ea-font: {% if section.settings.font_regular_url != blank or section.settings.font_bold_url != blank %}'AboutFont-{{ section.id }}', {% endif %}var(--font-body--family);
   }
   @media (max-width: 1024px) {
     #AboutStory-{{ section.id }} {
@@ -308,7 +308,7 @@
 <style>
   .ea-root {
     display: block; width: var(--ea-shell-width, 100%); margin-left: var(--ea-shell-offset, 0); max-width: none; position: relative; isolation: isolate;
-    color: var(--ea-ink, #000); font-family: var(--ea-font, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    color: var(--ea-ink, #000); font-family: var(--ea-font, var(--font-body--family));
     font-size: 13px; line-height: 18px; letter-spacing: -.26px; -webkit-font-smoothing: antialiased;
   }
   .ea-root *, .ea-root *::before, .ea-root *::after { box-sizing: border-box; }

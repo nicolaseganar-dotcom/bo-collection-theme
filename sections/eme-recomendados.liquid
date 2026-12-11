@@ -60,26 +60,6 @@
 
   assign rendered_count = 0
 
-  assign regular_font_url = section.settings.font_regular_url
-
-  assign medium_font_url = section.settings.font_bold_url
-
-  if regular_font_url == blank
-
-    assign regular_font_name = section.settings.font_regular_filename | default: 'HelveticaNeueRoman.otf'
-
-    assign regular_font_url = regular_font_name | file_url
-
-  endif
-
-  if medium_font_url == blank
-
-    assign medium_font_name = section.settings.font_medium_filename | default: 'HelveticaNeueMedium.otf'
-
-    assign medium_font_url = medium_font_name | file_url
-
-  endif
-
   assign heading = section.settings.heading | default: 'Recomendado'
 
   if heading == 'Recomendados'
@@ -128,7 +108,7 @@
 
   {% if recommendations_pending %}aria-busy="true"{% endif %}
 
-  style="--eme-font: 'EmeRecommended-{{ section.id }}', 'Helvetica Neue', Arial, sans-serif; --eme-section-bg: {{ section.settings.section_background | default: '#efefef' }}; --eme-shell-bg: {{ section.settings.shell_background | default: '#ffffff' }}; --eme-card-bg: {{ section.settings.card_background | default: '#efefef' }}; --eme-text: {{ section.settings.text_color | default: '#000000' }}; --eme-sale-price: {{ section.settings.sale_price_color | default: '#b42318' }};"
+  style="--eme-font: var(--font-body--family); --eme-section-bg: {{ section.settings.section_background | default: '#efefef' }}; --eme-shell-bg: {{ section.settings.shell_background | default: '#ffffff' }}; --eme-card-bg: {{ section.settings.card_background | default: '#efefef' }}; --eme-text: {{ section.settings.text_color | default: '#000000' }}; --eme-sale-price: {{ section.settings.sale_price_color | default: '#142ce6' }};"
 
 >
 
@@ -482,10 +462,6 @@
 
   #shopify-section-{{ section.id }} { margin-block-start: 0; padding-block-start: 0; }
 
-  @font-face { font-family: 'EmeRecommended-{{ section.id }}'; src: url({{ regular_font_url | json }}); font-style: normal; font-weight: 400; font-display: swap; }
-
-  @font-face { font-family: 'EmeRecommended-{{ section.id }}'; src: url({{ medium_font_url | json }}); font-style: normal; font-weight: 700; font-display: swap; }
-
 {% endstyle %}
 
 
@@ -512,13 +488,13 @@
 
   .eme-recommended__shell { position: relative; width: 100%; padding: 16px; border-radius: 8px; background: var(--eme-shell-bg); }
 
-  .eme-recommended .eme-recommended__heading { margin: 0 0 12px; padding: 0; color: inherit; font: 700 11px/15px var(--eme-font); letter-spacing: -.02em; text-transform: uppercase; }
+  .eme-recommended .eme-recommended__heading { margin: 0 0 12px; padding: 0; color: inherit; font: 700 18px/22px var(--eme-font); letter-spacing: -.5px; text-transform: none; }
 
   .eme-recommended__grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; justify-content: center; gap: 12px; width: 100%; }
 
   .eme-recommended__card { position: relative; min-width: 0; max-width: 100%; margin: 0; }
 
-  .eme-recommended__media { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--eme-card-bg); }
+  .eme-recommended__media { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: var(--eme-card-bg); }
 
   .eme-recommended__image-link { display: block; width: 100%; height: 100%; }
 
@@ -526,7 +502,7 @@
 
   .eme-recommended__badges { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: flex-start; max-width: calc(100% - 52px); pointer-events: none; }
 
-  .eme-recommended .eme-recommended__badge { display: block; max-width: 100%; padding: 8px; border-radius: 4px; background: #fff; color: #000; font: 400 9px/13px var(--eme-font); letter-spacing: -.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .eme-recommended .eme-recommended__badge { display: block; max-width: 100%; padding: 5px 8px; border-radius: 4px; background: rgb(255 255 255 / 90%); color: #000; font: 700 10px/12px var(--eme-font); letter-spacing: -.06px; text-transform: uppercase; overflow-wrap: anywhere; }
   .eme-recommended .eme-recommended__badge[data-bo-action-badge] { box-sizing: border-box; white-space: normal; }
 
   .eme-recommended__details { display: block; margin-top: 4px; }
@@ -544,17 +520,17 @@
   .eme-recommended__meta-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 18px; }
   .eme-recommended__selected-color { margin: 2px 0; font-size: 11px; line-height: 1.4; }
 
-  .eme-recommended .eme-recommended__product-title { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+  .eme-recommended .eme-recommended__product-title { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 14px/18px var(--eme-font); letter-spacing: normal; }
 
-  .eme-recommended .eme-recommended__price { margin: 0; padding: 0; color: inherit; font: 400 13px/18px var(--eme-font); letter-spacing: -.02em; }
+  .eme-recommended .eme-recommended__price { margin: 0; padding: 0; color: inherit; font: 700 14px/18px var(--eme-font); letter-spacing: normal; }
 
   .eme-recommended .eme-recommended__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 
-  .eme-recommended .eme-recommended__price-original { color: #737373; font-weight: 400; text-decoration: line-through; white-space: nowrap; }
+  .eme-recommended .eme-recommended__price-original { color: rgb(0 0 0 / 20%); font-weight: 700; text-decoration: line-through; white-space: nowrap; }
 
   .eme-recommended .eme-recommended__price-current { color: var(--eme-text); white-space: nowrap; }
 
-  .eme-recommended .eme-recommended__price--sale .eme-recommended__price-current { color: var(--eme-sale-price, #b42318); font-weight: 700; }
+  .eme-recommended .eme-recommended__price--sale .eme-recommended__price-current { color: var(--eme-sale-price, #142ce6); font-weight: 700; }
 
 
 
@@ -624,14 +600,15 @@
   @media (max-width: 1024px) {
 
     .eme-recommended .eme-recommended__product-title { font-size: 12px; }
+    .eme-recommended .eme-recommended__price { font-size: 12px; line-height: 16px; }
 
   }
 
   @media (min-width: 1025px) {
 
-    .eme-recommended .eme-recommended__heading { letter-spacing: -.005em; }
+    .eme-recommended .eme-recommended__heading { letter-spacing: -.5px; }
 
-    .eme-recommended .eme-recommended__badge { font-size: 10px; line-height: 14px; }
+    .eme-recommended .eme-recommended__badge { font-size: 10px; line-height: 12px; }
 
     .eme-recommended .eme-recommended__mobile-add { display: none; }
 
@@ -1419,18 +1396,6 @@
 
     { "type": "range", "id": "products_to_show", "label": "Productos a mostrar", "min": 1, "max": 10, "step": 1, "default": 10 },
 
-    { "type": "header", "content": "Helvetica Neue de Archivos" },
-
-    { "type": "paragraph", "content": "Roman se usa como 400 y Medium como 700, igual que EME. Las fuentes se conectan automáticamente por su nombre en Contenido > Archivos." },
-
-    { "type": "text", "id": "font_regular_filename", "label": "Archivo Roman", "default": "HelveticaNeueRoman.otf" },
-
-    { "type": "text", "id": "font_medium_filename", "label": "Archivo Medium", "default": "HelveticaNeueMedium.otf" },
-
-    { "type": "url", "id": "font_regular_url", "label": "URL Roman opcional", "info": "Déjala vacía si el archivo tiene el nombre anterior." },
-
-    { "type": "url", "id": "font_bold_url", "label": "URL Medium opcional", "info": "Usa Medium para 700. Déjala vacía para conectar el archivo automáticamente." },
-
     { "type": "header", "content": "Funciones" },
 
     { "type": "checkbox", "id": "enable_quick_add", "label": "Activar añadir rápido", "default": true },
@@ -1467,7 +1432,7 @@
 
     { "type": "color", "id": "text_color", "label": "Texto", "default": "#000000" },
 
-    { "type": "color", "id": "sale_price_color", "label": "Precio con descuento", "default": "#b42318" }
+    { "type": "color", "id": "sale_price_color", "label": "Precio con descuento", "default": "#142ce6" }
 
   ],
 

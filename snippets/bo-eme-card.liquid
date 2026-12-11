@@ -1,0 +1,687 @@
+{% doc %}
+  EME-style product card shared by every BO product grid (home grids, collection, search,
+  offers view, shop-the-look). Behaviour lives in assets/bo-eme-card.js (load it once per
+  page with `<script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>`).
+
+  Image rules: the "model" image comes from the product metafield custom.card_<context>
+  (card_general fallback); the "product" image is the featured image. Without card
+  metafields the first and second product images are used. The second image is shown on
+  desktop hover and when the grid is switched to product view.
+
+  @param {product} card_product - Product to render
+  @param {string} [context] - Card image context: 'general', 'mujer' or 'hombre' (default 'general')
+  @param {variant} [card_variant] - Variant whose price/image/link the card shows
+  @param {number} [index] - 1-based position in the grid; the first `eager_count` load eagerly
+  @param {number} [eager_count] - How many leading cards load eagerly (default 0)
+  @param {string} [sizes] - `sizes` attribute for the card images
+  @param {boolean} [show_badges] - Show status, NUEVO and discount badges (default true)
+  @param {boolean} [show_discount] - Show the percentage-off badge on sale (default true)
+  @param {string} [discount_format] - Discount badge text; [porcentaje] is replaced by the number
+  @param {string} [new_label] - New-in badge text (default NUEVO)
+  @param {number} [new_days] - Products created within this many days get the new-in badge (0 = off)
+  @param {boolean} [quick_add] - Render the size quick add (default true)
+  @param {boolean} [wishlist] - Render the wishlist bookmark (default true)
+  @param {string} [heading_tag] - Title tag, 'h2' or 'h3' (default 'h3')
+  @param {string} [id_suffix] - Extra token that keeps element IDs unique across grids
+
+  @example
+  {% render 'bo-eme-card', card_product: product, context: 'mujer', index: forloop.index, eager_count: 4 %}
+{% enddoc %}
+{%- liquid
+  assign ctx = context | default: 'general'
+  assign card_index = index | default: 99
+  assign eager_limit = eager_count | default: 0
+  assign img_sizes = sizes | default: '(min-width: 750px) 25vw, 50vw'
+  assign title_tag = heading_tag | default: 'h3'
+  assign show_badge_flag = true
+  if show_badges == false
+    assign show_badge_flag = false
+  endif
+  assign show_discount_flag = true
+  if show_discount == false
+    assign show_discount_flag = false
+  endif
+  assign quick_add_flag = true
+  if quick_add == false
+    assign quick_add_flag = false
+  endif
+  assign wishlist_flag = true
+  if wishlist == false
+    assign wishlist_flag = false
+  endif
+  assign new_badge = new_label | default: 'NUEVO'
+  assign new_window = new_days | default: 0
+
+  assign price_variant = card_variant | default: card_product.selected_or_first_available_variant
+  assign card_url = card_product.url
+  if card_variant != blank
+    assign card_url = card_variant.url
+  endif
+
+  # ---------- images ----------
+  assign meta_model = card_product.metafields.custom.card_general.value
+  if ctx == 'mujer'
+    assign meta_model = card_product.metafields.custom.card_mujer.value | default: meta_model
+  elsif ctx == 'hombre'
+    assign meta_model = card_product.metafields.custom.card_hombre.value | default: meta_model
+  endif
+  assign meta_model = meta_model.preview_image | default: meta_model
+
+  assign featured = card_product.featured_media.preview_image | default: card_product.featured_image
+  if card_variant.featured_image != blank
+    assign featured = card_variant.featured_image
+  endif
+
+  if meta_model != blank and card_variant.featured_image == blank
+    assign primary_image = meta_model
+    assign alt_image = featured
+  else
+    assign primary_image = featured
+    assign alt_image = blank
+    for media in card_product.media
+      if media.media_type == 'image' and media.preview_image.src != primary_image.src
+        assign alt_image = media.preview_image
+        break
+      endif
+    endfor
+  endif
+  if alt_image.src == primary_image.src
+    assign alt_image = blank
+  endif
+
+  assign img_loading = 'lazy'
+  assign img_priority = 'auto'
+  if card_index <= eager_limit
+    assign img_loading = 'eager'
+    if card_index == 1
+      assign img_priority = 'high'
+    endif
+  endif
+
+  # ---------- options ----------
+  assign color_index = -1
+  assign size_index = -1
+  assign color_option = blank
+  for option in card_product.options_with_values
+    assign option_key = option.name | downcase | strip
+    if color_index < 0
+      if option_key contains 'color' or option_key contains 'colour' or option_key == 'tono'
+        assign color_index = forloop.index0
+        assign color_option = option
+        continue
+      endif
+    endif
+    if size_index < 0
+      if option_key contains 'talla' or option_key contains 'size' or option_key contains 'talle' or option_key contains 'medida' or option_key contains 'tamaño' or option_key contains 'tamano'
+        assign size_index = forloop.index0
+      endif
+    endif
+  endfor
+  if size_index < 0 and card_product.has_only_default_variant == false
+    for option in card_product.options_with_values
+      if forloop.index0 != color_index
+        assign size_index = forloop.index0
+      endif
+    endfor
+  endif
+  assign selected_color = ''
+  if color_index >= 0
+    assign selected_color = price_variant.options[color_index]
+  endif
+
+  # ---------- price / sale ----------
+  assign on_sale = false
+  assign discount_pct = 0
+  if price_variant.compare_at_price > price_variant.price
+    assign on_sale = true
+    assign discount_pct = price_variant.compare_at_price | minus: price_variant.price | times: 100.0 | divided_by: price_variant.compare_at_price | round
+  endif
+  capture price_text
+    render 'format-price', price: price_variant.price, type: 'plain'
+  endcapture
+  assign price_text = price_text | strip
+  capture compare_text
+    if on_sale
+      render 'format-price', price: price_variant.compare_at_price, type: 'plain'
+    endif
+  endcapture
+  assign compare_text = compare_text | strip
+  assign from_price = false
+  if card_variant == blank and card_product.price_varies
+    assign from_price = true
+    capture price_text
+      render 'format-price', price: card_product.price_min, type: 'plain'
+    endcapture
+    assign price_text = price_text | strip
+  endif
+
+  # ---------- badges ----------
+  assign status_badge = ''
+  assign discount_badge = ''
+  if show_badge_flag
+    capture status_badge
+      render 'bo-action-badge', badge_product: card_product
+    endcapture
+    assign status_badge = status_badge | strip_html | strip
+    if status_badge == blank and card_product.available
+      assign is_new = false
+      for tag in card_product.tags
+        assign tag_key = tag | handleize
+        if tag_key == 'nuevo' or tag_key == 'new' or tag_key == 'new-in' or tag_key == 'novedad'
+          assign is_new = true
+          break
+        endif
+      endfor
+      if is_new == false and new_window > 0
+        assign created_epoch = card_product.created_at | date: '%s' | plus: 0
+        assign now_epoch = 'now' | date: '%s' | plus: 0
+        assign age_days = now_epoch | minus: created_epoch | divided_by: 86400
+        if age_days < new_window
+          assign is_new = true
+        endif
+      endif
+      if is_new
+        assign status_badge = new_badge
+      endif
+    endif
+    if show_discount_flag and on_sale and card_product.available and discount_pct > 0
+      assign discount_badge = discount_format | default: '[porcentaje]% OFF'
+      assign pct_text = discount_pct | append: ''
+      assign discount_badge = discount_badge | replace: '[porcentaje]', pct_text | replace: '[percent]', pct_text
+    endif
+  endif
+
+  assign image_widths = '360, 540, 720, 900, 1200'
+  assign title_id = 'BoEmeCardTitle-' | append: id_suffix | append: '-' | append: card_product.id | append: '-' | append: card_index
+-%}
+<article
+  class="bo-eme-card{% unless card_product.available %} bo-eme-card--soldout{% endunless %}"
+  data-bo-eme-card
+  data-product-id="{{ card_product.id }}"
+  data-product-url="{{ card_url | escape }}"
+  {% if selected_color != blank %}data-color="{{ selected_color | escape }}"{% endif %}
+  aria-labelledby="{{ title_id }}"
+>
+  <div class="bo-eme-card__media">
+    <a class="bo-eme-card__image-link" href="{{ card_url | escape }}" tabindex="-1" aria-hidden="true" data-bo-card-link>
+      {%- if primary_image != blank -%}
+        {{
+          primary_image
+          | image_url: width: 1200
+          | image_tag:
+            widths: image_widths,
+            sizes: img_sizes,
+            loading: img_loading,
+            fetchpriority: img_priority,
+            decoding: 'async',
+            alt: '',
+            class: 'bo-eme-card__img bo-eme-card__img--primary'
+        }}
+        {%- if alt_image != blank -%}
+          {{
+            alt_image
+            | image_url: width: 1200
+            | image_tag:
+              widths: image_widths,
+              sizes: img_sizes,
+              loading: 'lazy',
+              decoding: 'async',
+              alt: '',
+              class: 'bo-eme-card__img bo-eme-card__img--alt'
+          }}
+        {%- endif -%}
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag: 'bo-eme-card__img bo-eme-card__placeholder' }}
+      {%- endif -%}
+    </a>
+
+    {%- if status_badge != blank or discount_badge != blank -%}
+      <div class="bo-eme-card__badges">
+        {%- if status_badge != blank -%}<span class="bo-eme-card__badge">{{ status_badge | escape }}</span>{%- endif -%}
+        {%- if discount_badge != blank -%}<span class="bo-eme-card__badge bo-eme-card__badge--sale">{{ discount_badge | escape }}</span>{%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if wishlist_flag -%}
+      <button
+        type="button"
+        class="bo-eme-card__wishlist"
+        data-eme-wishlist-toggle
+        data-product-handle="{{ card_product.handle | escape }}"
+        data-product-title="{{ card_product.title | escape }}"
+        data-product-url="{{ card_product.url | escape }}"
+        data-product-image="{% if primary_image != blank %}{{ primary_image | image_url: width: 360 }}{% endif %}"
+        data-product-price="{{ price_text | escape }}"
+        aria-pressed="false"
+        aria-label="Guardar {{ card_product.title | escape }}"
+      >
+        <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false"><path d="M1 1h10v11.6L6 9.4l-5 3.2z" fill="var(--bo-wl-fill, none)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </button>
+    {%- endif -%}
+
+    {%- if quick_add_flag and card_product.available -%}
+      <div class="bo-eme-card__quick" data-bo-card-quick role="group" aria-label="Añadir {{ card_product.title | escape }} al carrito">
+        {%- if card_product.has_only_default_variant or size_index < 0 -%}
+          <button type="button" class="bo-eme-card__size bo-eme-card__size--single" data-bo-card-add="{{ price_variant.id }}" {% unless price_variant.available %}disabled{% endunless %}>
+            Añadir
+          </button>
+        {%- else -%}
+          <span class="bo-eme-card__quick-label" aria-hidden="true">Añadir</span>
+          <div class="bo-eme-card__sizes">
+            {%- for variant in card_product.variants -%}
+              {%- liquid
+                assign v_color = ''
+                if color_index >= 0
+                  assign v_color = variant.options[color_index]
+                endif
+                assign v_size = variant.options[size_index]
+              -%}
+              <button
+                type="button"
+                class="bo-eme-card__size"
+                data-bo-card-add="{{ variant.id }}"
+                {% if color_index >= 0 %}data-color="{{ v_color | escape }}"{% endif %}
+                aria-label="Añadir talla {{ v_size | escape }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} (agotada){% endunless %}"
+                {% unless variant.available %}disabled{% endunless %}
+                {% if v_color != selected_color %}hidden{% endif %}
+              >{{ v_size | escape }}</button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+      <button type="button" class="bo-eme-card__plus" data-bo-card-plus aria-haspopup="dialog" aria-label="Añadir {{ card_product.title | escape }} al carrito">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M6 0v12M0 6h12" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    {%- endif -%}
+  </div>
+
+  <div class="bo-eme-card__info">
+    <{{ title_tag }} class="bo-eme-card__title" id="{{ title_id }}">
+      <a href="{{ card_url | escape }}" data-bo-card-link>{{ card_product.title | escape }}</a>
+    </{{ title_tag }}>
+    <p class="bo-eme-card__price{% if on_sale %} bo-eme-card__price--sale{% endif %}" data-bo-card-price>
+      {%- if on_sale -%}
+        <s class="bo-eme-card__compare"><span class="visually-hidden">Precio normal </span>{{ compare_text }}</s>
+        <span class="bo-eme-card__current"><span class="visually-hidden">Precio oferta </span>{% if from_price %}Desde {% endif %}{{ price_text }}</span>
+      {%- else -%}
+        <span class="bo-eme-card__current">{% if from_price %}Desde {% endif %}{{ price_text }}</span>
+      {%- endif -%}
+    </p>
+  </div>
+
+  {%- liquid
+    assign siblings = blank
+    if color_option == blank or color_option.values.size < 2
+      assign siblings = card_product.metafields.custom.grupo_de_productos.value.productos.value
+    endif
+  -%}
+  {%- if color_option != blank and color_option.values.size > 1 -%}
+    <div class="bo-eme-card__dots" role="group" aria-label="Colores">
+      {%- for value in color_option.values limit: 6 -%}
+        {%- liquid
+          assign dot_variant = blank
+          for variant in card_product.variants
+            if variant.options[color_index] == value
+              if dot_variant == blank or variant.available and dot_variant.available == false
+                assign dot_variant = variant
+              endif
+              if dot_variant.available and dot_variant.featured_image != blank
+                break
+              endif
+            endif
+          endfor
+          assign dot_image = dot_variant.featured_image
+          assign dot_hex = value.swatch.color
+        -%}
+        <button
+          type="button"
+          class="bo-eme-card__dot{% if value == selected_color %} bo-eme-card__dot--active{% endif %}"
+          data-bo-card-color="{{ value | escape }}"
+          data-variant-url="{{ dot_variant.url | escape }}"
+          {% if dot_image != blank %}
+            data-srcset="{{ dot_image | image_url: width: 360 }} 360w, {{ dot_image | image_url: width: 540 }} 540w, {{ dot_image | image_url: width: 720 }} 720w, {{ dot_image | image_url: width: 900 }} 900w, {{ dot_image | image_url: width: 1200 }} 1200w"
+            data-src="{{ dot_image | image_url: width: 720 }}"
+          {% endif %}
+          aria-pressed="{% if value == selected_color %}true{% else %}false{% endif %}"
+          aria-label="{{ value | escape }}"
+          title="{{ value | escape }}"
+          style="--dot: {% if dot_hex != blank %}{{ dot_hex }}{% else %}{% render 'bo-eme-color', name: value %}{% endif %};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 40 }});{% endif %}"
+        ></button>
+      {%- endfor -%}
+      {%- if color_option.values.size > 6 -%}
+        <a class="bo-eme-card__dot-more" href="{{ card_url | escape }}" aria-label="Ver los {{ color_option.values.size }} colores">+{{ color_option.values.size | minus: 6 }}</a>
+      {%- endif -%}
+    </div>
+  {%- elsif siblings != blank and siblings.size > 1 -%}
+    <div class="bo-eme-card__dots" role="list" aria-label="Colores">
+      {%- for sibling in siblings limit: 6 -%}
+        {%- liquid
+          assign sibling_color = ''
+          for option in sibling.options_with_values
+            assign option_key = option.name | downcase
+            if option_key contains 'color' or option_key contains 'colour'
+              assign sibling_color = option.selected_value | default: option.values.first
+              break
+            endif
+          endfor
+          if sibling_color == blank
+            assign sibling_color = sibling.title
+          endif
+        -%}
+        <a
+          role="listitem"
+          class="bo-eme-card__dot{% if sibling.id == card_product.id %} bo-eme-card__dot--active{% endif %}"
+          href="{{ sibling.url | escape }}"
+          {% if sibling.id == card_product.id %}aria-current="true"{% endif %}
+          aria-label="{{ sibling.title | escape }}"
+          title="{{ sibling.title | escape }}"
+          style="--dot: {% render 'bo-eme-color', name: sibling_color %};"
+        ></a>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+</article>
+
+{% stylesheet %}
+  /* ---- shared EME grid tokens ---- */
+  .bo-eme-scope {
+    --bo-eme-gutter: 16px;
+    --bo-eme-gap: 12px;
+    --bo-eme-ink: #000;
+    --bo-eme-sale: rgb(20, 44, 230);
+    --bo-eme-tile: #efefef;
+    color: var(--bo-eme-ink);
+    font-family: var(--font-body--family);
+  }
+  .bo-eme-heading {
+    margin: 0;
+    font-family: var(--font-body--family);
+    font-size: 22px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--bo-eme-ink, #000);
+    text-transform: none;
+  }
+  .bo-eme-grid {
+    --bo-cols: 4;
+    display: grid;
+    grid-template-columns: repeat(var(--bo-cols), minmax(0, 1fr));
+    gap: 24px var(--bo-eme-gap, 12px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bo-eme-grid > li { min-width: 0; }
+  @media (max-width: 749px) {
+    .bo-eme-grid { --bo-cols: 2; row-gap: 20px; }
+  }
+
+  /* ---- card ---- */
+  .bo-eme-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: #000;
+    font-family: var(--font-body--family);
+  }
+  .bo-eme-card__media {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--bo-eme-tile, #efefef);
+    isolation: isolate;
+  }
+  .bo-eme-card__image-link { position: absolute; inset: 0; display: block; }
+  .bo-eme-card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+  .bo-eme-card__placeholder { fill: rgba(0, 0, 0, 0.25); }
+  .bo-eme-card__img--alt { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .bo-eme-card:hover .bo-eme-card__img--alt { display: block; }
+    [data-image-mode='product'] .bo-eme-card:hover .bo-eme-card__img--alt { display: none; }
+  }
+  [data-image-mode='product'] .bo-eme-card__img--alt { display: block; }
+  .bo-eme-card--soldout .bo-eme-card__img { opacity: 0.55; }
+
+  .bo-eme-card__badges {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
+    right: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .bo-eme-card__badge {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #000;
+    font-size: 10px;
+    line-height: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .bo-eme-card__badge--sale { color: var(--bo-eme-sale, rgb(20, 44, 230)); }
+
+  .bo-eme-card__wishlist {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+  }
+  .bo-eme-card__wishlist::after { content: ''; position: absolute; inset: -8px; }
+  .bo-eme-card__wishlist[aria-pressed='true'] { --bo-wl-fill: currentColor; }
+
+  .bo-eme-card__quick {
+    position: absolute;
+    z-index: 3;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.94);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  }
+  .bo-eme-card__quick-label {
+    flex: none;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .bo-eme-card__sizes {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+    min-width: 0;
+  }
+  .bo-eme-card__size {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #000;
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bo-eme-card__size[hidden] { display: none; }
+  .bo-eme-card__size:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+  .bo-eme-card__size:disabled { color: rgba(0, 0, 0, 0.3); text-decoration: line-through; cursor: not-allowed; }
+  .bo-eme-card__size--single { flex: 1; text-transform: uppercase; }
+  .bo-eme-card__size[aria-busy='true'] { opacity: 0.4; }
+  .bo-eme-card__plus {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 8px;
+    display: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+  }
+  .bo-eme-card__plus::after { content: ''; position: absolute; inset: -8px; }
+  @media (hover: hover) and (pointer: fine) {
+    .bo-eme-card:hover .bo-eme-card__quick,
+    .bo-eme-card__quick:focus-within {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition-delay: 0s;
+    }
+  }
+  @media (hover: none), (pointer: coarse) {
+    .bo-eme-card__quick { display: none; }
+    .bo-eme-card__plus { display: grid; }
+  }
+  @media (min-width: 750px) {
+    [data-density-d='6'] .bo-eme-card__quick-label { display: none; }
+    [data-density-d='6'] .bo-eme-card__quick { padding: 4px; }
+  }
+
+  .bo-eme-card__info {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    min-width: 0;
+  }
+  .bo-eme-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .bo-eme-card__title a { color: inherit; text-decoration: none; }
+  .bo-eme-card__price {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bo-eme-card__compare { color: rgba(0, 0, 0, 0.2); font-weight: 700; }
+  .bo-eme-card__price--sale .bo-eme-card__current { color: var(--bo-eme-sale, rgb(20, 44, 230)); }
+  .bo-eme-card__dots {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    min-height: 10px;
+  }
+  .bo-eme-card__dot {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--dot-image, none) center / cover, var(--dot, #ccc);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+  .bo-eme-card__dot::after { content: ''; position: absolute; inset: -6px -2px; }
+  .bo-eme-card__dot--active { box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000; }
+  .bo-eme-card__dot-more { font-size: 10px; line-height: 10px; font-weight: 700; color: rgba(0, 0, 0, 0.5); text-decoration: none; }
+  .bo-eme-card :is(a, button):focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  .bo-eme-card__wishlist:focus-visible, .bo-eme-card__plus:focus-visible { outline-offset: 1px; }
+
+  @media (max-width: 749px) {
+    .bo-eme-card__info { display: block; }
+    .bo-eme-card__title { font-size: 12px; line-height: 16px; }
+    .bo-eme-card__price { font-size: 12px; line-height: 16px; margin-top: 2px; }
+    .bo-eme-card__badges { top: 6px; left: 6px; }
+    .bo-eme-card__wishlist { top: 6px; right: 6px; width: 24px; height: 24px; }
+    [data-density-m='3'] .bo-eme-card__badges, [data-density-m='3'] .bo-eme-card__wishlist { display: none; }
+  }
+
+  /* ---- mobile quick-add sheet (built by bo-eme-card.js) ---- */
+  .bo-eme-sheet {
+    width: min(480px, 100vw);
+    max-width: 100vw;
+    max-height: 80dvh;
+    margin: auto auto 0;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    background: #fff;
+    color: #000;
+    font-family: var(--font-body--family);
+  }
+  .bo-eme-sheet::backdrop { background: rgba(0, 0, 0, 0.35); }
+  @media (min-width: 750px) {
+    .bo-eme-sheet { margin: auto; border-radius: 8px; }
+  }
+  .bo-eme-sheet__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .bo-eme-sheet__title { margin: 0; font-size: 14px; line-height: 18px; font-weight: 700; }
+  .bo-eme-sheet__price { margin: 2px 0 0; font-size: 12px; line-height: 16px; font-weight: 700; }
+  .bo-eme-sheet__close { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px 0 0; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+  .bo-eme-sheet__label { margin: 20px 0 8px; font-size: 10px; line-height: 14px; font-weight: 700; text-transform: uppercase; }
+  .bo-eme-sheet__sizes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bo-eme-sheet__sizes .bo-eme-card__size { min-width: 44px; height: 44px; border: 1px solid rgba(0, 0, 0, 0.12); }
+  .bo-eme-sheet__link { display: inline-block; margin-top: 16px; font-size: 12px; line-height: 16px; font-weight: 500; color: inherit; }
+  .bo-eme-sheet__status { min-height: 16px; margin: 12px 0 0; font-size: 12px; line-height: 16px; }
+  .bo-eme-card__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+{% endstylesheet %}

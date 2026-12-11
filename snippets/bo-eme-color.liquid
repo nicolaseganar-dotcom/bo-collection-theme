@@ -1,0 +1,43 @@
+{% doc %}
+  Prints a CSS colour for a colour name (Spanish or English) used by card colour dots and
+  filter swatches when the option value has no native swatch.
+
+  @param {string} name - Colour name, e.g. "Azul marino"
+
+  @example
+  {% render 'bo-eme-color', name: 'Negro' %}
+{% enddoc %}
+{%- liquid
+  assign key = name | handleize
+  assign hex = '#cfcfcf'
+  if key contains 'negro' or key contains 'black'
+    assign hex = '#111111'
+  elsif key contains 'blanco' or key contains 'white' or key contains 'crema' or key contains 'ivory' or key contains 'hueso'
+    assign hex = '#f4f2ee'
+  elsif key contains 'marino' or key contains 'navy'
+    assign hex = '#1f2a44'
+  elsif key contains 'celeste' or key contains 'sky'
+    assign hex = '#9cc3e6'
+  elsif key contains 'azul' or key contains 'blue'
+    assign hex = '#2f4f9e'
+  elsif key contains 'gris' or key contains 'grey' or key contains 'gray' or key contains 'melange'
+    assign hex = '#8f8f8f'
+  elsif key contains 'verde' or key contains 'green' or key contains 'oliva' or key contains 'olive'
+    assign hex = '#5d6b4a'
+  elsif key contains 'rojo' or key contains 'red' or key contains 'burdeo' or key contains 'vino' or key contains 'burgundy'
+    assign hex = '#a3242f'
+  elsif key contains 'rosa' or key contains 'pink'
+    assign hex = '#e7b4c0'
+  elsif key contains 'beige' or key contains 'arena' or key contains 'sand' or key contains 'camel' or key contains 'nude'
+    assign hex = '#d9cbb4'
+  elsif key contains 'cafe' or key contains 'brown' or key contains 'marron' or key contains 'chocolate'
+    assign hex = '#5e4332'
+  elsif key contains 'amarillo' or key contains 'yellow' or key contains 'mostaza'
+    assign hex = '#e3c34f'
+  elsif key contains 'naranj' or key contains 'orange'
+    assign hex = '#e07a32'
+  elsif key contains 'morado' or key contains 'purple' or key contains 'lila' or key contains 'violeta'
+    assign hex = '#7a5a9e'
+  endif
+  echo hex
+-%}

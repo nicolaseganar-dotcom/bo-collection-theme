@@ -1,480 +1,155 @@
 {% comment %}
   Section contract.
-  "Regalos por precio": a row of editable link cards (price ranges, gift card) for the
-  home page. Each card is a block with an optional image, heading, short text and URL.
-  Desktop shows all cards in one row; mobile scrolls horizontally with snap points.
+  Christmas gifts by price in EME language: 22px heading row with "Ver todo", then image
+  tiles (3:4, radius 4px) each linking to a filtered catalogue (e.g. price ≤ $19.990) with
+  the price as a white headline and a glass button. Mobile: swipeable row.
   @example
-  <!-- Home page: Hasta $19.990 / $29.990 / $39.990 cards linking to /collections/all?filter.v.price.lte=19990 -->
+  <!-- Home page: "Regalos por precio" with Hasta $19.990 / $29.990 / $39.990 tiles -->
 {% endcomment %}
-{% liquid
-  assign card_count = section.blocks.size
-  assign card_sizes = '(min-width: 990px) calc((100vw - 64px) / 4), (min-width: 641px) calc((100vw - 48px) / 3), 72vw'
-  if card_count < 4
-    assign card_sizes = '(min-width: 990px) calc((100vw - 56px) / 3), (min-width: 641px) calc((100vw - 48px) / 3), 72vw'
-  endif
-%}
-
-{% style %}
-  @font-face { font-family: 'BoNavidadSans'; src: url('{{ 'HelveticaNeueRoman.otf' | file_url }}'); font-style: normal; font-weight: 400; font-display: swap; }
-  @font-face { font-family: 'BoNavidadSans'; src: url('{{ 'HelveticaNeueMedium.otf' | file_url }}'); font-style: normal; font-weight: 700; font-display: swap; }
-  #BoNavidadRegalos-{{ section.id }} {
-    --bo-gifts-columns: {{ card_count | at_least: 1 | at_most: 4 }};
-    --bo-gifts-bg: {{ section.settings.background }};
-    --bo-gifts-text: {{ section.settings.text_color }};
-    --bo-gifts-card-bg: {{ section.settings.card_background }};
-    --bo-gifts-padding-top: {{ section.settings.padding_top }}px;
-    --bo-gifts-padding-bottom: {{ section.settings.padding_bottom }}px;
-    --bo-gifts-scrim: {{ section.settings.image_scrim | divided_by: 100.0 }};
-  }
-{% endstyle %}
-
-{% if card_count > 0 %}
-  <section
-    id="BoNavidadRegalos-{{ section.id }}"
-    class="bo-navidad-regalos"
-    aria-labelledby="BoNavidadRegalosTitle-{{ section.id }}"
-  >
-    <div class="bo-navidad-regalos__inner">
-      <div class="bo-navidad-regalos__header">
-        <div class="bo-navidad-regalos__titles">
-          <h2 id="BoNavidadRegalosTitle-{{ section.id }}" class="bo-navidad-regalos__heading">
-            {{- section.settings.heading | default: 'Regalos por precio' | escape -}}
-          </h2>
-          {% if section.settings.text != blank %}
-            <p class="bo-navidad-regalos__text">{{ section.settings.text | escape }}</p>
-          {% endif %}
-        </div>
-        {% if section.settings.view_all_label != blank and section.settings.view_all_url != blank %}
-          <a class="bo-navidad-regalos__view-all" href="{{ section.settings.view_all_url | escape }}">
-            {{- section.settings.view_all_label | escape -}}
-          </a>
-        {% endif %}
-      </div>
-
-      <div
-        class="bo-navidad-regalos__scroller"
-        role="region"
-        aria-label="{{ section.settings.heading | default: 'Regalos por precio' | escape }}"
-        tabindex="0"
-      >
-        <ul class="bo-navidad-regalos__list" role="list">
-          {% for block in section.blocks %}
-            {% liquid
-              assign card_tag = 'div'
-              if block.settings.link != blank
-                assign card_tag = 'a'
-              endif
-              assign card_alt = block.settings.image.alt | default: ''
-            %}
-            <li class="bo-navidad-regalos__item" {{ block.shopify_attributes }}>
-              <{{ card_tag }}
-                class="bo-navidad-regalos__card{% if block.settings.image != blank %} bo-navidad-regalos__card--image{% endif %}"
-                {% if card_tag == 'a' %}href="{{ block.settings.link | escape }}"{% endif %}
-              >
-                {% if block.settings.image != blank %}
-                  {{
-                    block.settings.image
-                    | image_url: width: 1200
-                    | image_tag:
-                      class: 'bo-navidad-regalos__image',
-                      widths: '360, 480, 640, 800, 1000, 1200',
-                      sizes: card_sizes,
-                      loading: 'lazy',
-                      alt: card_alt
-                  }}
-                {% endif %}
-                <span class="bo-navidad-regalos__content">
-                  {% if block.settings.heading != blank %}
-                    <span class="bo-navidad-regalos__card-heading">{{ block.settings.heading | escape }}</span>
-                  {% endif %}
-                  {% if block.settings.text != blank %}
-                    <span class="bo-navidad-regalos__card-text">{{ block.settings.text | escape }}</span>
-                  {% endif %}
-                  {% if card_tag == 'a' and block.settings.link_label != blank %}
-                    <span class="bo-navidad-regalos__card-cta">
-                      {{- block.settings.link_label | escape -}}
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10m-4-4 4 4-4 4"/></svg>
-                    </span>
-                  {% endif %}
-                </span>
-              </{{ card_tag }}>
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
+{%- assign s = section.settings -%}
+<section
+  class="bo-eme-gifts"
+  style="--gifts-bg: {{ s.background | default: '#ffffff' }}; --gifts-ink: {{ s.text_color | default: '#000000' }}; --gifts-tile: {{ s.card_background | default: '#efefef' }}; --gifts-scrim: {{ s.image_scrim | default: 40 | divided_by: 100.0 }}; --pt: {{ s.padding_top }}px; --pb: {{ s.padding_bottom }}px;"
+  aria-labelledby="BoEmeGifts-{{ section.id }}"
+>
+  <div class="bo-eme-gifts__head">
+    <div>
+      <h2 class="bo-eme-gifts__heading" id="BoEmeGifts-{{ section.id }}">{{ s.heading | default: 'Regalos por precio' | escape }}</h2>
+      {%- if s.text != blank -%}<p class="bo-eme-gifts__text">{{ s.text | escape }}</p>{%- endif -%}
     </div>
-  </section>
-{% elsif request.design_mode %}
-  <div class="bo-navidad-regalos__empty">Agrega tarjetas de regalo desde el editor del tema.</div>
-{% endif %}
+    {%- if s.view_all_url != blank and s.view_all_label != blank -%}
+      <a class="bo-eme-gifts__all" href="{{ s.view_all_url | escape }}">{{ s.view_all_label | escape }}</a>
+    {%- endif -%}
+  </div>
+  <ul class="bo-eme-gifts__list" role="list">
+    {%- for block in section.blocks -%}
+      {%- assign b = block.settings -%}
+      <li class="bo-eme-gifts__item" {{ block.shopify_attributes }}>
+        <a class="bo-eme-gifts__tile" href="{{ b.link | default: routes.all_products_collection_url | escape }}">
+          {%- if b.image != blank -%}
+            {{
+              b.image
+              | image_url: width: 1200
+              | image_tag:
+                class: 'bo-eme-gifts__img',
+                widths: '300, 450, 600, 800, 1000, 1200',
+                sizes: '(min-width: 750px) calc((100vw - 56px) / 3), 72vw',
+                loading: 'lazy',
+                alt: ''
+            }}
+          {%- else -%}
+            {{ 'product-1' | placeholder_svg_tag: 'bo-eme-gifts__img' }}
+          {%- endif -%}
+          <span class="bo-eme-gifts__scrim" aria-hidden="true"></span>
+          <span class="bo-eme-gifts__copy">
+            {%- if b.heading != blank -%}<span class="bo-eme-gifts__price">{{ b.heading | escape }}</span>{%- endif -%}
+            {%- if b.text != blank -%}<span class="bo-eme-gifts__sub">{{ b.text | escape }}</span>{%- endif -%}
+          </span>
+          {%- if b.link_label != blank -%}<span class="bo-eme-gifts__button">{{ b.link_label | escape }}</span>{%- endif -%}
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+</section>
 
 {% stylesheet %}
-  .bo-navidad-regalos {
-    width: 100%;
-    padding: var(--bo-gifts-padding-top) 16px var(--bo-gifts-padding-bottom);
-    background: var(--bo-gifts-bg);
-    color: var(--bo-gifts-text);
-    font-family: 'BoNavidadSans', 'Helvetica Neue', Arial, sans-serif;
-    letter-spacing: -.02em;
-    -webkit-font-smoothing: antialiased;
+  .bo-eme-gifts {
+    padding: var(--pt, 24px) 16px var(--pb, 40px);
+    font-family: var(--font-body--family);
+    background: var(--gifts-bg, #fff);
+    color: var(--gifts-ink, #000);
   }
-
-  .bo-navidad-regalos *,
-  .bo-navidad-regalos *::before,
-  .bo-navidad-regalos *::after {
-    box-sizing: border-box;
-  }
-
-  .bo-navidad-regalos__inner {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .bo-navidad-regalos__header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin: 0 0 16px;
-  }
-
-  .bo-navidad-regalos__titles {
-    min-width: 0;
-  }
-
-  .bo-navidad-regalos__heading {
-    margin: 0;
-    color: inherit;
-    font-family: inherit;
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -.04em;
-  }
-
-  .bo-navidad-regalos__text {
-    margin: 6px 0 0;
-    color: inherit;
-    opacity: .68;
-    font-size: 13px;
-    line-height: 18px;
-  }
-
-  .bo-navidad-regalos__view-all {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    min-height: 44px;
-    color: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
-
-  .bo-navidad-regalos__scroller {
-    min-width: 0;
-    outline: none;
-  }
-
-  .bo-navidad-regalos__scroller:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-
-  .bo-navidad-regalos__list {
+  .bo-eme-gifts__heading { margin: 0; color: inherit; font-family: var(--font-body--family); font-size: 22px; line-height: 24px; font-weight: 700; letter-spacing: -0.5px; text-transform: none; }
+  .bo-eme-gifts__all { flex: none; color: inherit; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-decoration: underline; text-underline-offset: 3px; }
+  .bo-eme-gifts__all:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .bo-eme-gifts__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .bo-eme-gifts__text { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: -0.06px; opacity: 0.6; }
+  .bo-eme-gifts__list {
     display: grid;
-    grid-template-columns: repeat(var(--bo-gifts-columns), minmax(0, 1fr));
-    gap: 12px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--bo-eme-gap, 12px);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-
-  .bo-navidad-regalos__item {
-    min-width: 0;
-    margin: 0;
-  }
-
-  .bo-navidad-regalos__card {
+  .bo-eme-gifts__tile {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    width: 100%;
-    aspect-ratio: 4 / 5;
+    display: block;
+    aspect-ratio: 3 / 4;
     overflow: hidden;
     border-radius: 4px;
-    background: var(--bo-gifts-card-bg);
-    color: var(--bo-gifts-text);
-    text-decoration: none;
-    isolation: isolate;
-  }
-
-  .bo-navidad-regalos__card--image {
+    background: var(--gifts-tile, #efefef);
     color: #fff;
+    text-decoration: none;
   }
-
-  .bo-navidad-regalos__image {
+  .bo-eme-gifts__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .bo-eme-gifts__scrim { position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgba(0, 0, 0, var(--gifts-scrim, 0.4)), transparent); }
+  .bo-eme-gifts__copy { position: absolute; left: 16px; right: 16px; bottom: 60px; display: grid; gap: 4px; }
+  .bo-eme-gifts__price { font-size: clamp(28px, 3.2vw, 48px); line-height: 0.95; font-weight: 700; letter-spacing: -0.04em; }
+  .bo-eme-gifts__sub { font-size: 14px; line-height: 18px; font-weight: 500; }
+  .bo-eme-gifts__button {
     position: absolute;
-    inset: 0;
-    z-index: -2;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-
-  .bo-navidad-regalos__card--image::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(to top, rgb(0 0 0 / var(--bo-gifts-scrim)) 0%, rgb(0 0 0 / calc(var(--bo-gifts-scrim) * .4)) 38%, rgb(0 0 0 / 0) 64%);
-    pointer-events: none;
-  }
-
-  .bo-navidad-regalos__content {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    width: 100%;
-    min-width: 0;
-    padding: 16px;
-    overflow-wrap: break-word;
-  }
-
-  .bo-navidad-regalos__card-heading {
-    font-size: clamp(20px, 1.9vw, 30px);
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: -.04em;
-  }
-
-  .bo-navidad-regalos__card-text {
-    font-size: 13px;
-    line-height: 18px;
-    opacity: .9;
-  }
-
-  .bo-navidad-regalos__card-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    margin-top: 10px;
-    padding: 9px 12px;
+    left: 16px;
+    bottom: 16px;
+    padding: 8px 16px;
     border-radius: 4px;
-    background: rgb(247 247 247 / .56);
-    backdrop-filter: blur(21px);
-    -webkit-backdrop-filter: blur(21px);
-    color: #000;
-    font-size: 11px;
+    background: rgba(120, 120, 120, 0.35);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    font-size: 14px;
+    line-height: 18px;
     font-weight: 700;
-    line-height: 15px;
-    letter-spacing: -.005em;
-    text-transform: uppercase;
   }
-
-  .bo-navidad-regalos__card:not(.bo-navidad-regalos__card--image) .bo-navidad-regalos__card-cta {
-    background: #fff;
-  }
-
-  .bo-navidad-regalos__card:focus-visible {
-    outline: 2px solid var(--bo-gifts-text);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .bo-navidad-regalos__image { transition: transform 400ms ease; }
-    .bo-navidad-regalos__card-cta svg { transition: transform 160ms ease; }
-    a.bo-navidad-regalos__card:hover .bo-navidad-regalos__image { transform: scale(1.03); }
-    a.bo-navidad-regalos__card:hover .bo-navidad-regalos__card-cta svg { transform: translateX(2px); }
-  }
-
-  @media (max-width: 989px) {
-    .bo-navidad-regalos__list { grid-template-columns: repeat(min(var(--bo-gifts-columns), 3), minmax(0, 1fr)); }
-  }
-
-  @media (max-width: 640px) {
-    .bo-navidad-regalos__heading { font-size: 20px; }
-    .bo-navidad-regalos__scroller {
-      margin-inline: -16px;
-      padding-inline: 16px;
+  @media (hover: hover) { .bo-eme-gifts__tile:hover .bo-eme-gifts__img { transform: scale(1.02); } }
+  .bo-eme-gifts__tile:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  @media (max-width: 749px) {
+    .bo-eme-gifts__list {
+      grid-auto-columns: 72vw;
+      margin: 0 calc(var(--bo-eme-gutter, 16px) * -1);
+      padding: 0 var(--bo-eme-gutter, 16px);
       overflow-x: auto;
-      overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory;
-      scroll-padding-inline: 16px;
+      scroll-padding-inline: var(--bo-eme-gutter, 16px);
       scrollbar-width: none;
     }
-    .bo-navidad-regalos__scroller::-webkit-scrollbar { display: none; }
-    .bo-navidad-regalos__list {
-      display: grid;
-      grid-auto-flow: column;
-      grid-template-columns: none;
-      grid-auto-columns: 68%;
-      gap: 10px;
-    }
-    .bo-navidad-regalos__item { scroll-snap-align: start; }
-    .bo-navidad-regalos__card-heading { font-size: 24px; }
-    .bo-navidad-regalos__content { padding: 14px; }
-  }
-
-  .bo-navidad-regalos__empty {
-    padding: 24px 16px;
-    font-size: 13px;
+    .bo-eme-gifts__list::-webkit-scrollbar { display: none; }
+    .bo-eme-gifts__item { scroll-snap-align: start; }
+    .bo-eme-gifts__price { font-size: 32px; }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Regalos por precio",
-  "tag": "div",
-  "class": "section-bo-navidad-regalos",
+  "name": "BO · Regalos por precio",
+  "tag": "section",
+  "class": "bo-eme-section",
+  "max_blocks": 4,
   "settings": [
-    {
-      "type": "text",
-      "id": "heading",
-      "label": "Título",
-      "default": "Regalos por precio"
-    },
-    {
-      "type": "text",
-      "id": "text",
-      "label": "Texto",
-      "default": "Encuentra el regalo perfecto según tu presupuesto."
-    },
-    {
-      "type": "text",
-      "id": "view_all_label",
-      "label": "Texto enlace ver todo",
-      "default": "Ver todo"
-    },
-    {
-      "type": "url",
-      "id": "view_all_url",
-      "label": "Enlace ver todo"
-    },
-    {
-      "type": "header",
-      "content": "Estilo"
-    },
-    {
-      "type": "color",
-      "id": "background",
-      "label": "Fondo",
-      "default": "#ffffff"
-    },
-    {
-      "type": "color",
-      "id": "text_color",
-      "label": "Color texto",
-      "default": "#000000"
-    },
-    {
-      "type": "color",
-      "id": "card_background",
-      "label": "Fondo tarjeta sin imagen",
-      "default": "#efefef"
-    },
-    {
-      "type": "range",
-      "id": "image_scrim",
-      "min": 0,
-      "max": 80,
-      "step": 5,
-      "unit": "%",
-      "label": "Degradado bajo el texto de la imagen",
-      "default": 55
-    },
-    {
-      "type": "range",
-      "id": "padding_top",
-      "min": 0,
-      "max": 80,
-      "step": 4,
-      "unit": "px",
-      "label": "Espacio superior",
-      "default": 24
-    },
-    {
-      "type": "range",
-      "id": "padding_bottom",
-      "min": 0,
-      "max": 80,
-      "step": 4,
-      "unit": "px",
-      "label": "Espacio inferior",
-      "default": 40
-    }
+    { "type": "text", "id": "heading", "label": "Título", "default": "Regalos por precio" },
+    { "type": "text", "id": "text", "label": "Bajada" },
+    { "type": "text", "id": "view_all_label", "label": "Texto del enlace", "default": "Ver todo" },
+    { "type": "url", "id": "view_all_url", "label": "Enlace" },
+    { "type": "color", "id": "background", "label": "Fondo", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Texto", "default": "#000000" },
+    { "type": "color", "id": "card_background", "label": "Fondo de imagen", "default": "#efefef" },
+    { "type": "range", "id": "image_scrim", "label": "Sombra bajo el texto", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 40 },
+    { "type": "range", "id": "padding_top", "label": "Margen superior", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 24 },
+    { "type": "range", "id": "padding_bottom", "label": "Margen inferior", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 40 }
   ],
   "blocks": [
     {
       "type": "card",
-      "name": "Tarjeta",
+      "name": "Rango de precio",
       "settings": [
-        {
-          "type": "image_picker",
-          "id": "image",
-          "label": "Imagen",
-          "info": "Opcional. Formato vertical 4:5. Sin imagen se muestra una tarjeta neutra."
-        },
-        {
-          "type": "text",
-          "id": "heading",
-          "label": "Título",
-          "default": "Hasta $19.990"
-        },
-        {
-          "type": "text",
-          "id": "text",
-          "label": "Texto"
-        },
-        {
-          "type": "url",
-          "id": "link",
-          "label": "Enlace",
-          "info": "Por ejemplo /collections/all?filter.v.price.lte=19990 o la página de la gift card."
-        },
-        {
-          "type": "text",
-          "id": "link_label",
-          "label": "Texto del botón",
-          "default": "Ver regalos"
-        }
+        { "type": "image_picker", "id": "image", "label": "Imagen" },
+        { "type": "text", "id": "heading", "label": "Precio", "default": "Hasta $19.990" },
+        { "type": "text", "id": "text", "label": "Bajada", "default": "Poleras y básicos" },
+        { "type": "url", "id": "link", "label": "Enlace", "info": "Ej.: /collections/all?filter.v.price.lte=19990" },
+        { "type": "text", "id": "link_label", "label": "Texto del botón", "default": "Ver regalos" }
       ]
     }
   ],
-  "max_blocks": 6,
-  "presets": [
-    {
-      "name": "Regalos por precio",
-      "blocks": [
-        {
-          "type": "card",
-          "settings": {
-            "heading": "Hasta $19.990",
-            "link": "/collections/all?filter.v.price.lte=19990"
-          }
-        },
-        {
-          "type": "card",
-          "settings": {
-            "heading": "Hasta $29.990",
-            "link": "/collections/all?filter.v.price.lte=29990"
-          }
-        },
-        {
-          "type": "card",
-          "settings": {
-            "heading": "Hasta $39.990",
-            "link": "/collections/all?filter.v.price.lte=39990"
-          }
-        }
-      ]
-    }
-  ]
+  "presets": [{ "name": "BO · Regalos por precio", "blocks": [{ "type": "card" }, { "type": "card" }, { "type": "card" }] }]
 }
 {% endschema %}

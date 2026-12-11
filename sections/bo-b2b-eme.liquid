@@ -66,8 +66,8 @@
     --bo-radius: 0px;
     --bo-position-desktop: {{ section.settings.image_position_desktop }};
     --bo-position-mobile: {{ section.settings.image_position_mobile }};
-    --bo-font: {% if section.settings.font_regular_url != blank %}'BOHelvetica-{{ section.id }}', {% endif %}'Helvetica Neue', 'Arial Nova', Helvetica, Arial, sans-serif;
-    --bo-heading-font: {% if section.settings.font_regular_url != blank or section.settings.font_medium_url != blank %}'BOHelvetica-{{ section.id }}', 'Helvetica Neue', 'Arial Nova', Helvetica, Arial, sans-serif{% else %}var(--bo-font){% endif %};
+    --bo-font: {% if section.settings.font_regular_url != blank %}'BOHelvetica-{{ section.id }}', {% endif %}var(--font-body--family);
+    --bo-heading-font: {% if section.settings.font_regular_url != blank or section.settings.font_medium_url != blank %}'BOHelvetica-{{ section.id }}', var(--font-body--family){% else %}var(--bo-font){% endif %};
   "
 >
   <div class="bo-wholesale__hero">

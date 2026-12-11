@@ -1,12 +1,30 @@
-{%- unless settings.type_body_font.system? -%}
-  {{ settings.type_body_font | font_url | preload_tag: as: 'font', type: 'font/woff2', fetchpriority: 'low' }}
-{%- endunless -%}
-{%- unless settings.type_subheading_font.system? -%}
-  {{ settings.type_subheading_font | font_url | preload_tag: as: 'font', type: 'font/woff2', fetchpriority: 'low' }}
-{%- endunless -%}
-{%- unless settings.type_heading_font.system? -%}
-  {{ settings.type_heading_font | font_url | preload_tag: as: 'font', type: 'font/woff2', fetchpriority: 'low' }}
-{%- endunless -%}
-{%- unless settings.type_accent_font.system? -%}
-  {{ settings.type_accent_font | font_url | preload_tag: as: 'font', type: 'font/woff2', fetchpriority: 'low' }}
-{%- endunless -%}
+{%- comment -%}
+  Preloads only the critical faces: the body face (500) and the bold face (700) used for
+  labels, prices and headings. Other @font-face rules (italics, extra roles) stay lazy and
+  are emitted with font-display: swap by theme-styles-variables.
+{%- endcomment -%}
+{%- liquid
+  assign preloaded_fonts = ''
+  assign critical_fonts = settings.type_body_font | font_modify: 'weight', 'bold'
+-%}
+{%- for font in (1..3) -%}
+  {%- liquid
+    case font
+      when 1
+        assign critical_font = settings.type_body_font
+      when 2
+        assign critical_font = critical_fonts
+      when 3
+        assign critical_font = settings.type_heading_font
+    endcase
+    if critical_font == blank or critical_font.system?
+      continue
+    endif
+    assign critical_font_url = critical_font | font_url
+    if preloaded_fonts contains critical_font_url
+      continue
+    endif
+    assign preloaded_fonts = preloaded_fonts | append: critical_font_url | append: '|'
+  -%}
+  {{ critical_font_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+{%- endfor -%}

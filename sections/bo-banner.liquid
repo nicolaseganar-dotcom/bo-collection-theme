@@ -1,632 +1,161 @@
 {% comment %}
   Section contract.
-  Full-width editorial hero for the home page: responsive desktop/mobile image, optional
-  whole-banner link, and optional eyebrow, heading, text and button over a readable scrim.
+  EME-style full-bleed hero: viewport-height image (separate mobile crop), a giant
+  wordmark-style headline and two small captions under it. No button: the whole hero is
+  one link. The image is the LCP element (eager, fetchpriority high).
   @example
-  <!-- Home page: Navidad hero with "Regalos de Navidad" and a glass CTA to /collections/all -->
+  <!-- Home page: "Regalos de Navidad" over the campaign image, captions "Navidad 2026" / "Envío express RM" -->
 {% endcomment %}
-{% if section.settings.campaign_crop %}
-  {% style %}
-    #NdrEmeHero-{{ section.id }} .ndr-eme-hero__link { aspect-ratio: 3840 / 1990; }
-    #NdrEmeHero-{{ section.id }} .ndr-eme-hero__image { object-fit: cover; object-position: 50% 46%; }
-    @media (max-width: 767px) {
-      #NdrEmeHero-{{ section.id }} .ndr-eme-hero__link { aspect-ratio: 3 / 5; }
-      #NdrEmeHero-{{ section.id }} .ndr-eme-hero__image { object-position: center; }
-    }
-  {% endstyle %}
-{% endif %}
-{% liquid
-  assign desktop_image = section.settings.image_desktop
-  assign mobile_image = section.settings.image_mobile
-
-  if desktop_image == blank
-    assign desktop_image = mobile_image
+{%- liquid
+  assign s = section.settings
+  assign desktop_image = s.image_desktop | default: s.image_mobile
+  assign mobile_image = s.image_mobile | default: s.image_desktop
+  assign hero_tag = 'div'
+  if s.link != blank
+    assign hero_tag = 'a'
   endif
-
-  if mobile_image == blank
-    assign mobile_image = desktop_image
-  endif
-
-  assign has_content = false
-  if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank or section.settings.button_label != blank
-    assign has_content = true
-  endif
-%}
-
+  assign label = s.link_label | default: s.heading
+-%}
 <section
-  id="NdrEmeHero-{{ section.id }}"
-  class="ndr-eme-hero{% if section.settings.campaign_crop %} ndr-eme-hero--campaign{% endif %}{% if section.settings.full_bleed %} ndr-eme-hero--full{% endif %}"
-  style="
-    --ndr-eme-desktop-ratio: {% if desktop_image != blank %}{{ desktop_image.width }} / {{ desktop_image.height }}{% else %}3840 / 1990{% endif %};
-    --ndr-eme-mobile-ratio: {% if mobile_image != blank %}{{ mobile_image.width }} / {{ mobile_image.height }}{% else %}1500 / 2500{% endif %};
-    --ndr-eme-overlay: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
-    --ndr-eme-content-width: {{ section.settings.content_width }}px;
-    --ndr-eme-text-color: {{ section.settings.text_color }};
-    --ndr-eme-scrim: {{ section.settings.content_scrim | divided_by: 100.0 }};
-    --ndr-eme-heading-size: {{ section.settings.heading_size }}px;
-  "
+  id="BoEmeHero-{{ section.id }}"
+  class="bo-eme-hero bo-eme-hero--{{ s.content_position | default: 'center' }}"
+  style="--hero-color: {{ s.text_color | default: '#ffffff' }}; --hero-overlay: {{ s.overlay_opacity | default: 0 | divided_by: 100.0 }}; --hero-size: {{ s.heading_scale | default: 9.5 }}vw; --hero-size-m: {{ s.heading_scale_mobile | default: 15 }}vw; --hero-max: {{ s.heading_size | default: 200 }}px;"
 >
-  {% capture hero_media %}
-    <picture class="ndr-eme-hero__picture">
-      {% if mobile_image != blank %}
+  <{{ hero_tag }}
+    class="bo-eme-hero__frame"
+    {% if hero_tag == 'a' %}href="{{ s.link | escape }}" data-bo-shopping-entry{% if label != blank %} aria-label="{{ label | escape }}"{% endif %}{% endif %}
+  >
+    <picture class="bo-eme-hero__media">
+      {%- if mobile_image != blank and mobile_image != desktop_image -%}
         <source
-          media="(max-width: 767px)"
+          media="(max-width: 749px)"
+          srcset="{{ mobile_image | image_url: width: 430 }} 430w, {{ mobile_image | image_url: width: 640 }} 640w, {{ mobile_image | image_url: width: 860 }} 860w, {{ mobile_image | image_url: width: 1080 }} 1080w, {{ mobile_image | image_url: width: 1290 }} 1290w"
+          sizes="100vw"
           width="{{ mobile_image.width }}"
           height="{{ mobile_image.height }}"
-          sizes="100vw"
-          srcset="
-            {{ mobile_image | image_url: width: 375 }} 375w,
-            {{ mobile_image | image_url: width: 550 }} 550w,
-            {{ mobile_image | image_url: width: 750 }} 750w,
-            {{ mobile_image | image_url: width: 900 }} 900w,
-            {{ mobile_image | image_url: width: 1100 }} 1100w,
-            {{ mobile_image | image_url: width: 1350 }} 1350w,
-            {{ mobile_image | image_url: width: 1600 }} 1600w,
-            {{ mobile_image | image_url: width: 2000 }} 2000w,
-            {{ mobile_image | image_url: width: 2400 }} 2400w
-          "
         >
-      {% endif %}
-
-      {% if desktop_image != blank %}
+      {%- endif -%}
+      {%- if desktop_image != blank -%}
         {{
           desktop_image
-          | image_url: width: 3840
+          | image_url: width: 3200
           | image_tag:
-            class: 'ndr-eme-hero__image',
-            widths: '750, 1000, 1200, 1440, 1680, 1920, 2200, 2560, 3200, 3840',
+            class: 'bo-eme-hero__img',
+            widths: '750, 1000, 1280, 1536, 1920, 2400, 3200',
             sizes: '100vw',
             loading: 'eager',
             fetchpriority: 'high',
-            decoding: 'async',
             alt: desktop_image.alt
         }}
-      {% else %}
-        {{ 'lifestyle-1' | placeholder_svg_tag: 'ndr-eme-hero__placeholder' }}
-      {% endif %}
+      {%- else -%}
+        {{ 'lifestyle-1' | placeholder_svg_tag: 'bo-eme-hero__img bo-eme-hero__placeholder' }}
+      {%- endif -%}
     </picture>
-  {% endcapture %}
-
-  {% if section.settings.link != blank %}
-    <a
-      class="ndr-eme-hero__link"
-      href="{{ section.settings.link | escape }}"
-      data-bo-shopping-entry
-      aria-label="{{ section.settings.link_label | default: section.settings.heading | default: section.settings.button_label | escape }}"
-    >
-      {{ hero_media }}
-      {% if section.settings.campaign_crop and section.settings.link_label != blank and has_content == false %}
-        <span class="ndr-eme-hero__campaign-action" aria-hidden="true">
-          {{ section.settings.link_label | escape }}
-          <svg viewBox="0 0 20 20" width="16" height="16" focusable="false"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        </span>
-      {% endif %}
-    </a>
-  {% else %}
-    <div class="ndr-eme-hero__link">
-      {{ hero_media }}
-    </div>
-  {% endif %}
-
-  {% if section.settings.overlay_opacity > 0 %}
-    <div class="ndr-eme-hero__overlay" aria-hidden="true"></div>
-  {% endif %}
-  {% if has_content and section.settings.content_scrim > 0 and section.settings.content_below_image == false %}
-    <div class="ndr-eme-hero__scrim ndr-eme-hero__scrim--{{ section.settings.content_position }}" aria-hidden="true"></div>
-  {% endif %}
-
-  {% if has_content %}
-    <div class="ndr-eme-hero__content ndr-eme-hero__content--{{ section.settings.content_position }}{% if section.settings.content_below_image %} ndr-eme-hero__content--below-image{% endif %}">
-      <div class="ndr-eme-hero__content-inner">
-        {% if section.settings.eyebrow != blank %}
-          <p class="ndr-eme-hero__eyebrow">{{ section.settings.eyebrow | escape }}</p>
-        {% endif %}
-        {% if section.settings.heading != blank %}
-          <h1 class="ndr-eme-hero__heading">
-            {{ section.settings.heading | escape }}
-          </h1>
-        {% endif %}
-
-        {% if section.settings.text != blank %}
-          <div class="ndr-eme-hero__text rte">
-            {{ section.settings.text }}
-          </div>
-        {% endif %}
-
-        {% if section.settings.button_label != blank and section.settings.button_link != blank %}
-          <a
-            class="ndr-eme-hero__button ndr-eme-hero__button--{{ section.settings.button_style }}"
-            href="{{ section.settings.button_link | escape }}"
-            data-bo-shopping-entry
-          >
-            {{ section.settings.button_label | escape }}
-            {% if section.settings.content_below_image or section.settings.button_style == 'glass' %}
-              <svg class="ndr-eme-hero__button-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10m-4-4 4 4-4 4"/></svg>
-            {% endif %}
-          </a>
-        {% endif %}
-      </div>
-    </div>
-  {% endif %}
+    {%- if s.overlay_opacity > 0 -%}<span class="bo-eme-hero__overlay" aria-hidden="true"></span>{%- endif -%}
+    {%- if s.heading != blank or s.eyebrow != blank or s.caption_right != blank -%}
+      <span class="bo-eme-hero__content">
+        {%- if s.heading != blank -%}
+          <span class="bo-eme-hero__wordmark">{{ s.heading | escape }}</span>
+        {%- endif -%}
+        {%- if s.eyebrow != blank or s.caption_right != blank -%}
+          <span class="bo-eme-hero__captions">
+            <span>{{ s.eyebrow | escape }}</span>
+            <span>{{ s.caption_right | escape }}</span>
+          </span>
+        {%- endif -%}
+      </span>
+    {%- endif -%}
+  </{{ hero_tag }}>
+  {%- if s.heading != blank -%}
+    <h1 class="visually-hidden">{{ s.heading | escape }}{% if s.eyebrow != blank %} · {{ s.eyebrow | escape }}{% endif %}</h1>
+  {%- endif -%}
 </section>
 
 {% stylesheet %}
-  .section-ndr-eme-hero {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-  }
-
-  .ndr-eme-hero,
-  .ndr-eme-hero *,
-  .ndr-eme-hero *::before,
-  .ndr-eme-hero *::after {
-    box-sizing: border-box;
-  }
-
-  .ndr-eme-hero {
-    display: block;
+  .bo-eme-hero { position: relative; background: #e9e9e9; }
+  .bo-eme-hero__frame {
     position: relative;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
+    display: block;
+    height: 100svh;
+    min-height: 560px;
+    max-height: 1200px;
     overflow: hidden;
-    isolation: isolate;
-    background: #f2f2f2;
-  }
-
-  /* Ancho del contenedor: evita el desbordamiento de 100vw. */
-  .ndr-eme-hero.ndr-eme-hero--full {
-    width: 100%;
-    max-width: 100%;
-    margin-inline: 0;
-  }
-
-  .ndr-eme-hero__link {
-    display: block;
-    position: relative;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    aspect-ratio: var(--ndr-eme-desktop-ratio);
-    color: inherit;
+    color: var(--hero-color, #fff);
     text-decoration: none;
   }
-
-  .ndr-eme-hero__picture {
-    display: block;
+  .bo-eme-hero__media, .bo-eme-hero__img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bo-eme-hero__img { object-fit: cover; object-position: center; }
+  .bo-eme-hero__placeholder { background: #d6d6d6; }
+  .bo-eme-hero__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--hero-overlay, 0)); }
+  .bo-eme-hero__content {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-  }
-
-  .ndr-eme-hero__image,
-  .ndr-eme-hero__placeholder {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    object-fit: contain;
-    object-position: center;
-  }
-
-  .ndr-eme-hero__overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: rgb(0 0 0 / var(--ndr-eme-overlay));
-  }
-
-  .ndr-eme-hero__content {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
+    inset: auto 16px 16px;
     display: flex;
-    min-width: 0;
-    padding: clamp(24px, 4vw, 64px);
-    pointer-events: none;
-    color: var(--ndr-eme-text-color);
-  }
-
-  .ndr-eme-hero__content-inner {
-    width: min(100%, var(--ndr-eme-content-width));
-    max-width: 100%;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     pointer-events: none;
   }
-
-  .ndr-eme-hero__content.ndr-eme-hero__content--below-image {
-    position: relative;
-    inset: auto;
-    padding: 16px 24px;
-    background: #ffffff;
-  }
-
-  .ndr-eme-hero__content--below-image .ndr-eme-hero__button {
-    gap: 9px;
-    min-width: min(100%, 220px);
-    min-height: 48px;
-    margin-top: 0;
-    border-color: #111111;
-    border-radius: 999px;
-    background: #111111;
-    color: #ffffff;
-    font-weight: 600;
-    letter-spacing: .045em;
-  }
-
-  .ndr-eme-hero__button-arrow {
-    flex: none;
-    opacity: .8;
-  }
-
-  .ndr-eme-hero__content--bottom-left {
-    align-items: flex-end;
-    justify-content: flex-start;
-    text-align: left;
-  }
-
-  .ndr-eme-hero__content--bottom-center {
-    align-items: flex-end;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .ndr-eme-hero__content--center {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .ndr-eme-hero__heading {
-    margin: 0;
-    color: inherit;
-    font-family: inherit;
-    font-size: clamp(30px, 4vw, 64px);
-    font-weight: 500;
-    line-height: .95;
-    letter-spacing: -.035em;
-  }
-
-  .ndr-eme-hero__text {
-    margin-top: 12px;
-    color: inherit;
-    font-size: clamp(13px, 1vw, 16px);
-    line-height: 1.35;
-  }
-
-  .ndr-eme-hero__text a,
-  .ndr-eme-hero__button {
-    pointer-events: auto;
-  }
-
-  .ndr-eme-hero__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-    min-height: 44px;
-    margin-top: 20px;
-    padding: 12px 22px;
-    border: 1px solid currentColor;
-    color: inherit;
-    text-decoration: none;
-    font-size: 12px;
-    line-height: 1.25;
-    letter-spacing: .06em;
-    text-align: center;
-    white-space: normal;
-    text-transform: uppercase;
-  }
-
-  .ndr-eme-hero__link:focus-visible,
-  .ndr-eme-hero__button:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: -5px;
-  }
-
-  .ndr-eme-hero__content--below-image .ndr-eme-hero__button:focus-visible {
-    outline: 2px solid #171717;
-    outline-offset: 3px;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .ndr-eme-hero__content--below-image .ndr-eme-hero__button { transition: background-color 160ms ease, border-color 160ms ease; }
-    .ndr-eme-hero__button-arrow { transition: transform 160ms ease; }
-    .ndr-eme-hero__content--below-image .ndr-eme-hero__button:hover { border-color: #292929; background-color: #292929; }
-    .ndr-eme-hero__content--below-image .ndr-eme-hero__button:hover .ndr-eme-hero__button-arrow { transform: translateX(2px); }
-  }
-
-  @media (max-width: 767px) {
-    .ndr-eme-hero__link {
-      aspect-ratio: var(--ndr-eme-mobile-ratio);
-    }
-
-    .ndr-eme-hero__content {
-      padding: 22px 18px 28px;
-    }
-
-    .ndr-eme-hero__content-inner {
-      width: 100%;
-    }
-  }
-  .ndr-eme-hero__scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / var(--ndr-eme-scrim)) 0%, rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .45)) 32%, rgb(0 0 0 / 0) 62%);
-  }
-
-  .ndr-eme-hero__scrim--center {
-    background: rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .6));
-  }
-
-  .ndr-eme-hero__eyebrow {
-    margin: 0 0 12px;
-    color: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-  }
-
-  .ndr-eme-hero .ndr-eme-hero__heading {
-    font-size: clamp(34px, 4.4vw, var(--ndr-eme-heading-size));
+  .bo-eme-hero--center .bo-eme-hero__content { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .bo-eme-hero__wordmark {
+    display: block;
+    font-family: var(--font-heading--family, var(--font-body--family));
+    font-size: min(var(--hero-size), var(--hero-max));
+    line-height: 0.88;
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: -.04em;
+    letter-spacing: -0.045em;
+    text-align: center;
+    white-space: nowrap;
     text-wrap: balance;
   }
-
-  .ndr-eme-hero__text p {
-    margin: 0;
-  }
-
-  .ndr-eme-hero__button--glass {
-    gap: 10px;
-    min-height: 44px;
-    padding: 12px 18px;
-    border: 0;
-    border-radius: 4px;
-    background: rgb(247 247 247 / .8);
-    backdrop-filter: blur(21px);
-    -webkit-backdrop-filter: blur(21px);
-    color: #000;
-    font-size: 12px;
+  .bo-eme-hero__captions {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-family: var(--font-body--family);
+    font-size: 18px;
+    line-height: 22px;
     font-weight: 700;
-    letter-spacing: .02em;
+    letter-spacing: -0.2px;
   }
-
-  .ndr-eme-hero__button--solid {
-    gap: 10px;
-    border: 0;
-    border-radius: 4px;
-    background: #fff;
-    color: #111;
-    font-weight: 700;
-  }
-
-  .ndr-eme-hero__button--glass:focus-visible,
-  .ndr-eme-hero__button--solid:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .ndr-eme-hero__button--glass,
-    .ndr-eme-hero__button--solid { transition: background-color 160ms ease; }
-    .ndr-eme-hero__button--glass:hover { background: rgb(255 255 255 / .95); }
-    .ndr-eme-hero__button--glass:hover .ndr-eme-hero__button-arrow { transform: translateX(2px); }
-  }
-
-  @media (max-width: 767px) {
-    .ndr-eme-hero .ndr-eme-hero__heading { font-size: clamp(32px, 9.4vw, 40px); }
-    .ndr-eme-hero__eyebrow { margin-bottom: 10px; font-size: 11px; }
-    .ndr-eme-hero__text { font-size: 14px; }
-    .ndr-eme-hero__scrim { background: linear-gradient(to top, rgb(0 0 0 / var(--ndr-eme-scrim)) 0%, rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .5)) 40%, rgb(0 0 0 / 0) 70%); }
-  }
-
-  .ndr-eme-hero__campaign-action {
-    position: absolute;
-    z-index: 2;
-    inset-inline-end: clamp(16px, 2vw, 32px);
-    bottom: clamp(16px, 2vw, 32px);
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 44px;
-    max-width: calc(100% - 32px);
-    padding: 10px 16px;
-    border-radius: 4px;
-    background: #fff;
-    color: #141414;
-    font: 600 14px/1.2 var(--font-body--family, Arial, sans-serif);
-    letter-spacing: -.02em;
-  }
-  .ndr-eme-hero__campaign-action svg { flex: 0 0 16px; }
-  .ndr-eme-hero__link:is(:hover, :focus-visible) .ndr-eme-hero__campaign-action { text-decoration: underline; text-underline-offset: 3px; }
-  .ndr-eme-hero--campaign .ndr-eme-hero__link { aspect-ratio: 3840 / 1990; }
-  .ndr-eme-hero--campaign .ndr-eme-hero__image { object-fit: cover; object-position: 50% 46%; }
-  @media (max-width: 767px) {
-    .ndr-eme-hero--campaign .ndr-eme-hero__link { aspect-ratio: 3 / 5; }
-    .ndr-eme-hero--campaign .ndr-eme-hero__image { object-position: 50% 50%; }
+  .bo-eme-hero__frame:focus-visible { outline: 2px solid #000; outline-offset: -4px; }
+  @media (max-width: 749px) {
+    .bo-eme-hero__frame { min-height: 520px; max-height: none; }
+    .bo-eme-hero__wordmark { font-size: var(--hero-size-m); white-space: normal; }
+    .bo-eme-hero__captions { font-size: 14px; line-height: 18px; }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Hero editorial EME",
+  "name": "BO · Hero EME",
   "tag": "section",
-  "class": "section-ndr-eme-hero",
+  "class": "bo-eme-section",
   "settings": [
-    {"type":"checkbox","id":"campaign_crop","label":"Encuadre de campaña adaptable","default":false},
-    {
-      "type": "paragraph",
-      "content": "Medidas EME: desktop 3840 × 1990; móvil 1500 × 2500. Para igualdad visual, sube imágenes con esas proporciones y el texto ya integrado. Cambio de imagen a 768 px."
-    },
-    {
-      "type": "image_picker",
-      "id": "image_desktop",
-      "label": "Imagen desktop"
-    },
-    {
-      "type": "image_picker",
-      "id": "image_mobile",
-      "label": "Imagen móvil"
-    },
-    {
-      "type": "url",
-      "id": "link",
-      "label": "Link banner completo"
-    },
-    {
-      "type": "text",
-      "id": "link_label",
-      "label": "Etiqueta accesible",
-      "default": "Ver colección"
-    },
-    {
-      "type": "checkbox",
-      "id": "full_bleed",
-      "label": "Ancho total",
-      "default": true
-    },
-    {
-      "type": "range",
-      "id": "overlay_opacity",
-      "min": 0,
-      "max": 60,
-      "step": 5,
-      "unit": "%",
-      "label": "Oscurecer imagen",
-      "default": 0
-    },
-    {
-      "type": "header",
-      "content": "Contenido opcional"
-    },
-    {
-      "type": "text",
-      "id": "eyebrow",
-      "label": "Antetítulo",
-      "info": "Texto breve sobre el título, por ejemplo la campaña."
-    },
-    {
-      "type": "text",
-      "id": "heading",
-      "label": "Título"
-    },
-    {
-      "type": "range",
-      "id": "heading_size",
-      "min": 36,
-      "max": 96,
-      "step": 2,
-      "unit": "px",
-      "label": "Tamaño máximo del título",
-      "default": 64
-    },
-    {
-      "type": "richtext",
-      "id": "text",
-      "label": "Texto"
-    },
-    {
-      "type": "text",
-      "id": "button_label",
-      "label": "Texto botón"
-    },
-    {
-      "type": "url",
-      "id": "button_link",
-      "label": "Link botón"
-    },
-    {
-      "type": "select",
-      "id": "button_style",
-      "label": "Estilo botón",
-      "default": "outline",
-      "options": [
-        { "value": "outline", "label": "Contorno" },
-        { "value": "glass", "label": "Vidrio" },
-        { "value": "solid", "label": "Blanco sólido" }
-      ]
-    },
-    {
-      "type": "range",
-      "id": "content_scrim",
-      "min": 0,
-      "max": 80,
-      "step": 5,
-      "unit": "%",
-      "label": "Degradado bajo el texto",
-      "default": 0,
-      "info": "Oscurece solo la zona del texto para mejorar el contraste."
-    },
-    {
-      "type": "checkbox",
-      "id": "content_below_image",
-      "label": "Contenido debajo de la imagen",
-      "default": false,
-      "info": "Mantiene el texto y el botón fuera del arte del banner."
-    },
+    { "type": "image_picker", "id": "image_desktop", "label": "Imagen escritorio" },
+    { "type": "image_picker", "id": "image_mobile", "label": "Imagen móvil", "info": "Vertical, se recorta a pantalla completa." },
+    { "type": "url", "id": "link", "label": "Enlace del hero", "info": "Todo el hero es clicable." },
+    { "type": "text", "id": "link_label", "label": "Texto accesible del enlace", "default": "Ver regalos de Navidad" },
+    { "type": "header", "content": "Texto" },
+    { "type": "text", "id": "heading", "label": "Titular gigante", "default": "BO COLLECTION" },
+    { "type": "text", "id": "eyebrow", "label": "Texto inferior izquierdo", "default": "Navidad 2026" },
+    { "type": "text", "id": "caption_right", "label": "Texto inferior derecho", "default": "Envío express RM" },
     {
       "type": "select",
       "id": "content_position",
-      "label": "Posición contenido",
-      "default": "bottom-left",
+      "label": "Posición del texto",
+      "default": "center",
       "options": [
-        {
-          "value": "bottom-left",
-          "label": "Abajo izquierda"
-        },
-        {
-          "value": "bottom-center",
-          "label": "Abajo centro"
-        },
-        {
-          "value": "center",
-          "label": "Centro"
-        }
+        { "value": "center", "label": "Centro" },
+        { "value": "bottom", "label": "Abajo" }
       ]
     },
-    {
-      "type": "range",
-      "id": "content_width",
-      "min": 280,
-      "max": 720,
-      "step": 20,
-      "unit": "px",
-      "label": "Ancho contenido",
-      "default": 520
-    },
-    {
-      "type": "color",
-      "id": "text_color",
-      "label": "Color texto",
-      "default": "#ffffff"
-    }
+    { "type": "range", "id": "heading_scale", "label": "Tamaño titular (escritorio)", "min": 4, "max": 20, "step": 0.5, "unit": "vw", "default": 9.5 },
+    { "type": "range", "id": "heading_size", "label": "Tamaño máximo titular", "min": 60, "max": 320, "step": 4, "unit": "px", "default": 200 },
+    { "type": "range", "id": "heading_scale_mobile", "label": "Tamaño titular (móvil)", "min": 8, "max": 30, "step": 0.5, "unit": "vw", "default": 15 },
+    { "type": "color", "id": "text_color", "label": "Color del texto", "default": "#ffffff" },
+    { "type": "range", "id": "overlay_opacity", "label": "Oscurecer imagen", "min": 0, "max": 60, "step": 5, "unit": "%", "default": 0 }
   ],
-  "presets": [
-    {
-      "name": "Hero editorial EME"
-    }
-  ]
+  "presets": [{ "name": "BO · Hero EME" }]
 }
 {% endschema %}

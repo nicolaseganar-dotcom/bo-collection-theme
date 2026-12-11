@@ -214,7 +214,7 @@ Requiere los bloques y snippets nativos existentes del tema, igual que el origin
     --bo-page-max: 1480px;
     --bo-text: {{ section.settings.text_color | default: '#171717' }};
     --bo-page-bg: {{ section.settings.bo_canvas | default: '#ffffff' }};
-    --bo-font: "Helvetica Neue", Arial, Helvetica, sans-serif;
+    --bo-font: var(--font-body--family);
     --bo-surface: #fff;
     --bo-border: rgba(255,255,255,.18);
     --bo-line: rgba(23,23,23,.14);
@@ -1175,7 +1175,7 @@ Requiere los bloques y snippets nativos existentes del tema, igual que el origin
 
   .eme-cart.eme-cart {
     color: #171717 !important;
-    font-family: var(--eme-font,"Helvetica Neue",Arial,sans-serif) !important;
+    font-family: var(--eme-font, var(--font-body--family)) !important;
   }
   .eme-cart.eme-cart :is(h2,h3,p,strong,small,label,a) { color: #171717 !important; }
   .eme-cart.eme-cart :is(a,button,input,select,textarea) { font-family: inherit; }

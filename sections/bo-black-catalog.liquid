@@ -52,54 +52,16 @@
         unless percentages contains discount_key
           assign percentages = percentages | append: savings | append: '|'
         endunless
-        assign product_photo = offer.featured_image | default: item.featured_image
         assign audiences = item.collections | map: 'handle'
-        assign photo = item.metafields.custom.card_general.value
+        assign card_ctx = 'general'
         if audiences contains 'mujer'
-          assign photo = item.metafields.custom.card_mujer.value | default: photo
+          assign card_ctx = 'mujer'
         elsif audiences contains 'hombre'
-          assign photo = item.metafields.custom.card_hombre.value | default: photo
-        endif
-        assign photo = photo.preview_image | default: photo | default: product_photo
-        assign product_photo = product_photo | default: photo
-        assign alt = photo.alt | default: item.title
-        assign image_loading = 'lazy'
-        if total_offers <= 2
-          assign image_loading = 'eager'
+          assign card_ctx = 'hombre'
         endif
       -%}
-      {% capture offer_price %}{% render 'format-price', price: offer.price, type: 'plain' %}{% endcapture %}
-      {% assign offer_price = offer_price | strip %}
       <li class="bo-offer" data-tier="{{ tier }}" data-saving="{{ savings }}">
-        <div class="bo-offer__media">
-          <a href="{{ offer.url | escape }}" aria-label="{{ item.title | escape }}">
-            {%- if photo != blank -%}
-              {{ photo | image_url: width: 1100 | image_tag: loading: image_loading, widths: '200, 360, 480, 640, 800, 1100', sizes: '(max-width: 749px) 50vw, 25vw', alt: alt, class: 'bo-offer__model' }}
-              {% if product_photo.id != photo.id %}
-                <template data-product-image>{{ product_photo | image_url: width: 1100 | image_tag: loading: 'lazy', widths: '200, 360, 480, 640, 800, 1100', sizes: '(max-width: 749px) 50vw, 25vw', alt: alt, class: 'bo-offer__still' }}</template>
-              {% endif %}
-            {%- endif -%}
-          </a>
-          {% if savings > 0 %}<span class="bo-offer__percent">{{ savings }}% OFF</span>{% endif %}
-          <button hidden type="button" class="bo-offer__bookmark" data-save data-handle="{{ item.handle | escape }}" data-title="{{ item.title | escape }}" data-url="{{ offer.url | escape }}" data-image="{% if photo %}{{ photo | image_url: width: 360 | escape }}{% endif %}" data-price="{{ offer_price | strip_html | escape }}" aria-pressed="false" aria-label="Guardar {{ item.title | escape }}">
-            <svg viewBox="0 0 16 18" aria-hidden="true"><path d="M2.5 1.5h11v14.7L8 12.5l-5.5 3.7z"/></svg>
-          </button>
-          {% if item.options.size == 1 %}
-            {% assign option_name = item.options.first | downcase %}
-            {% if option_name contains 'talla' or option_name contains 'size' %}
-              <div class="bo-offer__sizes" aria-label="Elegir talla de {{ item.title | escape }}">
-                {% for option in item.variants %}
-                  {% if option.available and option.compare_at_price > option.price %}
-                    {% capture option_price %}{% render 'format-price', price: option.price, type: 'plain' %}{% endcapture %}
-                    <a aria-label="{{ item.title | escape }}, talla {{ option.option1 | escape }}, {{ option_price | strip_html | strip | escape }}" href="{{ option.url | escape }}">{{ option.option1 | escape }}</a>
-                  {% else %}<span>{{ option.option1 | escape }}</span>{% endif %}
-                {% endfor %}
-              </div>
-            {% endif %}
-          {% endif %}
-        </div>
-        {% render 'bo-express-badge', item: item %}
-        <div class="bo-offer__detail"><h2><a href="{{ offer.url | escape }}">{{ item.title | escape }}</a></h2><p><s>{% render 'format-price', price: offer.compare_at_price, type: 'plain' %}</s> <strong>{{ offer_price }}</strong></p></div>
+        {%- render 'bo-eme-card', card_product: item, card_variant: offer, context: card_ctx, index: total_offers, eager_count: 4, sizes: '(min-width: 750px) 25vw, 50vw', id_suffix: section.id -%}
       </li>
     {%- endfor -%}
   {%- endcapture -%}
@@ -111,7 +73,7 @@
       {% endif %}
     {%- endfor -%}
   {% endstyle %}
-  <bo-sale-catalog class="bo-offers" aria-labelledby="bo-sale-title-{{ section.id }}">
+  <bo-sale-catalog class="bo-offers bo-eme-scope" data-image-mode="model" aria-labelledby="bo-sale-title-{{ section.id }}">
     <div class="bo-offers__toolbar">
       <nav class="bo-offers__categories" aria-label="Categorías de ofertas">
         {% assign all_assortment = section.settings.all_collection %}
@@ -172,6 +134,7 @@
 {%- endpaginate -%}
 
 <script src="{{ 'bo-sale-catalog.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>
 {% stylesheet %}
 .bo-offers{display:block;--ink:#080808;--paper:#fff;--sale:#a72e51;background:white;color:var(--ink);font-family:inherit;padding:108px 0 52px}
 .bo-offers [hidden]{display:none!important}
@@ -184,7 +147,7 @@
 .bo-offers__modes{gap:2px;background:#e7e6e3;border-radius:8px;padding:2px}
 .bo-offers__modes button{background:transparent;border-radius:6px;min-width:27px;height:28px;padding:5px;display:grid;place-items:center;color:#606060}
 .bo-offers__modes button[aria-pressed=true]{background:white;color:black}
-.bo-offers__modes svg,.bo-offer__bookmark svg{display:block;width:16px;height:16px;stroke:currentColor;stroke-width:1.25;fill:none}
+.bo-offers__modes svg{display:block;width:16px;height:16px;stroke:currentColor;stroke-width:1.25;fill:none}
 .bo-offers__intro{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px}
 .bo-offers__intro p{margin:0;color:#535353;font-size:12px;white-space:nowrap}
 .bo-offers:not([data-filter-ready]):has(:target:not(#ofertas-todo)) [data-offer-count]{visibility:hidden}
@@ -194,36 +157,15 @@
 .bo-offers :is(.bo-offers__filters,.bo-offers__percentages) a[aria-current=true],.bo-offers:not([data-filter-ready]) :is(.bo-offers__filters,.bo-offers__percentages) a:target,.bo-offers:not([data-filter-ready]):not(:has(a:target)) .bo-offers__filters a:first-child{background:#151515;color:#fff}
 .bo-offers__percentages{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;margin:6px 16px 0;padding:3px 0;scrollbar-width:thin}
 .bo-offers__percentages a{flex:0 0 auto;min-width:62px;font-size:12px;scroll-snap-align:start;background:#f2f2f2}
-.bo-offers__products{padding:0 16px;margin:16px 0 0;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));column-gap:12px;row-gap:12px;list-style:none}
+.bo-offers__products{padding:0 16px;margin:16px 0 0;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));column-gap:12px;row-gap:24px;list-style:none}
 .bo-offers[data-columns="1"]{--cols:2}.bo-offers[data-columns="3"]{--cols:6}
 .bo-offer{min-width:0}
-.bo-offer__media{position:relative;aspect-ratio:1;background:#efefef;overflow:hidden;border-radius:3px}
-.bo-offer__media>a{display:block;width:100%;height:100%}
-.bo-offer__media img{display:block;width:100%;height:100%;object-fit:cover}
-.bo-offer__percent{position:absolute;top:8px;left:8px;pointer-events:none;line-height:1;background:#080808;color:white;font-size:10px;font-weight:700;border-radius:4px;padding:7px 8px}
-.bo-offer__bookmark{border:0;border-radius:4px;position:absolute;right:7px;top:7px;width:28px;height:28px;display:grid;place-items:center;background:#ffffffaf;color:#101010;cursor:pointer}
-.bo-offer__bookmark svg{width:12px;height:14px}.bo-offer__bookmark[aria-pressed=true] svg{fill:currentColor}
-.bo-offer__sizes{position:absolute;bottom:8px;inset-inline:8px;background:#ffffffdf;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px;padding:4px;border-radius:5px;opacity:0;pointer-events:none}
-.bo-offer__sizes a,.bo-offer__sizes span{font-size:11px;color:#101010;padding:7px 6px;text-decoration:none}
-.bo-offer__sizes span{color:#808080;text-decoration:line-through}
-.bo-offer__sizes a:hover,.bo-offer__sizes a:focus-visible{background:#111;color:#fff;border-radius:4px}
-@media(hover:hover){.bo-offer:hover .bo-offer__sizes{opacity:1;pointer-events:auto}}
-.bo-offer:focus-within .bo-offer__sizes{opacity:1;pointer-events:auto}
-.bo-offer__detail{display:flex;align-items:baseline;justify-content:space-between;gap:7px;padding:7px 0 1px}
-.bo-offer__detail h2,.bo-offer__detail p{font:inherit;font-size:14px;letter-spacing:-.025em;line-height:18px;margin:0}
-.bo-offer__detail h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;font-weight:500}
-.bo-offer__detail h2 a{color:inherit;text-decoration:none}
-.bo-offer__detail p{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
-.bo-offer__detail s{color:#767676;font-size:12px}
-.bo-offer__detail strong{color:var(--sale);font-weight:700}
 .bo-offers:not([data-filter-ready]):has(#hasta-19990:target) .bo-offer:not([data-tier="1"]),.bo-offers:not([data-filter-ready]):has(#hasta-29990:target) .bo-offer:is([data-tier="3"],[data-tier="4"]),.bo-offers:not([data-filter-ready]):has(#hasta-39990:target) .bo-offer[data-tier="4"],.bo-offers__empty-budget,.bo-offers__modes .bo-mobile{display:none}
 .bo-offers:not([data-filter-ready]):has(#hasta-19990:target) .bo-empty-low,.bo-offers:not([data-filter-ready]):has(#hasta-29990:target) .bo-empty-mid,.bo-offers:not([data-filter-ready]):has(#hasta-39990:target) .bo-empty-high,.bo-offers[data-filter-empty] .bo-offers__empty-budget{display:block}
 .bo-offers__empty-budget,.bo-offers__empty,.bo-offers__pages{padding:20px 16px}
 .bo-offers :is(a,button,summary):focus-visible{outline:2px solid #2250aa;outline-offset:2px}
 .bo-offers__sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(min-width:750px) and (max-width:1100px){.bo-offer__detail{display:block}.bo-offer__detail p{margin-top:2px}}
-@media(min-width:750px){.bo-offers[data-columns="3"] .bo-offer__detail{display:block}}
-@media(max-width:749px){.bo-offers__toolbar{padding:8px;gap:8px;flex-wrap:wrap}.bo-offers__categories{flex-basis:100%}.bo-offers__categories a{padding:9px}.bo-offers__tools{margin-left:auto}.bo-offers__modes .bo-wide{display:none}.bo-offers__modes .bo-mobile{display:inline}.bo-offers__intro{margin:16px 8px 12px}.bo-offers__filters{padding:0 8px;gap:4px}.bo-offers__filters a{font-size:11px;line-height:15px}.bo-offers__percentages{margin-inline:8px}.bo-offers__products{--cols:2;padding:0 8px;gap:8px}.bo-offers[data-columns="1"] .bo-offers__products{--cols:1}.bo-offers[data-columns="3"] .bo-offers__products{--cols:3}.bo-offer__detail{display:block}.bo-offer__detail h2,.bo-offer__detail p{font-size:12px;line-height:16px}.bo-offer__detail p{flex-wrap:wrap;gap:4px}.bo-offer__percent{top:5px;left:5px;padding:5px;font-size:9px}.bo-offer__bookmark{top:4px;right:4px}.bo-offer__sizes{display:none}}
+@media(max-width:749px){.bo-offers__toolbar{padding:8px;gap:8px;flex-wrap:wrap}.bo-offers__categories{flex-basis:100%}.bo-offers__categories a{padding:9px}.bo-offers__tools{margin-left:auto}.bo-offers__modes .bo-wide{display:none}.bo-offers__modes .bo-mobile{display:inline}.bo-offers__intro{margin:16px 8px 12px}.bo-offers__filters{padding:0 8px;gap:4px}.bo-offers__filters a{font-size:11px;line-height:15px}.bo-offers__percentages{margin-inline:8px}.bo-offers__products{--cols:2;padding:0 16px;column-gap:12px;row-gap:20px}.bo-offers[data-columns="1"] .bo-offers__products{--cols:1}.bo-offers[data-columns="3"] .bo-offers__products{--cols:3}}
 @media(max-width:749px) and (scripting: enabled){
   .bo-offers__toolbar:has([data-tools][hidden]){padding-bottom:64px}
 }
@@ -231,7 +173,6 @@
   .bo-offers__modes button{min-width:44px;height:44px}
   .bo-offers__filters a,.bo-offers__percentages a{min-height:44px}
   .bo-offers__percentages{margin-inline:8px}
-  .bo-offer__detail h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
 }
 {% endstylesheet %}
 

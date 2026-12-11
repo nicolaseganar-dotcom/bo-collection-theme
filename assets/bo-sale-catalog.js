@@ -7,17 +7,13 @@ if (!customElements.get('bo-sale-catalog')) {
       this.tools = this.querySelector('[data-tools]');
       if (!this.tools) return;
       this.tools.hidden = false;
-      this.querySelector('[data-photo-tools]').hidden = !this.querySelector('template[data-product-image]');
+      this.querySelector('[data-photo-tools]').hidden = !this.querySelector('.bo-eme-card__img--alt');
       this.cards = [...this.querySelectorAll('.bo-offer')];
       this.filters = [...this.querySelectorAll('.bo-offers__filters a, .bo-offers__percentages a')];
       this.compact = window.matchMedia('(max-width: 749px)');
       this.restoreView();
       this.compact.addEventListener('change', () => this.restoreView(), options);
-      this.querySelectorAll('[data-save]').forEach(button => button.hidden = false);
-      this.refreshSaved();
-      this.addEventListener('click', event => this.act(event), options);
-      document.addEventListener('eme:wishlist:updated', event => this.refreshSaved(event.detail?.items), options);
-      window.addEventListener('storage', event => { if (event.key === 'eme_wishlist_v1' || event.key === null) this.refreshSaved(); }, options);
+            this.addEventListener('click', event => this.act(event), options);
       window.addEventListener('hashchange', () => this.syncFilter(), options);
       this.syncFilter();
     }
@@ -56,36 +52,12 @@ if (!customElements.get('bo-sale-catalog')) {
       this.querySelectorAll('[data-density]').forEach(control => control.setAttribute('aria-pressed',String(control.dataset.density === density)));
       const columns = Number(density) * (this.compact.matches ? 1 : 2);
       this.imageSize = Math.ceil(100 / columns) + 'vw';
-      this.querySelectorAll('.bo-offer__media img').forEach(img => { img.sizes = this.imageSize; });
+      this.querySelectorAll('.bo-eme-card__img[srcset]').forEach(img => { img.sizes = this.imageSize; });
     }
     setPhoto(value) {
       const photo = value === 'product' ? 'product' : 'model';
       this.querySelectorAll('[data-photo]').forEach(control => control.setAttribute('aria-pressed',String(control.dataset.photo === photo)));
-      for (const tpl of this.querySelectorAll('template[data-product-image]')) {
-        const link = tpl.parentElement;
-        let still = link.querySelector('.bo-offer__still');
-        if (!still && photo === 'product') {
-          still = tpl.content.firstElementChild.cloneNode(true);
-          still.sizes = this.imageSize;
-          link.append(still);
-        }
-        link.querySelector('.bo-offer__model').hidden = photo === 'product';
-        if (still) still.hidden = photo !== 'product';
-      }
-    }
-    readSaved() {
-      try {
-        const list = JSON.parse(localStorage.getItem('eme_wishlist_v1') || '[]');
-        return Array.isArray(list) ? list.filter(item => item && item.handle) : [];
-      } catch { return []; }
-    }
-    refreshSaved(items) {
-      const saved = new Set((Array.isArray(items) ? items : this.readSaved()).map(item => item.handle));
-      for (const button of this.querySelectorAll('[data-save]')) {
-        const active = saved.has(button.dataset.handle);
-        button.setAttribute('aria-pressed',String(active));
-        button.setAttribute('aria-label',(active ? 'Quitar de guardados ' : 'Guardar ') + button.dataset.title);
-      }
+      this.dataset.imageMode = photo;
     }
     act(event) {
       const link = event.target.closest('a[href^="#"]');
@@ -98,32 +70,6 @@ if (!customElements.get('bo-sale-catalog')) {
       }
       const button = event.target.closest('button');
       if (!button || !this.contains(button)) return;
-      if (button.hasAttribute('data-save')) {
-        const {handle,title,url,image,price} = button.dataset;
-        const product = {handle,title,url,image,price};
-        const feedback = this.querySelector('[data-feedback]');
-        const wasSaved = button.getAttribute('aria-pressed') === 'true';
-        const toggle = new CustomEvent('eme:wishlist:toggle', {cancelable:true,detail:{product}});
-        if (!document.dispatchEvent(toggle)) {
-          if (wasSaved !== (button.getAttribute('aria-pressed') === 'true')) {
-            feedback.textContent = wasSaved ? 'Producto eliminado de guardados.' : 'Producto guardado.';
-          }
-          return;
-        }
-        const old = this.readSaved();
-        const removing = old.some(item => item.handle === handle);
-        if (!removing && old.length >= 60) {
-          feedback.textContent = 'Tu lista tiene 60 productos. Quita uno para guardar otro.';
-          return;
-        }
-        const items = removing ? old.filter(item => item.handle !== handle) : [product,...old];
-        try {
-          localStorage.setItem('eme_wishlist_v1', JSON.stringify(items));
-          document.dispatchEvent(new CustomEvent('eme:wishlist:updated',{detail:{items}}));
-          feedback.textContent = removing ? 'Producto eliminado de guardados.' : 'Producto guardado.';
-        } catch { feedback.textContent = 'No se pudo guardar en este navegador.'; }
-        return;
-      }
       if (button.dataset.density) {
         this.setDensity(button.dataset.density);
         try { sessionStorage.setItem(this.densityKey(), button.dataset.density); } catch {}

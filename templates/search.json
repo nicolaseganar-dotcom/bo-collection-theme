@@ -197,37 +197,24 @@
       "type": "main-search-eme",
       "name": "Buscador EME",
       "settings": {
-        "heading": "BUSCAR",
-        "recovery_menu": "menu-movil-categorias",
+        "show_pills": true,
+        "sticky_top": 92,
+        "sticky_top_mobile": 82,
+        "show_filters": true,
+        "show_view_controls": true,
+        "default_view": "4",
+        "mobile_columns": "2",
         "products_per_page": 24,
-        "desktop_columns": "4",
-        "top_space_desktop": 0,
-        "top_space_mobile": 0,
+        "load_mode": "infinite",
+        "card_image_context": "general",
         "enable_quick_add": true,
-        "background": "#FFFFFF",
-        "text_color": "#080808",
-        "line_color": "#D9D9D9",
-        "card_background": "#EFEFEF",
-        "product_media_limit": 12,
-        "image_fit": "contain",
-        "title_size": 13,
-        "price_size": 13,
-        "sale_price_color": "#a52d49",
-        "quick_add_glass_opacity": 92,
-        "show_badge": true,
-        "show_automatic_discount": true,
-        "discount_badge_background": "#080808",
-        "discount_badge_text": "#ffffff",
+        "show_wishlist": true,
+        "show_badges": true,
         "badge_text": "NUEVO",
-        "enable_infinite_scroll": true,
-        "default_image_view": "model",
-        "model_image_index": 1,
-        "product_image_index": 2,
-        "show_color_swatches": true,
-        "show_extra_filters": true,
-        "show_search_input": true,
-        "font_regular_url": "",
-        "font_bold_url": ""
+        "new_days": 30,
+        "show_automatic_discount": true,
+        "discount_badge_format": "[porcentaje]% OFF",
+        "heading": "Buscar"
       }
     }
   },
@@ -237,4 +224,3 @@
     "main_search_eme_CULb93"
   ]
 }
-

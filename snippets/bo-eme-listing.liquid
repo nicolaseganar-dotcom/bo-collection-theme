@@ -1,0 +1,626 @@
+{% doc %}
+  EME product listing shared by the collection page (sections/eme-collection-reference) and
+  the search page (sections/main-search-eme): sticky bar with category pills, density switch
+  (2/4/6 desktop, 1/2/3 mobile), model/product photo toggle and filter button; title + count;
+  active filter chips; bo-eme-card grid; "Cargar más" link (plain pagination without JS);
+  filter drawer (Search & Discovery filters + sorting) as a GET form.
+  Behaviour: assets/bo-eme-listing.js (+ bo-eme-card.js for cards).
+
+  Section settings read: show_pills, pills_menu, show_filters, show_view_controls, default_view,
+  mobile_columns, load_mode, sticky_top, sticky_top_mobile, show_badges,
+  show_automatic_discount, discount_badge_format, badge_text, new_days, show_wishlist,
+  enable_quick_add. Blocks of type `category` (label, category_collection, custom_link,
+  link_all_products) are used as pills when no menu is chosen.
+
+  @param {object} section - The calling section
+  @param {object} results - `collection` or `search` (filters, sort options)
+  @param {object} items - Current page of products (collection.products or search.results)
+  @param {object} pager - The `paginate` object
+  @param {string} title - Heading text
+  @param {number} total - Total number of products
+  @param {string} base_url - URL the filter form submits to
+  @param {string} [context] - Card image context (general / mujer / hombre)
+  @param {string} [mode] - 'collection' (default) or 'search'
+  @param {string} [terms] - Search terms (search page only)
+
+  @example
+  {% paginate collection.products by 24 %}
+    {% render 'bo-eme-listing', section: section, results: collection, items: collection.products, pager: paginate, title: collection.title, total: collection.products_count, base_url: collection.url %}
+  {% endpaginate %}
+{% enddoc %}
+{%- liquid
+  assign s = section.settings
+  assign uid = 'BoEmeListing-' | append: section.id
+  assign default_d = s.default_view | default: '4' | append: ''
+  assign default_m = s.mobile_columns | default: '2' | append: ''
+  assign sort_by = results.sort_by | default: results.default_sort_by
+  assign is_search = false
+  if mode == 'search'
+    assign is_search = true
+  endif
+
+  assign active_count = 0
+  for filter in results.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value != nil or filter.max_value.value != nil
+        assign active_count = active_count | plus: 1
+      endif
+    else
+      assign active_count = active_count | plus: filter.active_values.size
+    endif
+  endfor
+
+  assign clear_url = base_url
+  if is_search
+    assign encoded_terms = terms | url_encode
+    assign clear_url = base_url | append: '?type=product&q=' | append: encoded_terms
+  endif
+
+  case default_d
+    when '2'
+      assign d_cols = 2
+    when '6'
+      assign d_cols = 6
+    else
+      assign d_cols = 4
+  endcase
+  assign m_cols = default_m | plus: 0
+  assign d_vw = 100 | divided_by: d_cols
+  assign m_vw = 100 | divided_by: m_cols
+  assign card_sizes = '(min-width: 750px) ' | append: d_vw | append: 'vw, ' | append: m_vw | append: 'vw'
+
+  assign eager = 0
+  if pager.current_page == 1
+    assign eager = 4
+  endif
+  assign shown = pager.current_offset | plus: items.size
+  if shown > total
+    assign shown = total
+  endif
+-%}
+{%- capture tools -%}
+  {%- if s.show_view_controls != false -%}
+    <div class="bo-eme-tools__group bo-eme-tools__density" role="group" aria-label="Productos por fila">
+      {%- for d in (1..3) -%}
+        {%- assign dv = d | times: 2 -%}
+        <button type="button" class="bo-eme-tools__seg" data-bo-density="{{ dv }}" data-mobile="{{ d }}" aria-pressed="false">
+          <span class="bo-eme-tools__d" aria-hidden="true">{{ dv }}</span><span class="bo-eme-tools__m" aria-hidden="true">{{ d }}</span>
+          <span class="visually-hidden"><span class="bo-eme-tools__d">{{ dv }}</span><span class="bo-eme-tools__m">{{ d }}</span> por fila</span>
+        </button>
+      {%- endfor -%}
+    </div>
+    <div class="bo-eme-tools__group bo-eme-tools__mode" role="group" aria-label="Tipo de foto">
+      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="model" aria-pressed="true" aria-label="Fotos con modelo" title="Fotos con modelo">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3.2" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 15v-4.6C3.5 8 5.5 6.6 8 6.6s4.5 1.4 4.5 3.8V15" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="product" aria-pressed="false" aria-label="Fotos de producto" title="Fotos de producto">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5.6 1.8 1.5 3.7l1.3 3.4 1.8-.6V14h6.8V6.5l1.8.6 1.3-3.4-4.1-1.9C9.9 3 9.1 3.6 8 3.6S6.1 3 5.6 1.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  {%- endif -%}
+  {%- if s.show_filters != false -%}
+    <button type="button" class="bo-eme-tools__filter" data-bo-filter-open aria-haspopup="dialog" aria-controls="{{ uid }}-drawer">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 4h9M13 4h2M1 12h3M7 12h8" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5.5" cy="12" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      <span class="bo-eme-tools__filter-label">Filtrar</span>
+      {%- if active_count > 0 -%}<span class="bo-eme-tools__count">{{ active_count }}<span class="visually-hidden"> activos</span></span>{%- endif -%}
+    </button>
+  {%- endif -%}
+{%- endcapture -%}
+
+<div
+  id="{{ uid }}"
+  class="bo-eme-scope bo-eme-listing"
+  data-bo-eme-listing
+  data-section-id="{{ section.id }}"
+  data-density-d="{{ d_cols }}"
+  data-density-m="{{ m_cols }}"
+  data-image-mode="model"
+  data-load-mode="{{ s.load_mode | default: 'infinite' }}"
+  data-page="{{ pager.current_page }}"
+  style="--sticky-top: {{ s.sticky_top | default: 92 }}px; --sticky-top-m: {{ s.sticky_top_mobile | default: 82 }}px;"
+>
+  <script>
+    (function (r) {
+      try {
+        var d = localStorage.getItem('bo-eme-density-d'), m = localStorage.getItem('bo-eme-density-m'), i = localStorage.getItem('bo-eme-image-mode');
+        if (/^[246]$/.test(d)) r.setAttribute('data-density-d', d);
+        if (/^[123]$/.test(m)) r.setAttribute('data-density-m', m);
+        if (i === 'product' || i === 'model') r.setAttribute('data-image-mode', i);
+      } catch (e) {}
+    })(document.currentScript.parentNode);
+  </script>
+
+  <div class="bo-eme-listing__bar" data-bo-bar>
+    {%- if is_search -%}
+      <form class="bo-eme-listing__search" action="{{ routes.search_url }}" method="get" role="search">
+        <input type="hidden" name="type" value="product">
+        <input type="hidden" name="options[prefix]" value="last">
+        <label class="visually-hidden" for="{{ uid }}-q">Buscar productos</label>
+        <input id="{{ uid }}-q" class="bo-eme-listing__search-input" type="search" name="q" value="{{ terms | escape }}" placeholder="Buscar" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="submit" class="bo-eme-listing__pill">Buscar</button>
+      </form>
+    {%- endif -%}
+    {%- if s.show_pills != false -%}
+      {%- capture pills -%}
+        {%- if s.pills_menu != blank -%}
+          {%- for link in s.pills_menu.links -%}
+            {%- liquid
+              assign link_path = link.url | split: '?' | first
+              assign pill_active = false
+              if link.active or link.current or link_path == request.path
+                assign pill_active = true
+              endif
+            -%}
+            <a class="bo-eme-listing__pill{% if pill_active %} bo-eme-listing__pill--active{% endif %}" href="{{ link.url | escape }}"{% if pill_active %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for block in section.blocks -%}
+            {%- if block.type != 'category' -%}{%- continue -%}{%- endif -%}
+            {%- liquid
+              assign b = block.settings
+              assign pill_url = blank
+              assign pill_label = b.label | strip
+              if b.link_all_products
+                assign pill_url = routes.all_products_collection_url
+              elsif b.category_collection != blank
+                assign pill_url = b.category_collection.url
+                assign pill_label = pill_label | default: b.category_collection.title
+              elsif b.custom_link != blank
+                assign pill_url = b.custom_link
+              endif
+              if pill_url == blank
+                continue
+              endif
+              assign pill_path = pill_url | split: '?' | first
+              assign pill_active = false
+              if pill_path == request.path
+                assign pill_active = true
+              endif
+            -%}
+            <a class="bo-eme-listing__pill{% if pill_active %} bo-eme-listing__pill--active{% endif %}" href="{{ pill_url | escape }}"{% if pill_active %} aria-current="page"{% endif %} {{ block.shopify_attributes }}>{{ pill_label | escape }}</a>
+          {%- endfor -%}
+        {%- endif -%}
+      {%- endcapture -%}
+      {%- if pills != blank -%}
+        <nav class="bo-eme-listing__pills" aria-label="Categorías">{{ pills }}</nav>
+      {%- endif -%}
+    {%- endif -%}
+    <div class="bo-eme-tools bo-eme-tools--bar" data-bo-tools>{{ tools }}</div>
+  </div>
+
+  <div class="bo-eme-listing__results" data-bo-results aria-live="polite" aria-busy="false">
+    <div class="bo-eme-listing__titlebar">
+      <h1 class="bo-eme-heading bo-eme-listing__title">
+        {{ title | escape }}
+        <span class="bo-eme-listing__count">{{ 'bo_conversion.collection_results' | t: count: total }}</span>
+      </h1>
+      <div class="bo-eme-tools bo-eme-tools--title">{{ tools }}</div>
+    </div>
+
+    {%- if active_count > 0 -%}
+      <ul class="bo-eme-listing__chips" role="list" aria-label="Filtros activos">
+        {%- for filter in results.filters -%}
+          {%- if filter.type == 'price_range' -%}
+            {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
+              {%- assign price_max = filter.max_value.value | default: filter.range_max -%}
+              {%- capture price_label -%}{% render 'format-price', price: filter.min_value.value, type: 'plain' %} – {% render 'format-price', price: price_max, type: 'plain' %}{%- endcapture -%}
+              {%- assign price_label = price_label | strip -%}
+              <li><a class="bo-eme-listing__chip" href="{{ filter.url_to_remove | escape }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: price_label | escape }}">{{ price_label | strip }} <span aria-hidden="true">×</span></a></li>
+            {%- endif -%}
+          {%- else -%}
+            {%- for value in filter.active_values -%}
+              <li><a class="bo-eme-listing__chip" href="{{ value.url_to_remove | escape }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: value.label | escape }}">{{ value.label | escape }} <span aria-hidden="true">×</span></a></li>
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        <li><a class="bo-eme-listing__clear" href="{{ clear_url | escape }}" data-bo-filter-link>{{ 'bo_conversion.collection_clear_filters' | t }}</a></li>
+      </ul>
+    {%- endif -%}
+
+    {%- if total > 0 -%}
+      <ul class="bo-eme-grid bo-eme-listing__grid" role="list" data-bo-grid>
+        {%- for item in items -%}
+          {%- if item.object_type != blank and item.object_type != 'product' -%}{%- continue -%}{%- endif -%}
+          <li>
+            {%- render 'bo-eme-card',
+              card_product: item,
+              context: context,
+              index: forloop.index,
+              eager_count: eager,
+              sizes: card_sizes,
+              id_suffix: pager.current_page,
+              quick_add: s.enable_quick_add,
+              wishlist: s.show_wishlist,
+              show_badges: s.show_badges,
+              show_discount: s.show_automatic_discount,
+              discount_format: s.discount_badge_format,
+              new_label: s.badge_text,
+              new_days: s.new_days
+            -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+      <nav class="bo-eme-listing__pager" data-bo-pager aria-label="Paginación">
+        <p class="bo-eme-listing__shown">{{ shown }} de {{ total }}</p>
+        {%- if pager.previous -%}
+          <a class="bo-eme-listing__prev" href="{{ pager.previous.url | escape }}" rel="prev">Página anterior</a>
+        {%- endif -%}
+        {%- if pager.next -%}
+          <a class="bo-eme-listing__more" href="{{ pager.next.url | escape }}" rel="next" data-bo-load-more>{{ 'bo_conversion.collection_load_more' | t }}</a>
+        {%- endif -%}
+      </nav>
+    {%- else -%}
+      <div class="bo-eme-listing__empty">
+        {%- if active_count > 0 -%}
+          <p>{{ 'bo_conversion.collection_no_results' | t }}</p>
+          <a class="bo-eme-listing__pill" href="{{ clear_url | escape }}" data-bo-filter-link>{{ 'bo_conversion.collection_clear_filters' | t }}</a>
+        {%- elsif is_search and terms != blank -%}
+          <p>No encontramos productos para “{{ terms | escape }}”. Prueba con otra palabra o explora el catálogo.</p>
+          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">Ver todo el catálogo</a>
+        {%- elsif is_search -%}
+          <p>Escribe lo que buscas: poleras, hoodies, pantalones…</p>
+        {%- else -%}
+          <p>{{ 'bo_conversion.collection_empty' | t }}</p>
+          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">Ver todo el catálogo</a>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- if s.show_filters != false -%}
+    <dialog class="bo-eme-drawer" id="{{ uid }}-drawer" aria-labelledby="{{ uid }}-drawer-title" data-bo-drawer>
+      <form class="bo-eme-drawer__form" action="{{ base_url }}" method="get" data-bo-filter-form>
+        <div class="bo-eme-drawer__head">
+          <h2 class="bo-eme-drawer__title" id="{{ uid }}-drawer-title">Filtrar y ordenar</h2>
+          <button type="button" class="bo-eme-drawer__close" data-bo-filter-close aria-label="Cerrar filtros">
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="m1 1 10 10M11 1 1 11" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+        </div>
+        <div class="bo-eme-drawer__body" data-bo-drawer-body>
+          {%- if is_search -%}
+            <input type="hidden" name="q" value="{{ terms | escape }}">
+            <input type="hidden" name="type" value="product">
+            <input type="hidden" name="options[prefix]" value="last">
+          {%- endif -%}
+          {%- if results.sort_options.size > 0 -%}
+            <fieldset class="bo-eme-drawer__group">
+              <legend class="bo-eme-drawer__label">Ordenar por</legend>
+              <div class="bo-eme-drawer__options bo-eme-drawer__options--list">
+                {%- for option in results.sort_options -%}
+                  <label class="bo-eme-drawer__radio">
+                    <input type="radio" name="sort_by" value="{{ option.value | escape }}"{% if option.value == sort_by %} checked{% endif %}>
+                    <span>{{ option.name | escape }}</span>
+                  </label>
+                {%- endfor -%}
+              </div>
+            </fieldset>
+          {%- endif -%}
+          {%- for filter in results.filters -%}
+            {%- liquid
+              assign f_key = filter.label | downcase
+              assign f_kind = 'list'
+              if filter.type == 'price_range'
+                assign f_kind = 'price'
+              elsif filter.presentation == 'swatch' or f_key contains 'color' or f_key contains 'colour'
+                assign f_kind = 'color'
+              elsif f_key contains 'talla' or f_key contains 'size' or f_key contains 'talle'
+                assign f_kind = 'size'
+              endif
+            -%}
+            <fieldset class="bo-eme-drawer__group">
+              <legend class="bo-eme-drawer__label">{{ filter.label | escape }}</legend>
+              {%- if f_kind == 'price' -%}
+                {%- liquid
+                  assign min_major = filter.min_value.value | divided_by: 100
+                  assign max_major = filter.max_value.value | divided_by: 100
+                  assign range_major = filter.range_max | divided_by: 100
+                -%}
+                <div class="bo-eme-drawer__price">
+                  <label>
+                    <span>Desde ($)</span>
+                    <input type="number" inputmode="numeric" min="0" max="{{ range_major }}" step="1" name="{{ filter.min_value.param_name }}"{% if filter.min_value.value != nil %} value="{{ min_major }}"{% endif %} placeholder="0">
+                  </label>
+                  <label>
+                    <span>Hasta ($)</span>
+                    <input type="number" inputmode="numeric" min="0" max="{{ range_major }}" step="1" name="{{ filter.max_value.param_name }}"{% if filter.max_value.value != nil %} value="{{ max_major }}"{% endif %} placeholder="{{ range_major }}">
+                  </label>
+                </div>
+              {%- else -%}
+                <div class="bo-eme-drawer__options bo-eme-drawer__options--{{ f_kind }}">
+                  {%- for value in filter.values -%}
+                    {%- if value.count == 0 and value.active == false -%}{%- continue -%}{%- endif -%}
+                    <label class="bo-eme-drawer__choice bo-eme-drawer__choice--{{ f_kind }}">
+                      <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}"{% if value.active %} checked{% endif %}>
+                      {%- if f_kind == 'color' -%}
+                        <span class="bo-eme-drawer__swatch" aria-hidden="true" style="--dot: {% if value.swatch.color != blank %}{{ value.swatch.color }}{% else %}{% render 'bo-eme-color', name: value.label %}{% endif %};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 48 }});{% endif %}"></span>
+                      {%- endif -%}
+                      <span class="bo-eme-drawer__choice-label">{{ value.label | escape }}</span>
+                      {%- if f_kind == 'list' or f_kind == 'color' -%}<span class="bo-eme-drawer__choice-count">{{ value.count }}</span>{%- endif -%}
+                    </label>
+                  {%- endfor -%}
+                </div>
+              {%- endif -%}
+            </fieldset>
+          {%- endfor -%}
+        </div>
+        <div class="bo-eme-drawer__foot">
+          <a class="bo-eme-drawer__reset" href="{{ clear_url | escape }}" data-bo-filter-link>Borrar filtros</a>
+          <button type="submit" class="bo-eme-drawer__submit" data-bo-filter-submit>Ver {{ 'bo_conversion.collection_results' | t: count: total }}</button>
+        </div>
+      </form>
+    </dialog>
+  {%- endif -%}
+</div>
+<script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>
+<script src="{{ 'bo-eme-listing.js' | asset_url }}" type="module"></script>
+
+{% stylesheet %}
+  .bo-eme-listing { padding: 0 0 48px; background: #fff; }
+  .bo-eme-listing[data-density-d='2'] { --cols-d: 2; }
+  .bo-eme-listing[data-density-d='4'] { --cols-d: 4; }
+  .bo-eme-listing[data-density-d='6'] { --cols-d: 6; }
+  .bo-eme-listing[data-density-m='1'] { --cols-m: 1; }
+  .bo-eme-listing[data-density-m='2'] { --cols-m: 2; }
+  .bo-eme-listing[data-density-m='3'] { --cols-m: 3; }
+  .bo-eme-listing__grid { padding: 0 16px; }
+
+  .bo-eme-listing__bar {
+    position: sticky;
+    top: var(--sticky-top, 92px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+  }
+  .bo-eme-listing__pills,
+  .bo-eme-listing__search {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .bo-eme-listing__pills::-webkit-scrollbar { display: none; }
+  .bo-eme-listing__search { flex: 0 1 360px; overflow: visible; }
+  .bo-eme-listing__pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #000;
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: -0.06px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .bo-eme-listing__pill--active { background: #000; color: #fff; box-shadow: none; }
+  .bo-eme-listing__search-input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .bo-eme-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+  .bo-eme-tools__group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: rgba(239, 239, 239, 0.85);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .bo-eme-tools__seg {
+    display: grid;
+    place-items: center;
+    min-width: 27px;
+    height: 28px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: rgba(0, 0, 0, 0.2);
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bo-eme-tools__seg:hover { color: rgba(0, 0, 0, 0.6); }
+  .bo-eme-tools__m { display: none; }
+  [data-density-d='2'] [data-bo-density='2'],
+  [data-density-d='4'] [data-bo-density='4'],
+  [data-density-d='6'] [data-bo-density='6'],
+  [data-image-mode='model'] [data-bo-image-mode='model'],
+  [data-image-mode='product'] [data-bo-image-mode='product'] { background: #fff; color: #000; }
+  .bo-eme-tools__filter {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    color: #000;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bo-eme-tools__count {
+    display: grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #000;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .bo-eme-tools--title { display: none; }
+  .bo-eme-listing :is(button, a, input):focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+  .bo-eme-listing__titlebar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 16px 16px;
+  }
+  .bo-eme-listing__count { margin-left: 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: -0.06px; opacity: 0.4; white-space: nowrap; }
+  .bo-eme-listing__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; padding: 0 16px; list-style: none; }
+  .bo-eme-listing__chip,
+  .bo-eme-listing__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: #efefef;
+    color: #000;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .bo-eme-listing__clear { background: none; text-decoration: underline; text-underline-offset: 3px; }
+  .bo-eme-listing__results[aria-busy='true'] .bo-eme-listing__grid { opacity: 0.5; transition: opacity 0.2s; }
+  .bo-eme-listing__pager { display: grid; justify-items: center; gap: 12px; padding: 40px 16px 0; }
+  .bo-eme-listing__shown { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; opacity: 0.5; }
+  .bo-eme-listing__more,
+  .bo-eme-listing__prev {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 20px;
+    border-radius: 4px;
+    background: #f1ede7;
+    color: #000;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .bo-eme-listing__prev { background: none; text-decoration: underline; }
+  .bo-eme-listing__more[aria-busy='true'] { opacity: 0.5; pointer-events: none; }
+  .bo-eme-listing__empty { display: grid; justify-items: start; gap: 16px; padding: 24px 16px 64px; font-size: 14px; line-height: 18px; }
+  .bo-eme-listing__empty p { margin: 0; }
+
+  @media (min-width: 750px) {
+    .bo-eme-listing .bo-eme-listing__grid { --bo-cols: var(--cols-d, 4); }
+  }
+  @media (max-width: 749px) {
+    .bo-eme-listing .bo-eme-listing__grid { --bo-cols: var(--cols-m, 2); }
+    .bo-eme-listing__bar { top: var(--sticky-top-m, 82px); padding: 8px 16px; }
+    .bo-eme-tools--bar { display: none; }
+    .bo-eme-tools--title { display: flex; }
+    .bo-eme-tools__d { display: none; }
+    .bo-eme-tools__m { display: inline; }
+    [data-density-m='1'] [data-bo-density='2'],
+    [data-density-m='2'] [data-bo-density='4'],
+    [data-density-m='3'] [data-bo-density='6'] { background: #fff; color: #000; }
+    [data-density-d='2']:not([data-density-m='1']) [data-bo-density='2'],
+    [data-density-d='4']:not([data-density-m='2']) [data-bo-density='4'],
+    [data-density-d='6']:not([data-density-m='3']) [data-bo-density='6'] { background: transparent; color: rgba(0, 0, 0, 0.2); }
+    .bo-eme-tools__filter { width: 32px; padding: 0; justify-content: center; border-radius: 50%; background: #f1ede7; box-shadow: none; }
+    .bo-eme-tools__filter-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .bo-eme-tools__count { position: absolute; top: -4px; right: -4px; }
+    .bo-eme-listing__titlebar { padding-top: 12px; }
+    .bo-eme-listing__count { display: block; margin: 4px 0 0; }
+  }
+
+  /* ---- filter drawer ---- */
+  .bo-eme-drawer {
+    width: min(420px, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    color: #000;
+    font-family: var(--font-body--family);
+  }
+  .bo-eme-drawer::backdrop { background: rgba(0, 0, 0, 0.3); }
+  .bo-eme-drawer[open] { animation: bo-eme-drawer-in 0.22s ease; }
+  @keyframes bo-eme-drawer-in { from { transform: translateX(24px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bo-eme-drawer[open] { animation: none; } }
+  .bo-eme-drawer__form { display: flex; flex-direction: column; height: 100%; }
+  .bo-eme-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
+  .bo-eme-drawer__title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-transform: uppercase; }
+  .bo-eme-drawer__close { display: grid; place-items: center; width: 32px; height: 32px; margin: -8px -8px -8px 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .bo-eme-drawer__body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+  .bo-eme-drawer__group { margin: 0 0 28px; padding: 0; border: 0; min-inline-size: 0; }
+  .bo-eme-drawer__label { margin-bottom: 12px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-transform: uppercase; }
+  .bo-eme-drawer__options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bo-eme-drawer__options--list { display: grid; gap: 2px; }
+  .bo-eme-drawer__radio,
+  .bo-eme-drawer__choice { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 18px; cursor: pointer; }
+  .bo-eme-drawer__radio { min-height: 32px; }
+  .bo-eme-drawer__radio input { width: 14px; height: 14px; margin: 0; accent-color: #000; }
+  .bo-eme-drawer__choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .bo-eme-drawer__choice {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: #efefef;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .bo-eme-drawer__choice:has(input:checked) { background: #000; color: #fff; }
+  .bo-eme-drawer__choice:has(input:focus-visible) { outline: 2px solid #000; outline-offset: 2px; }
+  .bo-eme-drawer__choice--size { justify-content: center; min-width: 40px; }
+  .bo-eme-drawer__choice-count { font-weight: 500; opacity: 0.5; }
+  .bo-eme-drawer__swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--dot-image, none) center / cover, var(--dot, #ccc);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  }
+  .bo-eme-drawer__price { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bo-eme-drawer__price label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; }
+  .bo-eme-drawer__price input { height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: #efefef; font: inherit; font-size: 14px; }
+  .bo-eme-drawer__foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #efefef; }
+  .bo-eme-drawer__reset { flex: none; color: #000; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .bo-eme-drawer__submit {
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-radius: 4px;
+    background: #000;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bo-eme-drawer__submit[aria-busy='true'] { opacity: 0.6; }
+{% endstylesheet %}

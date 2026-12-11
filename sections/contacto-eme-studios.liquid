@@ -21,7 +21,7 @@
     --contact-button-text: {{ section.settings.button_text_color }};
     --contact-button-hover-bg: {{ section.settings.button_hover_background }};
     --contact-button-hover-text: {{ section.settings.button_hover_text_color }};
-    --contact-font: {% if section.settings.use_theme_font %}var(--font-body--family, var(--font-body-family, 'Helvetica Neue', Helvetica, Arial, sans-serif)){% else %}'Helvetica Neue', Helvetica, Arial, sans-serif{% endif %};
+    --contact-font: {% if section.settings.use_theme_font %}var(--font-body--family){% else %}var(--font-body--family){% endif %};
   "
 >
   <div class="custom-contact__inner">

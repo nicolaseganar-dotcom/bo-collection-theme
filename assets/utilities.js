@@ -141,6 +141,10 @@ export function startViewTransition(callback, types) {
 
     const transition = document.startViewTransition(callback);
 
+    // A transition skipped by a newer one rejects `ready`; handle it so it doesn't surface as an
+    // "Uncaught (in promise) AbortError". `finished` still settles and resolves this promise.
+    transition.ready.catch(() => {});
+
     if (!viewTransition.current) {
       viewTransition.current = transition.finished;
     }

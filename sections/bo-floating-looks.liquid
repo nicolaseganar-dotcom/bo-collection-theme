@@ -83,10 +83,10 @@
   <p>Selecciona dos productos y sus fotografías de prenda extendida para mostrar un look.</p>
 {% endif %}
 <style>
-  .bo-float { --gutter: 16px; --look-gap: 12px; display: block; min-width: 0; color: #111; background: #fff; padding-block: 25px 16px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .bo-float { --gutter: 16px; --look-gap: 12px; display: block; min-width: 0; color: #111; background: #fff; padding-block: 25px 16px; font-family: var(--font-body--family); }
   .bo-float *, .bo-float *::before, .bo-float *::after { box-sizing: border-box; }
   .bo-float__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 var(--gutter) 12px; }
-  .bo-float__title { margin: 0; font: 700 clamp(20px, 2vw, 22px)/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.04em; }
+  .bo-float__title { margin: 0; font: 700 clamp(20px, 2vw, 22px)/1.1 var(--font-body--family); letter-spacing: -.04em; }
   .bo-float__controls { display: flex; gap: 4px; }
   .bo-float__controls[hidden] { display: none; }
   .bo-float__controls button { display: grid; place-content: center; min-width: 44px; min-height: 44px; border: 1px solid #d4d4d1; border-radius: 50%; color: #111; background: #fff; cursor: pointer; }
@@ -94,7 +94,7 @@
   .bo-float__controls svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
   .bo-float__track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% + var(--look-gap)) / var(--look-columns) - var(--look-gap)); align-items: start; gap: var(--look-gap); max-width: 100%; padding-inline: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: thin; scrollbar-color: #c7c7c3 transparent; }
   .bo-float__look { position: relative; container-type: inline-size; min-width: 0; margin: 0; scroll-snap-align: start; }
-  .bo-float__look-title { position: absolute; z-index: 2; top: clamp(12px, 1.35vw, 22px); left: clamp(12px, 1.35vw, 22px); margin: 0; font: 600 clamp(14px, 1.3vw, 20px)/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.035em; pointer-events: none; }
+  .bo-float__look-title { position: absolute; z-index: 2; top: clamp(12px, 1.35vw, 22px); left: clamp(12px, 1.35vw, 22px); margin: 0; font: 600 clamp(14px, 1.3vw, 20px)/1.1 var(--font-body--family); letter-spacing: -.035em; pointer-events: none; }
   .bo-float__board { position: relative; isolation: isolate; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: #ebebea; }
   .bo-float__garment { position: absolute; display: block; aspect-ratio: 1; mix-blend-mode: darken; color: inherit; }
   .bo-float__garment--1 { width: 64%; left: 0; top: 8%; }

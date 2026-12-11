@@ -1,312 +1,141 @@
-{% liquid
-  assign section_dom_id = 'eme-back-in-stock-' | append: section.id
-  assign desktop_right_split = 100 | minus: section.settings.desktop_split
-  assign mobile_right_split = 100 | minus: section.settings.mobile_split
-  assign image_loading = 'eager'
-  if section.index != blank and section.index > 3
-    assign image_loading = 'lazy'
+{% comment %}
+  Section contract.
+  EME "Back in Stock" display banner: full-bleed image with one giant white word (216px on
+  a 1536px screen, scaled with the viewport). The whole banner links to the image panel link.
+  @example
+  <!-- Home page: "Ver catálogo" over a campaign photo, linking to the full catalogue -->
+{% endcomment %}
+{%- liquid
+  assign s = section.settings
+  assign panel = section.blocks | where: 'type', 'image_panel' | first
+  assign p = panel.settings
+  assign desktop_image = p.desktop_image | default: p.mobile_image
+  assign mobile_image = p.mobile_image | default: desktop_image
+  assign tag = 'div'
+  if p.link != blank
+    assign tag = 'a'
   endif
-%}
-<div id="{{ section_dom_id }}" class="eme-back-in-stock{% if section.settings.single_image %} eme-back-in-stock--single{% endif %}{% unless section.settings.animate %} eme-back-in-stock--static{% endunless %} eme-back-in-stock--title-{{ section.settings.title_size | default: 'xl' }}">
-  <div class="eme-back-in-stock__visual">
-    <div class="eme-back-in-stock__images">
-      {% for block in section.blocks limit: 2 %}
-        {% if section.settings.single_image and forloop.index > 1 %}{% break %}{% endif %}
-        {% liquid
-          assign block_settings = block.settings
-          assign desktop_image = block_settings.desktop_image
-          assign mobile_image = block_settings.mobile_image
-          if desktop_image == blank
-            assign desktop_image = mobile_image
-          endif
-          if mobile_image == blank
-            assign mobile_image = desktop_image
-          endif
-          assign image_alt = desktop_image.alt | default: section.settings.title | default: shop.name
-          assign image_position = block_settings.image_position | default: 'center center'
-          if forloop.index == 1
-            assign desktop_panel_size = section.settings.desktop_split
-            assign mobile_panel_size = section.settings.mobile_split
-          else
-            assign desktop_panel_size = desktop_right_split
-            assign mobile_panel_size = mobile_right_split
-          endif
-          if section.settings.single_image
-            assign desktop_panel_size = 100
-            assign mobile_panel_size = 100
-          endif
-          capture responsive_sizes
-            echo '(max-width: 767px) '
-            echo mobile_panel_size
-            echo 'vw, '
-            echo desktop_panel_size
-            echo 'vw'
-          endcapture
-          assign image_priority = 'auto'
-          if section.index == 1 and forloop.first
-            assign image_priority = 'high'
-          endif
-        %}
-        <div
-          class="eme-back-in-stock__image eme-back-in-stock__image--{{ forloop.index }}"
-          style="--image-position: {{ image_position }};"
-          {{ block.shopify_attributes }}
-        >
-          {% if block_settings.link != blank %}
-            <a
-              href="{{ block_settings.link }}"
-              class="eme-back-in-stock__image-link"
-              aria-label="{{ block_settings.link_label | default: section.settings.title | default: shop.name | escape }}"
-            >
-          {% endif %}
-          {% if desktop_image != blank %}
-            <picture>
-              {% if mobile_image != blank %}
-                <source
-                  media="(max-width: 767px)"
-                  srcset="
-                    {{ mobile_image | image_url: width: 360 }} 360w,
-                    {{ mobile_image | image_url: width: 540 }} 540w,
-                    {{ mobile_image | image_url: width: 750 }} 750w,
-                    {{ mobile_image | image_url: width: 1000 }} 1000w,
-                    {{ mobile_image | image_url: width: 1200 }} 1200w
-                  "
-                  sizes="{{ mobile_panel_size }}vw"
-                  width="{{ mobile_image.width }}"
-                  height="{{ mobile_image.height }}"
-                >
-              {% endif %}
-              {{
-                desktop_image
-                | image_url: width: 2400
-                | image_tag:
-                  class: 'eme-back-in-stock__media',
-                  widths: '480, 640, 750, 900, 1200, 1600, 2000, 2400',
-                  sizes: responsive_sizes,
-                  loading: image_loading,
-                  fetchpriority: image_priority,
-                  decoding: 'async',
-                  alt: image_alt
-              }}
-            </picture>
-          {% else %}
-            {{ 'lifestyle-1' | placeholder_svg_tag: 'eme-back-in-stock__placeholder' }}
-          {% endif %}
-          {% if block_settings.link != blank %}
-            </a>
-          {% endif %}
-        </div>
-      {% endfor %}
-      {% if section.blocks.size < 2 %}
-        {% assign missing_panels = 2 | minus: section.blocks.size %}
-        {% for i in (1..missing_panels) %}
-          {% assign panel_index = section.blocks.size | plus: forloop.index %}
-          <div class="eme-back-in-stock__image eme-back-in-stock__image--{{ panel_index }}">
-            {{ 'lifestyle-1' | placeholder_svg_tag: 'eme-back-in-stock__placeholder' }}
-          </div>
-        {% endfor %}
-      {% endif %}
-    </div>
-    {% if section.settings.overlay_opacity > 0 %}
-      <div class="eme-back-in-stock__overlay" aria-hidden="true"></div>
-    {% endif %}
-    {% if section.settings.title != blank %}
-      <div class="eme-back-in-stock__sticky"><h2 class="eme-back-in-stock__title">
-        {{ section.settings.title | escape }}
-      </h2></div>
-    {% endif %}
-  </div>
-</div>
-<style>
-#shopify-section-{{ section.id }} { margin:0; padding:0; overflow:visible; }
-#{{ section_dom_id }} { display:block; width:100%; background:{{ section.settings.background_color }}; --split-desktop:{{ section.settings.desktop_split }}%; --split-mobile:{{ section.settings.mobile_split }}%; }
-#{{ section_dom_id }}, #{{ section_dom_id }} * { box-sizing:border-box; }
-#{{ section_dom_id }} .eme-back-in-stock__visual { position:relative; height:100vh; width:100%; isolation:isolate; }
-#{{ section_dom_id }} .eme-back-in-stock__images { position:absolute; inset:0; z-index:0; display:grid; grid-template-columns:minmax(0,var(--split-desktop)) minmax(0,1fr); }
-#{{ section_dom_id }} .eme-back-in-stock__image { position:relative; min-width:0; height:100%; overflow:hidden; }
-#{{ section_dom_id }} .eme-back-in-stock__image-link, #{{ section_dom_id }} picture, #{{ section_dom_id }} .eme-back-in-stock__media, #{{ section_dom_id }} .eme-back-in-stock__placeholder { display:block; width:100%; height:100%; }
-#{{ section_dom_id }} .eme-back-in-stock__media { object-fit:cover; object-position:var(--image-position,center); max-width:none; border:0; border-radius:0; filter:none; transform:none; }
-#{{ section_dom_id }} .eme-back-in-stock__image-link:focus-visible { outline:3px solid {{ section.settings.title_color }}; outline-offset:-6px; }
-#{{ section_dom_id }} .eme-back-in-stock__placeholder { background:#dedede; fill:#bdbdbd; }
-#{{ section_dom_id }} .eme-back-in-stock__sticky { position:sticky; top:50vh; top:50svh; z-index:1; display:flex; justify-content:center; width:100%; padding:24px 0; pointer-events:none; }
-#{{ section_dom_id }} .eme-back-in-stock__title { all:initial; display:block; box-sizing:border-box; margin:0; padding:0; color:{{ section.settings.title_color }}; font-family:"Helvetica Neue",Arial,sans-serif !important; font-weight:500 !important; font-style:normal !important; font-size:56px !important; line-height:48px !important; letter-spacing:-4.48px !important; text-transform:none !important; white-space:normal; text-wrap:wrap; overflow-wrap:normal; word-break:normal; word-spacing:normal; font-variation-settings:normal; font-feature-settings:normal; font-synthesis:weight style small-caps; text-rendering:auto; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-align:start; width:auto; max-width:none; font-stretch:normal; font-variant:normal; text-shadow:none; -webkit-text-stroke:0; }
-#{{ section_dom_id }}.eme-back-in-stock--single .eme-back-in-stock__images { grid-template-columns:1fr; }
-#{{ section_dom_id }}.eme-back-in-stock--single .eme-back-in-stock__image--2 { display:none; }
-#{{ section_dom_id }}.eme-back-in-stock--static .eme-back-in-stock__sticky { position:absolute; top:50%; transform:translateY(-50%); }
-@media(min-width:640px) { #{{ section_dom_id }} .eme-back-in-stock__sticky { padding:40px 0; } }
-@media(min-width:768px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:108px !important; line-height:96px !important; } }
-@media(min-width:1024px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:128px !important; line-height:108px !important; } }
-@media(min-width:1280px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:180px !important; line-height:160px !important; letter-spacing:-8px !important; } }
-@media(min-width:1536px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:216px !important; line-height:196px !important; letter-spacing:-10px !important; } }
-#{{ section_dom_id }} .eme-back-in-stock__overlay { position:absolute; inset:0; z-index:0; background:rgb(0 0 0 / {{ section.settings.overlay_opacity | default: 0 | divided_by: 100.0 }}); pointer-events:none; }
-#{{ section_dom_id }} .eme-back-in-stock__title { max-width:calc(100vw - 32px) !important; text-align:center; }
-#{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:48px !important; line-height:46px !important; letter-spacing:-2.6px !important; }
-#{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:40px !important; line-height:40px !important; letter-spacing:-2px !important; }
-@media(min-width:768px) {
-  #{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:88px !important; line-height:82px !important; letter-spacing:-4.4px !important; }
-  #{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:64px !important; line-height:62px !important; letter-spacing:-3px !important; }
-}
-@media(min-width:1280px) {
-  #{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:120px !important; line-height:110px !important; letter-spacing:-6px !important; }
-  #{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:80px !important; line-height:76px !important; letter-spacing:-4px !important; }
-}
-@media(max-width:767px) { #{{ section_dom_id }} .eme-back-in-stock__images { grid-template-columns:minmax(0,var(--split-mobile)) minmax(0,1fr); } }
-@media(prefers-reduced-motion:reduce) { #{{ section_dom_id }} .eme-back-in-stock__sticky { position:absolute; top:50%; transform:translateY(-50%); } }
-</style>
+-%}
+<section
+  class="bo-eme-display bo-eme-display--{{ s.title_size | default: 'l' }}"
+  style="--display-color: {{ s.title_color | default: '#ffffff' }}; --display-overlay: {{ s.overlay_opacity | default: 0 | divided_by: 100.0 }}; --display-bg: {{ s.background_color | default: '#e6dfdc' }};"
+>
+  <{{ tag }}
+    class="bo-eme-display__frame"
+    {% if tag == 'a' %}href="{{ p.link | escape }}"{% endif %}
+    {% if tag == 'a' and p.link_label != blank %}aria-label="{{ p.link_label | escape }}"{% endif %}
+    {% if panel %}{{ panel.shopify_attributes }}{% endif %}
+    style="--pos: {{ p.image_position | default: 'center center' }};"
+  >
+    <picture class="bo-eme-display__media">
+      {%- if mobile_image != blank and mobile_image != desktop_image -%}
+        <source media="(max-width: 749px)" srcset="{{ mobile_image | image_url: width: 430 }} 430w, {{ mobile_image | image_url: width: 750 }} 750w, {{ mobile_image | image_url: width: 1080 }} 1080w" sizes="100vw">
+      {%- endif -%}
+      {%- if desktop_image != blank -%}
+        {{
+          desktop_image
+          | image_url: width: 3000
+          | image_tag:
+            class: 'bo-eme-display__img',
+            widths: '750, 1100, 1536, 1920, 2400, 3000',
+            sizes: '100vw',
+            loading: 'lazy',
+            alt: ''
+        }}
+      {%- endif -%}
+    </picture>
+    <span class="bo-eme-display__overlay" aria-hidden="true"></span>
+    {%- if s.title != blank -%}
+      <h2 class="bo-eme-display__title">{{ s.title | escape }}</h2>
+    {%- endif -%}
+  </{{ tag }}>
+</section>
+
+{% stylesheet %}
+  .bo-eme-display { background: #fff; }
+  .bo-eme-display__frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 695px;
+    max-height: 100svh;
+    overflow: hidden;
+    background: var(--display-bg, #e6dfdc);
+    color: var(--display-color, #fff);
+    text-decoration: none;
+  }
+  .bo-eme-display__media, .bo-eme-display__img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bo-eme-display__img { object-fit: cover; object-position: var(--pos, center); }
+  .bo-eme-display__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--display-overlay, 0)); }
+  .bo-eme-display__title {
+    position: relative;
+    margin: 0;
+    padding: 0 16px;
+    color: inherit;
+    font-family: var(--font-heading--family, var(--font-body--family));
+    font-size: clamp(56px, 14.0625vw, 216px);
+    line-height: 0.9074;
+    font-weight: 700;
+    letter-spacing: -0.0463em;
+    text-align: center;
+    text-transform: none;
+    text-wrap: balance;
+  }
+  .bo-eme-display--m .bo-eme-display__title { font-size: clamp(48px, 10vw, 160px); }
+  .bo-eme-display--s .bo-eme-display__title { font-size: clamp(40px, 7vw, 112px); }
+  .bo-eme-display__frame:focus-visible { outline: 2px solid #000; outline-offset: -4px; }
+  @media (max-width: 749px) {
+    .bo-eme-display__frame { height: 520px; }
+    .bo-eme-display__title { font-size: clamp(56px, 17vw, 96px); }
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Back in Stock visual",
+  "name": "BO · Banner texto gigante",
   "tag": "section",
-  "class": "section-eme-back-in-stock",
-  "max_blocks": 2,
+  "class": "bo-eme-section",
+  "max_blocks": 1,
   "settings": [
-    {
-      "type": "text",
-      "id": "title",
-      "label": "Título",
-      "default": "Back in Stock"
-    },
-    {
-      "type": "paragraph",
-      "content": "Referencia EME: una imagen a pantalla completa, título centrado y movimiento sticky. Activa Usar solamente la primera imagen para reproducir la composición original."
-    },
-    {
-      "type": "color",
-      "id": "title_color",
-      "label": "Color del título",
-      "default": "#FFFFFF"
-    },
+    { "type": "text", "id": "title", "label": "Texto gigante", "default": "Ver catálogo" },
+    { "type": "color", "id": "title_color", "label": "Color del texto", "default": "#ffffff" },
     {
       "type": "select",
       "id": "title_size",
-      "label": "Tamaño del título",
-      "default": "xl",
+      "label": "Tamaño del texto",
+      "default": "l",
       "options": [
-        { "value": "xl", "label": "Muy grande" },
+        { "value": "l", "label": "EME (216 px)" },
         { "value": "m", "label": "Mediano" },
         { "value": "s", "label": "Pequeño" }
       ]
     },
-    {
-      "type": "range",
-      "id": "overlay_opacity",
-      "label": "Oscurecer imagen",
-      "min": 0,
-      "max": 70,
-      "step": 5,
-      "unit": "%",
-      "default": 0,
-      "info": "Mejora el contraste del título sobre fotos con mucho detalle."
-    },
-    {
-      "type": "range",
-      "id": "desktop_split",
-      "label": "Ancho imagen izquierda escritorio",
-      "min": 35,
-      "max": 70,
-      "step": 1,
-      "unit": "%",
-      "default": 60
-    },
-    {
-      "type": "range",
-      "id": "mobile_split",
-      "label": "Ancho imagen izquierda móvil",
-      "min": 40,
-      "max": 60,
-      "step": 1,
-      "unit": "%",
-      "default": 50
-    },
-    {
-      "type": "color",
-      "id": "background_color",
-      "label": "Fondo mientras cargan imágenes",
-      "default": "#E6DFDC"
-    },
-    {
-      "type": "checkbox",
-      "id": "single_image",
-      "label": "Usar solamente la primera imagen",
-      "default": true
-    },
-    {
-      "type": "checkbox",
-      "id": "animate",
-      "label": "Movimiento del título al bajar",
-      "default": true
-    }
+    { "type": "range", "id": "overlay_opacity", "label": "Oscurecer imagen", "min": 0, "max": 60, "step": 5, "unit": "%", "default": 15 },
+    { "type": "color", "id": "background_color", "label": "Color de fondo (sin imagen)", "default": "#e6dfdc" }
   ],
   "blocks": [
     {
       "type": "image_panel",
-      "name": "Imagen lateral",
+      "name": "Imagen",
       "settings": [
-        {
-          "type": "image_picker",
-          "id": "desktop_image",
-          "label": "Imagen escritorio"
-        },
-        {
-          "type": "image_picker",
-          "id": "mobile_image",
-          "label": "Imagen móvil"
-        },
-        {
-          "type": "url",
-          "id": "link",
-          "label": "Enlace al hacer clic"
-        },
-        {
-          "type": "text",
-          "id": "link_label",
-          "label": "Texto accesible del enlace",
-          "info": "Útil para lectores de pantalla cuando la imagen tiene enlace."
-        },
+        { "type": "image_picker", "id": "desktop_image", "label": "Imagen escritorio" },
+        { "type": "image_picker", "id": "mobile_image", "label": "Imagen móvil" },
+        { "type": "url", "id": "link", "label": "Enlace" },
+        { "type": "text", "id": "link_label", "label": "Texto accesible del enlace", "default": "Ver catálogo completo" },
         {
           "type": "select",
           "id": "image_position",
-          "label": "Encuadre de imagen",
+          "label": "Encuadre",
           "default": "center center",
           "options": [
-            {
-              "value": "left center",
-              "label": "Izquierda"
-            },
-            {
-              "value": "center center",
-              "label": "Centro"
-            },
-            {
-              "value": "right center",
-              "label": "Derecha"
-            },
-            {
-              "value": "center top",
-              "label": "Arriba"
-            },
-            {
-              "value": "center bottom",
-              "label": "Abajo"
-            }
+            { "value": "center top", "label": "Arriba" },
+            { "value": "center center", "label": "Centro" },
+            { "value": "center bottom", "label": "Abajo" }
           ]
         }
       ]
     }
   ],
-  "presets": [
-    {
-      "name": "Back in Stock visual",
-      "blocks": [
-        {
-          "type": "image_panel"
-        },
-        {
-          "type": "image_panel"
-        }
-      ]
-    }
-  ]
+  "presets": [{ "name": "BO · Banner texto gigante", "blocks": [{ "type": "image_panel" }] }]
 }
 {% endschema %}

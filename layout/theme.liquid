@@ -22,6 +22,8 @@
     {%- render 'card-hover-effect-styles' -%}
     {%- render 'fonts' -%}
     {%- render 'scripts' -%}
+    {%- comment -%} Header behaviour module (loaded by sections/header.liquid); fetch it early. {%- endcomment -%}
+    <link rel="modulepreload" href="{{ 'bo-header-controller.js' | asset_url }}">
     {% if localization.country.iso_code == 'CL' %}
       <style>html[data-bo-delivery-zone="regions"] [data-bo-express-badge] { display:none !important; }</style>
       <script>

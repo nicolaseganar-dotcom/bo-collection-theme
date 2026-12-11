@@ -1,5 +1,10 @@
-const PAGE_WRAPPER_SELECTOR = '.page-wrapper';
 const SQUEEZE_QUERY = window.matchMedia('(min-width: 990px)');
+
+/*
+ * BO: the document is the page scroller at every width (see the note near .page-wrapper in
+ * assets/base.css), so these helpers always resolve to the document/viewport. They keep their
+ * exports so existing consumers (header, dialog, theme drawer, paginated list) keep working.
+ */
 
 /**
  * Returns the current page scroll container.
@@ -10,9 +15,6 @@ const SQUEEZE_QUERY = window.matchMedia('(min-width: 990px)');
  * @returns {Element} The scroll container element
  */
 function getScrollContainer() {
-  if (SQUEEZE_QUERY.matches) {
-    return document.querySelector(PAGE_WRAPPER_SELECTOR) ?? document.scrollingElement ?? document.documentElement;
-  }
   return document.scrollingElement ?? document.documentElement;
 }
 
@@ -35,30 +37,12 @@ function scrollTo(options) {
 }
 
 /**
- * Manual scroll restoration for `.page-wrapper` as scroll container.
- *
- * On desktop (≥990px), the browser restores scroll on `document.scrollingElement`, which
- * has `overflow: hidden` in the squeeze layout and can never scroll. We disable native
- * restoration and handle it via `history.state` instead.
- *
- * On mobile (<990px), `document.scrollingElement` IS the scroll container, so native
- * restoration works perfectly — leave it enabled to avoid a one-frame flash from rAF.
- *
- * Save: `pagehide` — fires exactly once per navigation, captures the exact scroll position
- * at the moment the user leaves. More accurate than debounced scroll (which can be stale
- * if the user scrolls and immediately clicks a link).
- *
- * Restore: unconditional `pageshow` — Horizon uses cross-document view transitions, so
- * `pageshow` fires on every navigation (both bfcache and fresh loads). `popstate` is not
- * used because it doesn't fire for cross-document back navigation.
+ * Scroll restoration. The document is the scroller, so native restoration handles cross-document
+ * back/forward. The history.state save/restore below is kept as a backup for same-document
+ * pushState navigation (filters, pagination) and bfcache restores.
  */
-if (SQUEEZE_QUERY.matches) {
-  history.scrollRestoration = 'manual';
-}
-
-SQUEEZE_QUERY.addEventListener('change', () => {
-  history.scrollRestoration = SQUEEZE_QUERY.matches ? 'manual' : 'auto';
-});
+// Native restoration works because the document is the scroller; keep it on.
+history.scrollRestoration = 'auto';
 
 /**
  * Saves the current scroll position into the current history entry.
@@ -129,9 +113,6 @@ window.addEventListener('popstate', () => {
  * @returns {EventTarget} The target to call addEventListener('scroll', ...) on
  */
 function getScrollEventTarget() {
-  if (SQUEEZE_QUERY.matches) {
-    return document.querySelector(PAGE_WRAPPER_SELECTOR) ?? document;
-  }
   return document;
 }
 
@@ -143,9 +124,6 @@ function getScrollEventTarget() {
  * @returns {Element | null} The root option for IntersectionObserver
  */
 function getIntersectionRoot() {
-  if (SQUEEZE_QUERY.matches) {
-    return document.querySelector(PAGE_WRAPPER_SELECTOR) ?? null;
-  }
   return null;
 }
 

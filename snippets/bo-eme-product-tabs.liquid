@@ -1,0 +1,229 @@
+{% doc %}
+  EME home product grid: "Heading Tab A / Tab B" (22px, inactive tabs at 30% opacity) above a
+  4-column (desktop) / 2-column (mobile) grid of bo-eme-card. Tabs come from the section's
+  `tab` blocks; without blocks the section `collection` setting is shown as one grid.
+  Inactive panels are kept in <template> until first opened (no extra image requests).
+
+  Reads section settings: heading, collection, product_limit, show_view_all, view_all_text,
+  view_all_url, card_presentation, enable_quick_add, show_badge, badge_text, new_days,
+  show_automatic_discount, discount_badge_format, padding_top, padding_bottom,
+  mobile_padding_top, mobile_padding_bottom. Tab block settings: label, collection,
+  view_all_url, card_presentation.
+
+  @param {object} section - The calling section
+  @param {number} [eager_count] - Leading cards to load eagerly (use 0 below the fold)
+
+  @example
+  {% render 'bo-eme-product-tabs', section: section %}
+{% enddoc %}
+{%- liquid
+  assign s = section.settings
+  assign limit = s.product_limit | default: 8
+  assign tab_blocks = section.blocks | where: 'type', 'tab'
+  assign tab_count = 0
+  for block in tab_blocks
+    if block.settings.collection != blank
+      assign tab_count = tab_count | plus: 1
+    endif
+  endfor
+  assign uid = 'BoEmeTabs-' | append: section.id
+  assign eager = eager_count | default: 0
+  assign first_url = s.view_all_url | default: s.collection.url
+-%}
+<div
+  id="{{ uid }}"
+  class="bo-eme-scope bo-eme-tabs"
+  data-bo-eme-tabs
+  style="--pt: {{ s.padding_top | default: 8 }}px; --pb: {{ s.padding_bottom | default: 40 }}px; --pt-m: {{ s.mobile_padding_top | default: 8 }}px; --pb-m: {{ s.mobile_padding_bottom | default: 32 }}px;"
+>
+  <div class="bo-eme-tabs__head">
+    <div class="bo-eme-tabs__titles">
+      {%- if s.heading != blank -%}
+        <h2 class="bo-eme-heading bo-eme-tabs__heading" id="{{ uid }}-heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if tab_count > 1 -%}
+        <div class="bo-eme-heading bo-eme-tabs__list" role="tablist" {% if s.heading != blank %}aria-labelledby="{{ uid }}-heading"{% else %}aria-label="Colecciones"{% endif %}>
+          {%- assign tab_index = 0 -%}
+          {%- for block in tab_blocks -%}
+            {%- if block.settings.collection == blank -%}{%- continue -%}{%- endif -%}
+            {%- assign tab_index = tab_index | plus: 1 -%}
+            {%- if tab_index > 1 -%}<span class="bo-eme-tabs__sep" aria-hidden="true">/</span>{%- endif -%}
+            {%- liquid
+              assign tab_label = block.settings.label | default: block.settings.collection.title
+              assign tab_url = block.settings.view_all_url | default: block.settings.collection.url
+              if tab_index == 1
+                assign first_url = tab_url
+              endif
+            -%}
+            <button
+              type="button"
+              role="tab"
+              id="{{ uid }}-tab-{{ tab_index }}"
+              class="bo-eme-tabs__tab"
+              aria-controls="{{ uid }}-panel-{{ tab_index }}"
+              aria-selected="{% if tab_index == 1 %}true{% else %}false{% endif %}"
+              tabindex="{% if tab_index == 1 %}0{% else %}-1{% endif %}"
+              data-url="{{ tab_url | escape }}"
+              {{ block.shopify_attributes }}
+            >{{ tab_label | escape }}</button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+    {%- if s.show_view_all and first_url != blank -%}
+      <a class="bo-eme-tabs__all" href="{{ first_url | escape }}" data-bo-eme-view-all>{{ s.view_all_text | default: 'Ver todo' | escape }}</a>
+    {%- endif -%}
+  </div>
+
+  {%- if tab_count > 0 -%}
+    {%- assign tab_index = 0 -%}
+    {%- for block in tab_blocks -%}
+      {%- if block.settings.collection == blank -%}{%- continue -%}{%- endif -%}
+      {%- liquid
+        assign tab_index = tab_index | plus: 1
+        assign panel_collection = block.settings.collection
+        assign card_suffix = uid | append: '-' | append: tab_index
+        assign ctx = block.settings.card_presentation | default: s.card_presentation | default: 'auto'
+        if ctx == 'auto'
+          assign ctx_key = panel_collection.handle | append: ' ' | append: panel_collection.title | downcase
+          assign ctx = 'general'
+          if ctx_key contains 'mujer' or ctx_key contains 'women' or ctx_key contains 'girl'
+            assign ctx = 'mujer'
+          elsif ctx_key contains 'hombre' or ctx_key contains 'men'
+            assign ctx = 'hombre'
+          endif
+        endif
+      -%}
+      <div
+        id="{{ uid }}-panel-{{ tab_index }}"
+        class="bo-eme-tabs__panel"
+        {% if tab_count > 1 %}role="tabpanel" aria-labelledby="{{ uid }}-tab-{{ tab_index }}" tabindex="0"{% endif %}
+        {% if tab_index > 1 %}hidden{% endif %}
+      >
+        {%- if tab_index > 1 -%}<template>{%- endif -%}
+        <ul class="bo-eme-grid" role="list">
+          {%- for product in panel_collection.products limit: limit -%}
+            <li>
+              {%- render 'bo-eme-card',
+                card_product: product,
+                context: ctx,
+                id_suffix: card_suffix,
+                index: forloop.index,
+                eager_count: eager,
+                quick_add: s.enable_quick_add,
+                show_badges: s.show_badge,
+                show_discount: s.show_automatic_discount,
+                discount_format: s.discount_badge_format,
+                new_label: s.badge_text,
+                new_days: s.new_days
+              -%}
+            </li>
+          {%- else -%}
+            <li class="bo-eme-tabs__empty">No hay productos en esta colección.</li>
+          {%- endfor -%}
+        </ul>
+        {%- if tab_index > 1 -%}</template>{%- endif -%}
+      </div>
+    {%- endfor -%}
+  {%- else -%}
+    {%- liquid
+      assign ctx = s.card_presentation | default: 'auto'
+      if ctx == 'auto'
+        assign ctx_key = s.collection.handle | append: ' ' | append: s.collection.title | downcase
+        assign ctx = 'general'
+        if ctx_key contains 'mujer' or ctx_key contains 'women'
+          assign ctx = 'mujer'
+        elsif ctx_key contains 'hombre' or ctx_key contains 'men'
+          assign ctx = 'hombre'
+        endif
+      endif
+    -%}
+    <div class="bo-eme-tabs__panel">
+      <ul class="bo-eme-grid" role="list">
+        {%- if s.collection != blank -%}
+          {%- for product in s.collection.products limit: limit -%}
+            <li>
+              {%- render 'bo-eme-card',
+                card_product: product,
+                context: ctx,
+                id_suffix: uid,
+                index: forloop.index,
+                eager_count: eager,
+                quick_add: s.enable_quick_add,
+                show_badges: s.show_badge,
+                show_discount: s.show_automatic_discount,
+                discount_format: s.discount_badge_format,
+                new_label: s.badge_text,
+                new_days: s.new_days
+              -%}
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for i in (1..4) -%}
+            <li>
+              <div class="bo-eme-card">
+                <div class="bo-eme-card__media">{{ 'product-1' | placeholder_svg_tag: 'bo-eme-card__img bo-eme-card__placeholder' }}</div>
+                <div class="bo-eme-card__info"><p class="bo-eme-card__title">Producto</p><p class="bo-eme-card__price">$19.990</p></div>
+              </div>
+            </li>
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+    </div>
+  {%- endif -%}
+</div>
+<script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>
+
+{% stylesheet %}
+  .bo-eme-tabs {
+    padding: var(--pt) var(--bo-eme-gutter, 16px) var(--pb);
+    background: #fff;
+  }
+  .bo-eme-tabs__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .bo-eme-tabs__titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.28em;
+    min-width: 0;
+  }
+  .bo-eme-tabs__list { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.28em; }
+  .bo-eme-tabs__tab {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    opacity: 0.3;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .bo-eme-tabs__tab[aria-selected='true'] { opacity: 1; cursor: default; }
+  .bo-eme-tabs__tab:hover { opacity: 0.6; }
+  .bo-eme-tabs__tab[aria-selected='true']:hover { opacity: 1; }
+  .bo-eme-tabs__tab:focus-visible, .bo-eme-tabs__all:focus-visible, .bo-eme-tabs__panel:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+  .bo-eme-tabs__sep { opacity: 0.3; }
+  .bo-eme-tabs__all {
+    flex: none;
+    color: #000;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: -0.06px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .bo-eme-tabs__panel[hidden] { display: none; }
+  .bo-eme-tabs__empty { grid-column: 1 / -1; font-size: 14px; }
+  @media (max-width: 749px) {
+    .bo-eme-tabs { padding-top: var(--pt-m); padding-bottom: var(--pb-m); }
+    .bo-eme-tabs__head { margin-bottom: 12px; }
+  }
+{% endstylesheet %}
