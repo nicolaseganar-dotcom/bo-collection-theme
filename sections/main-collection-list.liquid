@@ -38,10 +38,70 @@
     {% assign section_collections = section_collections | split: ',' %}
   {% endif %}
 
+  {% liquid
+    # Image loading for the grid. The image is rendered by snippets/resource-image.liquid two block
+    # levels below this loop (_collection-card > _collection-card-image), which cannot know the card
+    # position, so it marks every image eager with a 100vw mobile size. Only the first row should load
+    # eagerly, and sizes should match the real columns: page margin is 16px (see the style below).
+    assign tune_images = false
+    if section.settings.layout_type == 'grid'
+      assign tune_images = true
+      assign desk_cols = section.settings.columns | default: 3
+      assign mob_cols = section.settings.mobile_columns | default: 2 | plus: 0
+      assign desk_gap = section.settings.columns_gap | default: 16
+      assign mob_gap = desk_gap | at_most: 12
+      assign eager_count = desk_cols | at_least: mob_cols
+
+      assign desk_gutter = desk_cols | minus: 1 | times: desk_gap | plus: 32
+      assign mob_gutter = mob_cols | minus: 1 | times: mob_gap | plus: 32
+      capture tuned_sizes
+        if section.settings.section_width == 'page-width'
+          case settings.page_width
+            when 'normal'
+              assign content_max = 1920
+            when 'wide'
+              assign content_max = 2400
+            else
+              assign content_max = 1440
+          endcase
+          assign max_col = desk_cols | minus: 1 | times: desk_gap | times: -1 | plus: content_max | times: 1.0 | divided_by: desk_cols | ceil
+          assign max_breakpoint = content_max | plus: 32
+          echo '(min-width: ' | append: max_breakpoint | append: 'px) ' | append: max_col | append: 'px, '
+        endif
+        echo '(min-width: 750px) calc((100vw - ' | append: desk_gutter | append: 'px) / ' | append: desk_cols | append: '), '
+        if section.settings.carousel_on_mobile
+          echo '100vw'
+        else
+          echo 'calc((100vw - ' | append: mob_gutter | append: 'px) / ' | append: mob_cols | append: ')'
+        endif
+      endcapture
+
+      # Exact attribute resource-image renders for grid layouts.
+      assign default_sizes_attr = 100 | divided_by: desk_cols | prepend: 'sizes="(min-width: 750px) ' | append: 'vw, 100vw"'
+      assign eager_sizes_attr = 'sizes="' | append: tuned_sizes | append: '"'
+      assign lazy_sizes_attr = 'sizes="auto, ' | append: tuned_sizes | append: '"'
+    endif
+  %}
+
   {% capture list_items %}
     {% for collection in section_collections limit: max_items %}
       <div class="resource-list__item">
-        {% content_for 'block', type: '_collection-card', id: 'static-collection-card', closest.collection: collection %}
+        {%- capture collection_card -%}
+          {% content_for 'block', type: '_collection-card', id: 'static-collection-card', closest.collection: collection %}
+        {%- endcapture -%}
+        {%- liquid
+          if tune_images
+            if forloop.index > eager_count
+              assign collection_card = collection_card | replace: 'loading="eager"', 'loading="lazy"' | replace: default_sizes_attr, lazy_sizes_attr
+            else
+              assign collection_card = collection_card | replace: default_sizes_attr, eager_sizes_attr
+              if forloop.first
+                assign collection_card = collection_card | replace: 'loading="eager"', 'loading="eager" fetchpriority="high"'
+              endif
+            endif
+          endif
+          echo collection_card
+        -%}
       </div>
       {% unless forloop.last %}
         <!--@list/split-->

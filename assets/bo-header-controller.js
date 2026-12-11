@@ -81,6 +81,10 @@ const preorderNote = root.querySelector('[data-eme-cart-preorder-note]');
 const preorderLabel = config.preorderLabel;
 let preorderTags = {};
 try { preorderTags = JSON.parse(root.querySelector('[data-eme-cart-preorder-tags]')?.textContent || '{}'); } catch (_) {}
+// Variant compare-at prices (cart.js lines omit them): seeded from Liquid, then fetched per new handle.
+const cartCompareAt = new Map();
+try { Object.entries(JSON.parse(root.querySelector('[data-eme-cart-compare]')?.textContent || '{}')).forEach(([id,value]) => cartCompareAt.set(String(id), Number(value) || 0)); } catch (_) {}
+const cartCompareRequested = new Set();
 const isPreorderItem = item => /preventa|pre-?order/i.test(String(item.product_title || item.title || '') + ',' + String(preorderTags[item.product_id] || '')) || (!Object.hasOwn(preorderTags, String(item.product_id)) && item.properties?._bo_preorder === 'true');
 const cartSummary = root.querySelector('[data-eme-cart-summary]');
 const cartFooterCount = root.querySelector('[data-eme-cart-footer-count]');
@@ -526,6 +530,13 @@ const boSearchProductList = root.querySelector('[data-eme-search-product-list]')
 const boSearchFeedback = root.querySelector('[data-eme-search-feedback]');
 const boSearchAnnouncement = root.querySelector('[data-eme-search-announcement]');
 const boSearchAll = root.querySelector('[data-eme-search-all]');
+// The default best-sellers card doubles as no-results suggestions, shown under the live results.
+if (boSearchDefault && boSearchLive && boSearchDefault.parentElement === boSearchLive.parentElement) boSearchLive.after(boSearchDefault);
+const boSearchSetSuggestions = (show) => {
+if (!boSearchDefault) return;
+boSearchDefault.toggleAttribute('data-eme-search-suggestions', show);
+boSearchDefault.hidden = !show;
+};
 const boSearchQueryList = root.querySelector('[data-eme-search-query-list]');
 const boSearchClear = root.querySelector('[data-eme-search-clear]');
 const boSearchGhost = root.querySelector('[data-eme-search-ghost]');
@@ -569,7 +580,7 @@ boSearchComposing = false;
 boSearchSetGhost('');
 boSearchSyncClear();
 if (boSearchQueryList) boSearchQueryList.innerHTML = '';
-if (boSearchDefault) boSearchDefault.hidden = false;
+if (boSearchDefault) { boSearchDefault.hidden = false; boSearchDefault.removeAttribute('data-eme-search-suggestions'); }
 if (boSearchLive) boSearchLive.hidden = true;
 if (boSearchCategories) boSearchCategories.hidden = true;
 if (boSearchProducts) boSearchProducts.hidden = true;
@@ -625,14 +636,15 @@ const price = Number(product.price_min ?? product.price);
 const compareAt = Number(product.compare_at_price_min || 0);
 const isSale = Number.isFinite(price) && price >= 0 && Number.isFinite(compareAt) && compareAt > price;
 const available = product.available !== false;
-const badge = !available ? 'Agotado' : (isSale ? 'Oferta' : '');
+const salePct = isSale ? Math.round((compareAt - price) / compareAt * 100) : 0;
+const badge = !available ? 'Agotado' : (salePct > 0 ? `${salePct}% OFF` : '');
 const priceLabel = Number.isFinite(price) && price >= 0 ? boSearchMoney.format(price) : '';
-const priceHtml = isSale ? `<span class="eme-header__search-product-sale">${escapeHtml(priceLabel)}</span>` : escapeHtml(priceLabel);
+const priceHtml = isSale ? `<s class="eme-header__search-product-compare"><span class="eme-header__visually-hidden">Precio normal </span>${escapeHtml(boSearchMoney.format(compareAt))}</s><span class="eme-header__search-product-sale"><span class="eme-header__visually-hidden">Precio de oferta </span>${escapeHtml(priceLabel)}</span>` : escapeHtml(priceLabel);
 const colorOption = Array.isArray(product.options) ? product.options.find(option => /^(color|colour)$/i.test(String(option?.name || ''))) : null;
 const colors = Array.isArray(colorOption?.values) ? colorOption.values.slice(0, 5) : [];
 const swatches = colors.length > 1 ? `<span class="eme-header__search-swatches" aria-label="${colors.length} colores">${colors.map(value => `<span title="${escapeHtml(value)}" data-color="${escapeHtml(String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-'))}"></span>`).join('')}</span>` : '';
 return `<article class="eme-header__search-product-card${available ? '' : ' is-unavailable'}">
-<a class="eme-header__search-product-image" href="${escapeHtml(href)}" tabindex="-1" aria-hidden="true">${badge ? `<em>${badge}</em>` : ''}${image ? `<img src="${escapeHtml(image)}" alt="" width="224" height="224" loading="lazy" decoding="async">` : ''}</a>
+<a class="eme-header__search-product-image" href="${escapeHtml(href)}" tabindex="-1" aria-hidden="true">${badge ? `<em${available ? ' class="eme-header__search-product-badge--sale"' : ''}>${badge}</em>` : ''}${image ? `<img src="${escapeHtml(image)}" alt="" width="224" height="224" loading="lazy" decoding="async">` : ''}</a>
 <button type="button" class="eme-header__search-save" data-eme-wishlist-toggle data-product-handle="${escapeHtml(product.handle || '')}" data-product-title="${escapeHtml(name)}" data-product-url="${escapeHtml(href)}" data-product-image="${escapeHtml(image)}" data-product-price="${escapeHtml(priceLabel)}" aria-pressed="false" aria-label="Guardar ${escapeHtml(name)}">${boSearchSaveIcon}</button>
 <a class="eme-header__search-product-meta" href="${escapeHtml(href)}"><strong>${escapeHtml(name)}</strong><small class="eme-header__search-product-price">${priceHtml}</small></a>
 ${swatches}
@@ -646,6 +658,8 @@ if (boSearchCategories) boSearchCategories.hidden = !collectionCount;
 if (boSearchProducts) boSearchProducts.hidden = false;
 const count = productCount + collectionCount;
 const emptyMessage = `No encontramos coincidencias para “${query}”. Prueba otro término.`;
+if (boSearchAll) boSearchAll.hidden = !count;
+boSearchSetSuggestions(!count);
 if (boSearchFeedback) {
 boSearchFeedback.hidden = count > 0;
 boSearchFeedback.textContent = count ? '' : emptyMessage;
@@ -714,17 +728,17 @@ boSearchSetGhost(ghostText && typedValue.length > ghostBase.length && ghostFull.
 const query = boSearchInput.value.trim();
 if (query.length < 2) {
 boSearchSetGhost('');
-if (boSearchDefault) boSearchDefault.hidden = false;
+if (boSearchDefault) { boSearchDefault.hidden = false; boSearchDefault.removeAttribute('data-eme-search-suggestions'); }
 if (boSearchLive) boSearchLive.hidden = true;
 if (boSearchAnnouncement) boSearchAnnouncement.textContent = '';
 return;
 }
-if (boSearchDefault) boSearchDefault.hidden = true;
+boSearchSetSuggestions(false);
 if (boSearchLive) boSearchLive.hidden = false;
 const params = new URLSearchParams({ q: query, type: 'product', 'options[prefix]': 'last' });
 if (boSearchAll) {
 boSearchAll.href = `${boSearchPageUrl}?${params.toString()}`;
-boSearchAll.hidden = false;
+boSearchAll.hidden = true;
 }
 boSearchSkeleton();
 const generation = boSearchGeneration;
@@ -1032,11 +1046,14 @@ const tags = (Array.isArray(p.tags) ? p.tags : String(p.tags || '').split(',')).
 const badge = tags.some(tag => /^(new|new[-\s]?in|nuevo|novedad(es)?)$/.test(tag)) ? '<span class="eme-cart__recommendation-badge">New in</span>' : '';
 const productUrl = safeProductUrl(p.url, p.handle);
 const label = recommendationSizeOnly(p.options) ? recChooseSize : recChooseOptions;
-const money = formatMoney(p.price_min ?? p.price,currentCart.currency,true);
+const money = formatMoney(p.price_min ?? p.price,currentCart.currency);
 const price = cartRecommendationVaries(p) ? recFromPrice.replace('__PRICE__',money) : money;
+const recCompare = Number(p.compare_at_price_min ?? p.compare_at_price ?? 0);
+const recOnSale = recCompare > Number(p.price_min ?? p.price ?? 0);
+const priceHtml = recOnSale ? `<s><span class="eme-cart__visually-hidden">Precio normal </span>${escapeHtml(formatMoney(recCompare,currentCart.currency))}</s><span class="eme-cart__recommendation-sale">${escapeHtml(price)}</span>` : escapeHtml(price);
 const control = `<button type="button" class="eme-cart__recommendation-choice" data-eme-rec-toggle aria-label="${escapeHtml(`${label} · ${p.title}`)}" aria-expanded="false" aria-haspopup="dialog">${escapeHtml(label)}</button>`;
 const bookmark = `<button type="button" class="eme-cart__recommendation-save" data-eme-wishlist-toggle data-product-handle="${escapeHtml(p.handle)}" data-product-title="${escapeHtml(p.title)}" data-product-url="${escapeHtml(productUrl)}" data-product-image="${escapeHtml(imageUrl ? optimizedShopifyImage(imageUrl, 360) : '')}" data-product-price="${escapeHtml(price)}" aria-pressed="false" aria-label="Guardar ${escapeHtml(p.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.75h11A1.75 1.75 0 0 1 19.25 5.5v15.75L12 17.5l-7.25 3.75V5.5A1.75 1.75 0 0 1 6.5 3.75Z"/></svg></button>`;
-return `<article class="eme-cart__recommendation-card" data-eme-recommendation-card data-product-id="${escapeHtml(p.id)}" data-product-handle="${escapeHtml(p.handle)}"><div class="eme-cart__recommendation-media"><a class="eme-cart__recommendation-image" href="${escapeHtml(productUrl)}" tabindex="-1" aria-hidden="true">${imageMarkup}</a>${badge}${bookmark}</div><div class="eme-cart__recommendation-meta"><a href="${escapeHtml(productUrl)}" title="${escapeHtml(p.title)}"><strong>${escapeHtml(p.title)}</strong></a><small>${escapeHtml(price)}</small></div>${control}</article>`;
+return `<article class="eme-cart__recommendation-card" data-eme-recommendation-card data-product-id="${escapeHtml(p.id)}" data-product-handle="${escapeHtml(p.handle)}"><div class="eme-cart__recommendation-media"><a class="eme-cart__recommendation-image" href="${escapeHtml(productUrl)}" tabindex="-1" aria-hidden="true">${imageMarkup}</a>${badge}${bookmark}</div><div class="eme-cart__recommendation-meta"><a href="${escapeHtml(productUrl)}" title="${escapeHtml(p.title)}"><strong>${escapeHtml(p.title)}</strong></a><small>${priceHtml}</small></div>${control}</article>`;
 }).join('');
 syncWishlistButtons();
 if (previousControl) {
@@ -1084,6 +1101,24 @@ if (event.target !== recRail || !['ArrowLeft','ArrowRight'].includes(event.key))
 event.preventDefault(); recRail.scrollBy({left:(event.key === 'ArrowRight' ? 1 : -1)*recRail.clientWidth*.7,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
 },{signal});
 signal.addEventListener('abort',() => recRequestController?.abort(),{once:true});
+const ensureCartCompareAt = (items) => {
+const missing = items.filter(item => item?.handle && !cartCompareAt.has(String(item.variant_id)) && !cartCompareRequested.has(item.handle));
+if (!missing.length) return;
+missing.forEach(item => cartCompareRequested.add(item.handle));
+Promise.all(missing.map(item => fetch(`${routeRoot}products/${encodeURIComponent(item.handle)}.js`, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal }).then(response => response.ok ? response.json() : null).catch(() => null))).then(products => {
+if (signal.aborted) return;
+let changed = false;
+products.forEach(product => (product?.variants || []).forEach(variant => {
+const key = String(variant.id);
+const value = Number(variant.compare_at_price || 0);
+if (cartCompareAt.has(key)) return;
+cartCompareAt.set(key, value);
+if (value > 0 && (currentCart.items || []).some(line => String(line.variant_id) === key)) changed = true;
+}));
+missing.forEach(item => { if (!cartCompareAt.has(String(item.variant_id))) cartCompareAt.set(String(item.variant_id), 0); });
+if (changed) { lastRenderedCart = ''; renderCart(currentCart); }
+});
+};
 const renderCart = (cart) => {
 if (signal.aborted || !root.isConnected) return;
 currentCart = cart || currentCart;
@@ -1143,6 +1178,7 @@ const previousItem = previousFocus?.closest('[data-cart-key]');
 const previousKey = previousItem?.dataset.cartKey;
 const previousAction = previousFocus?.dataset.emeCartAction;
 const wasQuantity = previousFocus?.hasAttribute('data-eme-cart-quantity');
+ensureCartCompareAt(items);
 cartItems.innerHTML = items.map((item,index) => {
 const line = index+1;
 const title = escapeHtml(item.product_title || item.title);
@@ -1162,8 +1198,11 @@ const increment = Number(rule.increment || 1), minimum = Number(rule.min || 1);
 const less = quantity-increment < minimum ? 0 : quantity-increment;
 const price = Number(item.final_price ?? item.price ?? 0);
 const original = Number(item.original_price ?? price);
-const compare = original > price ? `<s>${escapeHtml(formatMoney(original,currentCart.currency))}</s>` : '';
-return `<article class="eme-cart__item" data-cart-line="${line}" data-cart-key="${escapeHtml(item.key)}"><a href="${escapeHtml(url)}" class="eme-cart__item-image" tabindex="-1" aria-hidden="true">${image}</a><div class="eme-cart__item-info"><div class="eme-cart__item-top"><a href="${escapeHtml(url)}" class="eme-cart__item-title">${title}</a><button type="button" class="eme-cart__remove" data-eme-cart-action="remove" data-line="${line}" aria-label="Eliminar ${title} del carrito">Eliminar</button></div><span class="eme-cart__item-price">${compare}${escapeHtml(formatMoney(price,currentCart.currency))}</span>${variant}${preorder}${properties}${plan}${lineDiscounts}<div class="eme-cart__item-controls"><div class="eme-cart__quantity"><button type="button" aria-label="Restar una unidad de ${title}" data-eme-cart-action="decrease" data-line="${line}" data-quantity="${less}">−</button><input type="number" inputmode="numeric" min="0" step="${increment}"${rule.max ? ` max="${Number(rule.max)}"` : ''} value="${quantity}" data-eme-cart-quantity data-line="${line}" aria-label="Cantidad de ${title}"><button type="button" aria-label="Agregar una unidad de ${title}" data-eme-cart-action="increase" data-line="${line}" data-quantity="${quantity+increment}"${rule.max && quantity+increment>rule.max ? ' disabled' : ''}>+</button></div></div><span class="eme-cart__visually-hidden">Total de este producto: ${escapeHtml(formatMoney(item.final_line_price,currentCart.currency,true))}</span></div></article>`;
+const variantCompare = Number(cartCompareAt.get(String(item.variant_id)) || 0);
+const regular = Math.max(original, variantCompare);
+const onSale = regular > price;
+const compare = onSale ? `<s><span class="eme-cart__visually-hidden">Precio normal </span>${escapeHtml(formatMoney(regular,currentCart.currency))}</s>` : '';
+return `<article class="eme-cart__item" data-cart-line="${line}" data-cart-key="${escapeHtml(item.key)}"><a href="${escapeHtml(url)}" class="eme-cart__item-image" tabindex="-1" aria-hidden="true">${image}</a><div class="eme-cart__item-info"><div class="eme-cart__item-top"><a href="${escapeHtml(url)}" class="eme-cart__item-title">${title}</a><button type="button" class="eme-cart__remove" data-eme-cart-action="remove" data-line="${line}" aria-label="Eliminar ${title} del carrito">Eliminar</button></div><span class="eme-cart__item-price${onSale ? ' is-sale' : ''}">${compare}<span class="eme-cart__item-current">${onSale ? '<span class="eme-cart__visually-hidden">Precio de oferta </span>' : ''}${escapeHtml(formatMoney(price,currentCart.currency))}</span></span>${variant}${preorder}${properties}${plan}${lineDiscounts}<div class="eme-cart__item-controls"><div class="eme-cart__quantity"><button type="button" aria-label="Restar una unidad de ${title}" data-eme-cart-action="decrease" data-line="${line}" data-quantity="${less}">−</button><input type="number" inputmode="numeric" min="0" step="${increment}"${rule.max ? ` max="${Number(rule.max)}"` : ''} value="${quantity}" data-eme-cart-quantity data-line="${line}" aria-label="Cantidad de ${title}"><button type="button" aria-label="Agregar una unidad de ${title}" data-eme-cart-action="increase" data-line="${line}" data-quantity="${quantity+increment}"${rule.max && quantity+increment>rule.max ? ' disabled' : ''}>+</button></div></div><span class="eme-cart__visually-hidden">Total de este producto: ${escapeHtml(formatMoney(item.final_line_price,currentCart.currency,true))}</span></div></article>`;
 }).join('');
 syncCartLineControlsBusy();
 if (previousKey && root.classList.contains('is-cart-open')) {
@@ -1500,8 +1539,8 @@ const available = canAdd(variant);
 const label = variant.title === 'Default Title' ? 'Añadir' : variant.title;
 const minimum = Number(variant.quantity_rule?.min || 1);
 const quantity = Number.isSafeInteger(minimum) && minimum > 0 ? minimum : 1;
-const exactPrice = Number.isSafeInteger(variant.price) && variant.price >= 0 ? formatMoney(variant.price,currentCart.currency,true) : '';
-const total = exactPrice && quantity > 1 ? recQuantityTotal.replace('__QUANTITY__',String(quantity)).replace('__PRICE__',formatMoney(variant.price*quantity,currentCart.currency,true)) : '';
+const exactPrice = Number.isSafeInteger(variant.price) && variant.price >= 0 ? formatMoney(variant.price,currentCart.currency) : '';
+const total = exactPrice && quantity > 1 ? recQuantityTotal.replace('__QUANTITY__',String(quantity)).replace('__PRICE__',formatMoney(variant.price*quantity,currentCart.currency)) : '';
 const disabledLabel = [label,exactPrice,total,variant.available ? recUnavailable : recSoldOut].filter(Boolean).join(', ');
 return `<button type="button" class="eme-cart__variant-sheet-option" data-eme-sheet-variant-id="${escapeHtml(variant.id)}" data-quantity="${quantity}"${available ? '' : ` aria-label="${escapeHtml(disabledLabel)}" disabled`}>${escapeHtml(label)}${exactPrice ? `<span class="eme-cart__variant-price">${escapeHtml(exactPrice)}</span>` : ''}${total ? `<span class="eme-cart__variant-price">${escapeHtml(total)}</span>` : ''}</button>`;
 }).join('');
@@ -1624,7 +1663,8 @@ const eventCart = deferredEventPromise ? CartLinesUpdateEvent.createCartFromAjax
 renderCart(cart);
 if (openingBeforeRemoval === cartOpening && cart.item_count === 0 && cart.items.length === 0 &&
     root.classList.contains('is-cart-open') && !externalCartOverlap && pendingExternalCartUpdates === 0) {
-  closeCart();
+  // Keep the drawer open on its empty state and keep focus inside it (first empty-state link, else close).
+  (cartDrawer.querySelector('[data-eme-cart-empty]:not([hidden]) a') || cartDrawer.querySelector('[data-eme-close-cart]'))?.focus({ preventScroll: true });
 }
 deferredEventPromise?.resolve({
 cart: eventCart,
@@ -2194,6 +2234,64 @@ event.preventDefault(); event.stopImmediatePropagation(); didDrag = false;
 }, { signal, capture: true });
 rail.addEventListener('dragstart', (event) => event.preventDefault(), { signal });
 });
+// Christmas countdown in the ticker. Cutoffs are absolute ISO instants (with offset), so the
+// visitor's timezone is irrelevant. Ticks once per second, only while the page is visible;
+// writes textContent only when the string changes. Every marquee copy is updated.
+const boXmasTicker = root.querySelector('.eme-header__ticker[data-bo-xmas-rm]');
+if (boXmasTicker) {
+const regiones = Date.parse(boXmasTicker.dataset.boXmasRegiones || '');
+const rm = Date.parse(boXmasTicker.dataset.boXmasRm || '');
+const before = boXmasTicker.dataset.boXmasBefore || '';
+const after = boXmasTicker.dataset.boXmasAfter || '';
+const pad = (value) => String(value).padStart(2, '0');
+const formatLeft = (ms) => {
+const total = Math.max(0, Math.floor(ms / 1000));
+const days = Math.floor(total / 86400);
+const hours = pad(Math.floor((total % 86400) / 3600));
+const minutes = pad(Math.floor((total % 3600) / 60));
+return days > 0 ? `${days}D ${hours}H ${minutes}M` : `${hours}H ${minutes}M ${pad(total % 60)}S`;
+};
+const textAt = (now) => {
+if (Number.isFinite(regiones) && now < regiones && before) return `${before.replace('{tiempo}', formatLeft(regiones - now)).toLocaleUpperCase('es-CL')} · `;
+if (Number.isFinite(rm) && now < rm && after) return `${after.replace('{tiempo}', formatLeft(rm - now)).toLocaleUpperCase('es-CL')} · `;
+return '';
+};
+let xmasTimer = 0;
+const render = (now = Date.now()) => {
+const text = textAt(now);
+const items = boXmasTicker.querySelectorAll('[data-bo-xmas]');
+items.forEach((item) => {
+if (item.textContent !== text) item.textContent = text;
+if (item.hidden !== !text) item.hidden = !text;
+});
+if (!text) {
+boXmasTicker.querySelectorAll('[data-bo-xmas-sr]').forEach((node) => { node.hidden = true; });
+window.clearInterval(xmasTimer); xmasTimer = 0;
+}
+return text;
+};
+const start = () => {
+window.clearInterval(xmasTimer); xmasTimer = 0;
+if (document.hidden || !boXmasTicker.querySelector('[data-bo-xmas]')) return;
+if (render()) xmasTimer = window.setInterval(render, 1000);
+};
+// Console/QA hook: boXmasTicker.boXmasRender(Date.parse('2026-12-21T12:00:00-03:00')).
+boXmasTicker.boXmasRender = render;
+document.addEventListener('visibilitychange', start, { signal });
+signal.addEventListener('abort', () => window.clearInterval(xmasTimer), { once: true });
+start();
+}
+// Express popover: open below the floating bar (never over its controls), aligned with its ticker trigger.
+root.querySelectorAll('.bo-express-popover').forEach((popover) => popover.addEventListener('beforetoggle', (event) => {
+if (event.newState !== 'open') return;
+const bar = root.querySelector('.eme-header__shell') || root;
+const trigger = root.querySelector(`[popovertarget="${popover.id}"]`) || bar;
+const barBox = bar.getBoundingClientRect();
+const triggerBox = trigger.getBoundingClientRect();
+const width = Math.min(310, window.innerWidth - 32);
+popover.style.setProperty('--bo-express-top', `${Math.round(barBox.bottom + 8)}px`);
+popover.style.setProperty('--bo-express-left', `${Math.round(Math.min(Math.max(16, triggerBox.left), window.innerWidth - 16 - width))}px`);
+}, { signal }));
 document.addEventListener('keydown', (event) => {
 if (typeof HTMLElement.prototype.showPopover === 'function' && root.querySelector('.bo-express-popover:popover-open')) return;
 if (event.key === 'Escape') {

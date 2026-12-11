@@ -235,17 +235,48 @@ class Listing {
       const next = fresh.querySelector(selector);
       if (current && next) current.replaceWith(next);
     };
+    // Keep the same role="status" node so screen readers announce the new count.
+    const status = this.root.querySelector('[data-bo-count]');
     replace('[data-bo-results]');
+    const freshStatus = this.root.querySelector('[data-bo-count]');
+    if (status && freshStatus && status !== freshStatus) {
+      const text = freshStatus.textContent;
+      freshStatus.replaceWith(status);
+      if (status.textContent !== text) status.textContent = text;
+    }
     replace('[data-bo-tools]');
     const submit = this.drawer?.querySelector('[data-bo-filter-submit]');
     const freshSubmit = fresh.querySelector('[data-bo-filter-submit]');
     if (submit && freshSubmit) submit.textContent = freshSubmit.textContent;
-    if (!keepDrawerBody) replace('[data-bo-drawer-body]');
+    if (keepDrawerBody) this.syncFacets(fresh);
+    else replace('[data-bo-drawer-body]');
     this.root.dataset.page = fresh.dataset.page || '1';
     this.cols = null;
     this.syncControls();
     this.observe();
     this.root.dispatchEvent(new CustomEvent('bo:cards:added', { bubbles: true }));
+  }
+
+  // Update facet counts and availability in place (inputs and focus stay untouched).
+  syncFacets(fresh) {
+    const body = this.root.querySelector('[data-bo-drawer-body]');
+    const freshBody = fresh.querySelector('[data-bo-drawer-body]');
+    if (!body || !freshBody) return;
+    const key = (input) => input.name + '\u0000' + input.value;
+    const next = new Map();
+    freshBody.querySelectorAll('.bo-eme-drawer__choice input').forEach((input) => next.set(key(input), input.closest('label')));
+    body.querySelectorAll('.bo-eme-drawer__choice input').forEach((input) => {
+      const label = input.closest('label');
+      const match = next.get(key(input));
+      if (!match) {
+        if (!input.checked) label.hidden = true;
+        return;
+      }
+      label.hidden = match.hidden && !input.checked;
+      const count = label.querySelector('[data-bo-facet-count]');
+      const freshCount = match.querySelector('[data-bo-facet-count]');
+      if (count && freshCount && count.textContent !== freshCount.textContent) count.textContent = freshCount.textContent;
+    });
   }
 
   /* ---------- load more / infinite scroll ---------- */

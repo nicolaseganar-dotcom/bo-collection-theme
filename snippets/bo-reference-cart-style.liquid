@@ -126,7 +126,9 @@
     text-decoration: underline; text-underline-offset: 2px;
   }
   #{{ header_id }} .eme-cart__item-price, #{{ header_id }} .eme-cart__item-variant { font-size: 12px; line-height: 16px; font-weight: 700; }
-  #{{ header_id }} .eme-cart__item-price s { margin-right: 6px; color: #767676; font-weight: 500; }
+  /* Sale style shared with bo-eme-card: compare-at struck at 20% black, sale price in EME blue. */
+  #{{ header_id }} .eme-cart__item-price s { margin-right: 6px; color: rgb(0 0 0 / 20%); font-weight: 700; }
+  #{{ header_id }} .eme-cart__item-price.is-sale .eme-cart__item-current { color: rgb(20 44 230); }
   #{{ header_id }} .eme-cart__item-variant { text-transform: uppercase; }
   #{{ header_id }} :is(.eme-cart__item-property, .eme-cart__item-discount) { font-size: 11px; line-height: 14px; color: #555; }
   #{{ header_id }} .eme-cart__item-preorder { color: #000; font-weight: 700; text-transform: uppercase; }
@@ -181,7 +183,9 @@
   #{{ header_id }} .eme-cart__recommendation-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 700; }
   #{{ header_id }} .eme-cart__recommendation-meta a { min-width: 0; }
   #{{ header_id }} .eme-cart__recommendation-meta strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
-  #{{ header_id }} .eme-cart__recommendation-meta small { flex: none; font-size: inherit; }
+  #{{ header_id }} .eme-cart__recommendation-meta small { flex: none; display: inline-flex; gap: 4px; font-size: inherit; }
+  #{{ header_id }} .eme-cart__recommendation-meta small s { color: rgb(0 0 0 / 20%); }
+  #{{ header_id }} .eme-cart__recommendation-sale { color: rgb(20 44 230); }
   #{{ header_id }} .eme-cart .eme-cart__recommendation-choice {
     width: 100%; min-height: 36px; margin-top: 8px; border: 1px solid #000; border-radius: 4px;
     font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase;

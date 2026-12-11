@@ -9,7 +9,7 @@
 {%- assign s = section.settings -%}
 <section
   class="bo-eme-gifts"
-  style="--gifts-bg: {{ s.background | default: '#ffffff' }}; --gifts-ink: {{ s.text_color | default: '#000000' }}; --gifts-tile: {{ s.card_background | default: '#efefef' }}; --gifts-scrim: {{ s.image_scrim | default: 40 | divided_by: 100.0 }}; --pt: {{ s.padding_top }}px; --pb: {{ s.padding_bottom }}px;"
+  style="--gifts-bg: {{ s.background | default: '#ffffff' }}; --gifts-ink: {{ s.text_color | default: '#000000' }}; --gifts-tile: {{ s.card_background | default: '#efefef' }}; --gifts-scrim: {{ s.image_scrim | default: 60 | at_least: 60 | divided_by: 100.0 }}; --pt: {{ s.padding_top }}px; --pb: {{ s.padding_bottom }}px;"
   aria-labelledby="BoEmeGifts-{{ section.id }}"
 >
   <div class="bo-eme-gifts__head">
@@ -84,8 +84,9 @@
     text-decoration: none;
   }
   .bo-eme-gifts__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
-  .bo-eme-gifts__scrim { position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgba(0, 0, 0, var(--gifts-scrim, 0.4)), transparent); }
-  .bo-eme-gifts__copy { position: absolute; left: 16px; right: 16px; bottom: 60px; display: grid; gap: 4px; }
+  /* Solid behind the copy and button, fading out above the price: white text stays at 4.5:1 or more. */
+  .bo-eme-gifts__scrim { position: absolute; inset: 35% 0 0; background: linear-gradient(to top, rgba(0, 0, 0, var(--gifts-scrim, 0.6)) 0, rgba(0, 0, 0, var(--gifts-scrim, 0.6)) 55%, rgba(0, 0, 0, 0)); }
+  .bo-eme-gifts__copy { position: absolute; left: 16px; right: 16px; bottom: 60px; display: grid; gap: 4px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
   .bo-eme-gifts__price { font-size: clamp(28px, 3.2vw, 48px); line-height: 0.95; font-weight: 700; letter-spacing: -0.04em; }
   .bo-eme-gifts__sub { font-size: 14px; line-height: 18px; font-weight: 500; }
   .bo-eme-gifts__button {
@@ -134,7 +135,7 @@
     { "type": "color", "id": "background", "label": "Fondo", "default": "#ffffff" },
     { "type": "color", "id": "text_color", "label": "Texto", "default": "#000000" },
     { "type": "color", "id": "card_background", "label": "Fondo de imagen", "default": "#efefef" },
-    { "type": "range", "id": "image_scrim", "label": "Sombra bajo el texto", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 40 },
+    { "type": "range", "id": "image_scrim", "label": "Sombra bajo el texto", "info": "Se aplica un mínimo de 60% para que el texto blanco sea legible sobre fotos claras.", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 60 },
     { "type": "range", "id": "padding_top", "label": "Margen superior", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 24 },
     { "type": "range", "id": "padding_bottom", "label": "Margen inferior", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 40 }
   ],

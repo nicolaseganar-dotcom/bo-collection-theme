@@ -86,7 +86,8 @@
   .bo-eme-display__frame:focus-visible { outline: 2px solid #000; outline-offset: -4px; }
   @media (max-width: 749px) {
     .bo-eme-display__frame { height: 520px; }
-    .bo-eme-display__title { font-size: clamp(56px, 17vw, 96px); }
+    /* Fit inside the 16px gutters at any phone width (one long word never touches the edges). */
+    .bo-eme-display__title { box-sizing: border-box; width: 100%; font-size: clamp(36px, 13.5vw, 96px); overflow-wrap: anywhere; }
   }
 {% endstylesheet %}
 

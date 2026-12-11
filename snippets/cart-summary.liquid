@@ -221,7 +221,7 @@
 
   {%- liquid
     capture total_price
-      render 'format-price', price: cart.total_price, type: 'plain', with_currency: settings.currency_code_enabled_cart_total
+      render 'format-price', price: cart.total_price, type: 'plain'
     endcapture
   -%}
 
@@ -230,7 +230,7 @@
       class="cart-totals__item cart-totals__total"
       role="status"
     >
-      <span class="cart-totals__total-label cart-primary-typography">{{ 'content.cart_estimated_total' | t }}</span>
+      <span class="cart-totals__total-label cart-primary-typography">Total</span>
       <text-component
         ref="cartTotal"
         value="{{ total_price | strip_html }}"

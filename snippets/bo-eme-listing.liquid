@@ -82,6 +82,9 @@
   assign t_filter = s.text_filter | default: 'Filtrar'
   assign t_drawer_title = s.text_drawer_title | default: 'Filtrar y ordenar'
   assign t_sort = s.text_sort | default: 'Ordenar por'
+  assign t_sort_featured = s.text_sort_featured | default: 'Destacados'
+  assign all_alias = s.all_collection_alias | default: 'coleccion' | strip
+  assign current_handle = collection.handle | default: ''
   assign t_price_min = s.text_price_min | default: 'Desde ($)'
   assign t_price_max = s.text_price_max | default: 'Hasta ($)'
   assign t_reset = s.text_reset | default: 'Borrar filtros'
@@ -168,6 +171,15 @@
               if link.active or link.current or link_path == request.path
                 assign pill_active = true
               endif
+              # /collections/all and the merchant's "whole catalog" collection are the same page for shoppers.
+              if link_path contains '/collections/' and all_alias != blank
+                assign pill_handle = link_path | split: '/collections/' | last
+                if current_handle == 'all' and pill_handle == all_alias
+                  assign pill_active = true
+                elsif current_handle == all_alias and pill_handle == 'all'
+                  assign pill_active = true
+                endif
+              endif
             -%}
             <a class="bo-eme-listing__pill{% if pill_active %} bo-eme-listing__pill--active{% endif %}" href="{{ link.url | escape }}"{% if pill_active %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
           {%- endfor -%}
@@ -194,6 +206,15 @@
               if pill_path == request.path
                 assign pill_active = true
               endif
+              # /collections/all and the merchant's "whole catalog" collection are the same page for shoppers.
+              if pill_path contains '/collections/' and all_alias != blank
+                assign pill_handle = pill_path | split: '/collections/' | last
+                if current_handle == 'all' and pill_handle == all_alias
+                  assign pill_active = true
+                elsif current_handle == all_alias and pill_handle == 'all'
+                  assign pill_active = true
+                endif
+              endif
             -%}
             <a class="bo-eme-listing__pill{% if pill_active %} bo-eme-listing__pill--active{% endif %}" href="{{ pill_url | escape }}"{% if pill_active %} aria-current="page"{% endif %} {{ block.shopify_attributes }}>{{ pill_label | escape }}</a>
           {%- endfor -%}
@@ -206,12 +227,12 @@
     <div class="bo-eme-tools bo-eme-tools--bar" data-bo-tools>{{ tools }}</div>
   </div>
 
-  <div class="bo-eme-listing__results" data-bo-results aria-live="polite" aria-busy="false">
+  <div class="bo-eme-listing__results" data-bo-results aria-busy="false">
     <div class="bo-eme-listing__titlebar">
-      <h1 class="bo-eme-heading bo-eme-listing__title">
-        {{ title | escape }}
-        <span class="bo-eme-listing__count">{{ 'bo_conversion.collection_results' | t: count: total }}</span>
-      </h1>
+      <div class="bo-eme-listing__heading">
+        <h1 class="bo-eme-heading bo-eme-listing__title">{{ title | escape }}</h1>
+        <p class="bo-eme-listing__count" role="status" data-bo-count>{{ 'bo_conversion.collection_results' | t: count: total }}</p>
+      </div>
       <div class="bo-eme-tools bo-eme-tools--title">{{ tools }}</div>
     </div>
 
@@ -309,7 +330,7 @@
                 {%- for option in results.sort_options -%}
                   <label class="bo-eme-drawer__radio">
                     <input type="radio" name="sort_by" value="{{ option.value | escape }}"{% if option.value == sort_by %} checked{% endif %}>
-                    <span>{{ option.name | escape }}</span>
+                    <span>{% if option.value == 'manual' %}{{ t_sort_featured | escape }}{% else %}{{ option.name | escape }}{% endif %}</span>
                   </label>
                 {%- endfor -%}
               </div>
@@ -348,14 +369,14 @@
               {%- else -%}
                 <div class="bo-eme-drawer__options bo-eme-drawer__options--{{ f_kind }}">
                   {%- for value in filter.values -%}
-                    {%- if value.count == 0 and value.active == false -%}{%- continue -%}{%- endif -%}
-                    <label class="bo-eme-drawer__choice bo-eme-drawer__choice--{{ f_kind }}">
+                    {%- comment -%} Values with no results stay in the DOM (hidden) so live filter updates can sync counts in place. {%- endcomment -%}
+                    <label class="bo-eme-drawer__choice bo-eme-drawer__choice--{{ f_kind }}"{% if value.count == 0 and value.active == false %} hidden{% endif %}>
                       <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}"{% if value.active %} checked{% endif %}>
                       {%- if f_kind == 'color' -%}
                         <span class="bo-eme-drawer__swatch" aria-hidden="true" style="--dot: {% if value.swatch.color != blank %}{{ value.swatch.color }}{% else %}{% render 'bo-eme-color', name: value.label %}{% endif %};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 48 }});{% endif %}"></span>
                       {%- endif -%}
                       <span class="bo-eme-drawer__choice-label">{{ value.label | escape }}</span>
-                      {%- if f_kind == 'list' or f_kind == 'color' -%}<span class="bo-eme-drawer__choice-count">{{ value.count }}</span>{%- endif -%}
+                      {%- if f_kind == 'list' or f_kind == 'color' -%}<span class="bo-eme-drawer__choice-count" data-bo-facet-count>{{ value.count }}</span>{%- endif -%}
                     </label>
                   {%- endfor -%}
                 </div>
@@ -519,7 +540,9 @@
     gap: 12px;
     padding: 16px 16px 16px;
   }
-  .bo-eme-listing__count { margin-left: 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: -0.06px; opacity: 0.4; white-space: nowrap; }
+  .bo-eme-listing__heading { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
+  .bo-eme-listing__heading .bo-eme-listing__title { margin: 0; }
+  .bo-eme-listing__count { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: -0.06px; opacity: 0.4; white-space: nowrap; }
   .bo-eme-listing__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; padding: 0 16px; list-style: none; }
   .bo-eme-listing__chip,
   .bo-eme-listing__clear {
@@ -591,7 +614,8 @@
     .bo-eme-tools__filter-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .bo-eme-tools__count { position: absolute; top: -4px; right: -4px; }
     .bo-eme-listing__titlebar { padding-top: 12px; }
-    .bo-eme-listing__count { display: block; margin: 4px 0 0; }
+    .bo-eme-listing__heading { display: block; }
+    .bo-eme-listing__count { margin: 4px 0 0; }
   }
 
   /* ---- filter drawer ---- */
@@ -636,6 +660,7 @@
   .bo-eme-drawer__choice:has(input:checked) { background: #000; color: #fff; }
   .bo-eme-drawer__choice:has(input:focus-visible) { outline: 2px solid #000; outline-offset: 2px; }
   .bo-eme-drawer__choice--size { justify-content: center; min-width: 40px; }
+  .bo-eme-drawer__choice[hidden] { display: none; }
   .bo-eme-drawer__choice-count { font-weight: 500; opacity: 0.5; }
   .bo-eme-drawer__swatch {
     width: 12px;

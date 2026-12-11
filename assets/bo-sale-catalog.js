@@ -7,7 +7,7 @@ if (!customElements.get('bo-sale-catalog')) {
       this.tools = this.querySelector('[data-tools]');
       if (!this.tools) return;
       this.tools.hidden = false;
-      this.querySelector('[data-photo-tools]').hidden = !this.querySelector('.bo-eme-card__img--alt');
+      this.querySelector('[data-photo-tools]').hidden = !this.querySelector('.bo-eme-card__img--product');
       this.cards = [...this.querySelectorAll('.bo-offer')];
       this.filters = [...this.querySelectorAll('.bo-offers__filters a, .bo-offers__percentages a')];
       this.compact = window.matchMedia('(max-width: 749px)');

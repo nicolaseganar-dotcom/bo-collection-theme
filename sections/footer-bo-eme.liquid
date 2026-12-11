@@ -165,15 +165,15 @@
     </div>
     <div class="bo-footer__mobile-nav" data-bo-accordions>
       <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
-        <summary>{{ section.settings.mobile_general_title | escape }}</summary>
+        <summary>{{ section.settings.desktop_general_title | escape }}</summary>
         {{ bo_general | strip }}
       </details>
       <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
-        <summary>{{ section.settings.mobile_policies_title | escape }}</summary>
+        <summary>{{ section.settings.desktop_policies_title | escape }}</summary>
         {{ bo_policies | strip }}
       </details>
       <details{% if section.settings.single_open_mobile %} name="{{ footer_id }}-nav"{% endif %}>
-        <summary>{{ section.settings.mobile_social_title | escape }}</summary>
+        <summary>{{ section.settings.desktop_social_title | escape }}</summary>
         {{ bo_social | strip }}
       </details>
     </div>
@@ -616,38 +616,21 @@
     {
       "type": "text",
       "id": "desktop_policies_title",
-      "label": "Políticas desktop",
+      "label": "Título columna políticas",
+      "info": "Se usa en desktop y en el acordeón móvil.",
       "default": "POLÍTICAS"
     },
     {
       "type": "text",
       "id": "desktop_general_title",
-      "label": "General desktop",
+      "label": "Título columna general",
       "default": "GENERAL"
     },
     {
       "type": "text",
       "id": "desktop_social_title",
-      "label": "Redes desktop",
+      "label": "Título columna redes",
       "default": "RRSS"
-    },
-    {
-      "type": "text",
-      "id": "mobile_general_title",
-      "label": "Título móvil uno",
-      "default": "BOCOLLECTION"
-    },
-    {
-      "type": "text",
-      "id": "mobile_policies_title",
-      "label": "Título móvil dos",
-      "default": "POLÍTICAS"
-    },
-    {
-      "type": "text",
-      "id": "mobile_social_title",
-      "label": "Título móvil tres",
-      "default": "SOCIAL"
     },
     {
       "type": "checkbox",

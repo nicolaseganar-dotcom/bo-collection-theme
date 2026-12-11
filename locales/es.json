@@ -631,5 +631,15 @@
       "change_label": "Cambiar zona de envío",
       "checkout_note": "Tarifa final con tu dirección."
     }
+  },
+  "bo_card": {
+    "add": "Añadir",
+    "add_product": "Añadir {{ title }} al carrito",
+    "add_size": "Añadir talla {{ size }}",
+    "save": "Guardar {{ title }}",
+    "unsave": "Quitar {{ title }} de guardados",
+    "colors": "Colores",
+    "view_all_colors": "Ver los {{ count }} colores",
+    "add_error": "No pudimos añadir el producto. Inténtalo de nuevo."
   }
 }

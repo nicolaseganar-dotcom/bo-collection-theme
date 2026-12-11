@@ -34,10 +34,48 @@
   </div>
 </div>
 
+{%- liquid
+  assign bo_404_collection = section.settings.suggestions_collection
+  if bo_404_collection == blank or bo_404_collection.products_count == 0
+    assign bo_404_collection = collections['mas-vendidos']
+  endif
+  if bo_404_collection == blank or bo_404_collection.products_count == 0
+    assign bo_404_collection = collections.all
+  endif
+  assign bo_404_limit = section.settings.suggestions_count
+-%}
+{%- if section.settings.suggestions_heading != blank and bo_404_collection.products_count > 0 -%}
+  <section class="bo-404-suggestions bo-eme-scope" aria-labelledby="bo-404-suggestions-{{ section.id }}">
+    <h2 id="bo-404-suggestions-{{ section.id }}" class="bo-eme-heading">{{ section.settings.suggestions_heading | escape }}</h2>
+    <ul class="bo-eme-grid bo-404-suggestions__grid" role="list">
+      {%- for item in bo_404_collection.products limit: bo_404_limit -%}
+        {%- liquid
+          assign audiences = item.collections | map: 'handle'
+          assign card_ctx = 'general'
+          if audiences contains 'mujer'
+            assign card_ctx = 'mujer'
+          elsif audiences contains 'hombre'
+            assign card_ctx = 'hombre'
+          endif
+        -%}
+        <li>
+          {%- render 'bo-eme-card', card_product: item, context: card_ctx, index: forloop.index, sizes: '(min-width: 750px) 25vw, 50vw', id_suffix: section.id -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </section>
+  <script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>
+{%- endif -%}
+
 {% comment %} The BO header is fixed and overlays the page; keep this section's first heading below it. {% endcomment %}
 {% style %}
   body:has(.eme-header--fixed) main > #shopify-section-{{ section.id }}:first-child {
     padding-block-start: 96px;
+  }
+  #shopify-section-{{ section.id }} .bo-404-suggestions { padding: 48px var(--bo-eme-gutter, 16px) 64px; }
+  #shopify-section-{{ section.id }} .bo-404-suggestions__grid { margin: 16px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 749px) {
+    #shopify-section-{{ section.id }} .bo-404-suggestions__grid { --bo-cols: 2; }
   }
 {% endstyle %}
 
@@ -197,6 +235,31 @@
       "step": 1,
       "unit": "px",
       "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Sugerencias"
+    },
+    {
+      "type": "text",
+      "id": "suggestions_heading",
+      "label": "Título",
+      "default": "Descubre algo nuevo"
+    },
+    {
+      "type": "collection",
+      "id": "suggestions_collection",
+      "label": "Colección",
+      "info": "Sin colección se usan los más vendidos."
+    },
+    {
+      "type": "range",
+      "id": "suggestions_count",
+      "label": "Productos",
+      "min": 4,
+      "max": 12,
+      "step": 4,
+      "default": 4
     }
   ]
 }

@@ -54,7 +54,8 @@
   .eme-header .bo-header-express:hover span { text-decoration: underline; text-underline-offset: 3px; }
   .eme-header .bo-express-popover {
     position: fixed;
-    inset: max(50px, calc(env(safe-area-inset-top) + 36px)) 16px auto auto;
+    /* Set on open by bo-header-controller.js: below the bar, aligned to the trigger. */
+    inset: var(--bo-express-top, 112px) auto auto var(--bo-express-left, 16px);
     box-sizing: border-box;
     width: min(310px, calc(100vw - 32px));
     margin: 0;

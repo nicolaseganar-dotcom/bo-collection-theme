@@ -89,6 +89,45 @@
     assign alt_image = blank
   endif
 
+  # "Product" view: the flat garment shot. Metafield custom.card_product first; otherwise the
+  # first image whose alt text describes the garment laid flat ("prenda extendida",
+  # "extendido"), preferring the front view. Without one the card keeps its model photo.
+  assign product_image = card_product.metafields.custom.card_product.value
+  assign product_image = product_image.preview_image | default: product_image
+  if product_image == blank and card_variant.featured_image == blank
+    for media in card_product.media
+      if media.media_type != 'image'
+        continue
+      endif
+      assign media_alt = media.alt | downcase
+      if media_alt contains 'extendid' and media_alt contains 'delanter'
+        assign product_image = media.preview_image
+        break
+      endif
+    endfor
+    if product_image == blank
+      for media in card_product.media
+        if media.media_type != 'image'
+          continue
+        endif
+        assign media_alt = media.alt | downcase
+        if media_alt contains 'extendid'
+          assign product_image = media.preview_image
+          break
+        endif
+      endfor
+    endif
+  endif
+  if product_image.src == primary_image.src
+    assign product_image = blank
+  endif
+  assign product_is_alt = false
+  assign alt_class = 'bo-eme-card__img bo-eme-card__img--alt'
+  if product_image != blank and product_image.src == alt_image.src
+    assign product_is_alt = true
+    assign alt_class = alt_class | append: ' bo-eme-card__img--product'
+  endif
+
   assign img_loading = 'lazy'
   assign img_priority = 'auto'
   if card_index <= eager_limit
@@ -193,7 +232,14 @@
 
   assign image_widths = '360, 540, 720, 900, 1200'
   assign title_id = 'BoEmeCardTitle-' | append: id_suffix | append: '-' | append: card_product.id | append: '-' | append: card_index
+  assign add_label = 'bo_card.add_product' | t: title: card_product.title
 -%}
+{%- comment -%} Strings for bo-eme-card.js, emitted once per grid (first card) instead of on every card. {%- endcomment -%}
+{%- if card_index == 1 -%}
+  <script type="application/json" data-bo-eme-card-i18n>
+    {"save": {{ 'bo_card.save' | t: title: '[title]' | json }}, "unsave": {{ 'bo_card.unsave' | t: title: '[title]' | json }}, "choose": {{ 'bo_conversion.choose_size' | t | json }}, "view": {{ 'bo_conversion.collection_view_product' | t | json }}, "close": {{ 'actions.close' | t | json }}, "error": {{ 'bo_card.add_error' | t | json }}}
+  </script>
+{%- endif -%}
 <article
   class="bo-eme-card{% unless card_product.available %} bo-eme-card--soldout{% endunless %}"
   data-bo-eme-card
@@ -227,8 +273,22 @@
               loading: 'lazy',
               decoding: 'async',
               alt: '',
-              class: 'bo-eme-card__img bo-eme-card__img--alt'
+              class: alt_class
           }}
+        {%- endif -%}
+        {%- comment -%} When the flat shot is the hover image, that tag carries --product too (no second download). {%- endcomment -%}
+        {%- if product_image != blank and product_is_alt == false -%}
+            {{
+              product_image
+              | image_url: width: 1200
+              | image_tag:
+                widths: image_widths,
+                sizes: img_sizes,
+                loading: 'lazy',
+                decoding: 'async',
+                alt: '',
+                class: 'bo-eme-card__img bo-eme-card__img--product'
+            }}
         {%- endif -%}
       {%- else -%}
         {{ 'product-1' | placeholder_svg_tag: 'bo-eme-card__img bo-eme-card__placeholder' }}
@@ -253,20 +313,20 @@
         data-product-image="{% if primary_image != blank %}{{ primary_image | image_url: width: 360 }}{% endif %}"
         data-product-price="{{ price_text | escape }}"
         aria-pressed="false"
-        aria-label="Guardar {{ card_product.title | escape }}"
+        aria-label="{{ 'bo_card.save' | t: title: card_product.title }}"
       >
         <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true" focusable="false"><path d="M1 1h10v11.6L6 9.4l-5 3.2z" fill="var(--bo-wl-fill, none)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       </button>
     {%- endif -%}
 
     {%- if quick_add_flag and card_product.available -%}
-      <div class="bo-eme-card__quick" data-bo-card-quick role="group" aria-label="Añadir {{ card_product.title | escape }} al carrito">
+      <div class="bo-eme-card__quick" data-bo-card-quick role="group" aria-label="{{ add_label }}">
         {%- if card_product.has_only_default_variant or size_index < 0 -%}
           <button type="button" class="bo-eme-card__size bo-eme-card__size--single" data-bo-card-add="{{ price_variant.id }}" {% unless price_variant.available %}disabled{% endunless %}>
-            Añadir
+            {{ 'bo_card.add' | t }}
           </button>
         {%- else -%}
-          <span class="bo-eme-card__quick-label" aria-hidden="true">Añadir</span>
+          <span class="bo-eme-card__quick-label" aria-hidden="true">{{ 'bo_card.add' | t }}</span>
           <div class="bo-eme-card__sizes">
             {%- for variant in card_product.variants -%}
               {%- liquid
@@ -281,7 +341,7 @@
                 class="bo-eme-card__size"
                 data-bo-card-add="{{ variant.id }}"
                 {% if color_index >= 0 %}data-color="{{ v_color | escape }}"{% endif %}
-                aria-label="Añadir talla {{ v_size | escape }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} ({{ 'products.product.sold_out' | t | downcase }}){% endunless %}"
+                aria-label="{{ 'bo_card.add_size' | t: size: v_size }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} ({{ 'products.product.sold_out' | t | downcase }}){% endunless %}"
                 {% unless variant.available %}disabled{% endunless %}
                 {% if v_color != selected_color %}hidden{% endif %}
               >{{ v_size | escape }}</button>
@@ -289,7 +349,7 @@
           </div>
         {%- endif -%}
       </div>
-      <button type="button" class="bo-eme-card__plus" data-bo-card-plus aria-haspopup="dialog" aria-label="Añadir {{ card_product.title | escape }} al carrito">
+      <button type="button" class="bo-eme-card__plus" data-bo-card-plus aria-haspopup="dialog" aria-label="{{ add_label }}">
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M6 0v12M0 6h12" stroke="currentColor" stroke-width="1.2"/></svg>
       </button>
     {%- endif -%}
@@ -316,7 +376,7 @@
     endif
   -%}
   {%- if color_option != blank and color_option.values.size > 1 -%}
-    <div class="bo-eme-card__dots" role="group" aria-label="Colores">
+    <div class="bo-eme-card__dots" role="group" aria-label="{{ 'bo_card.colors' | t }}">
       {%- for value in color_option.values limit: 6 -%}
         {%- liquid
           assign dot_variant = blank
@@ -349,11 +409,11 @@
         ></button>
       {%- endfor -%}
       {%- if color_option.values.size > 6 -%}
-        <a class="bo-eme-card__dot-more" href="{{ card_url | escape }}" aria-label="Ver los {{ color_option.values.size }} colores">+{{ color_option.values.size | minus: 6 }}</a>
+        <a class="bo-eme-card__dot-more" href="{{ card_url | escape }}" aria-label="{{ 'bo_card.view_all_colors' | t: count: color_option.values.size }}">+{{ color_option.values.size | minus: 6 }}</a>
       {%- endif -%}
     </div>
   {%- elsif siblings != blank and siblings.size > 1 -%}
-    <div class="bo-eme-card__dots" role="list" aria-label="Colores">
+    <div class="bo-eme-card__dots" role="list" aria-label="{{ 'bo_card.colors' | t }}">
       {%- for sibling in siblings limit: 6 -%}
         {%- liquid
           assign sibling_color = ''
@@ -445,12 +505,14 @@
     display: block;
   }
   .bo-eme-card__placeholder { fill: rgba(0, 0, 0, 0.25); }
-  .bo-eme-card__img--alt { display: none; }
+  .bo-eme-card__img--alt,
+  .bo-eme-card__img--product { display: none; }
   @media (hover: hover) and (pointer: fine) {
     .bo-eme-card:hover .bo-eme-card__img--alt { display: block; }
-    [data-image-mode='product'] .bo-eme-card:hover .bo-eme-card__img--alt { display: none; }
+    [data-image-mode='product'] .bo-eme-card:hover .bo-eme-card__img--alt:not(.bo-eme-card__img--product) { display: none; }
   }
-  [data-image-mode='product'] .bo-eme-card__img--alt { display: block; }
+  /* Product view: only cards with a real flat shot change; the rest keep the model photo. */
+  [data-image-mode='product'] .bo-eme-card__img--product { display: block; }
   .bo-eme-card--soldout .bo-eme-card__img { opacity: 0.55; }
 
   .bo-eme-card__badges {
@@ -666,6 +728,30 @@
     .bo-eme-card__dots { gap: 8px; }
     .bo-eme-card__dot::after { inset: -17px -4px; }
     [data-density-m='3'] .bo-eme-card__badges, [data-density-m='3'] .bo-eme-card__wishlist { display: none; }
+  }
+
+  /* Dense grids (6 per row on desktop, 3 on mobile): narrow cards, so names get two lines
+     and the price sits underneath; other densities keep the single EME line. */
+  @media (min-width: 750px) {
+    [data-density-d='6'] .bo-eme-card__info { display: block; }
+    [data-density-d='6'] .bo-eme-card__title { font-size: 12px; line-height: 16px; }
+    [data-density-d='6'] .bo-eme-card__price { margin-top: 2px; font-size: 12px; line-height: 16px; }
+    [data-density-d='6'] .bo-eme-card__title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+    }
+  }
+  @media (max-width: 749px) {
+    [data-density-m='3'] .bo-eme-card__title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+    }
   }
 
   /* ---- mobile quick-add sheet (built by bo-eme-card.js) ---- */

@@ -569,5 +569,15 @@
       "change_label": "Change delivery area",
       "checkout_note": "Final rate based on your delivery address."
     }
+  },
+  "bo_card": {
+    "add": "Add",
+    "add_product": "Add {{ title }} to cart",
+    "add_size": "Add size {{ size }}",
+    "save": "Save {{ title }}",
+    "unsave": "Remove {{ title }} from saved",
+    "colors": "Colors",
+    "view_all_colors": "View all {{ count }} colors",
+    "add_error": "We could not add this product. Please try again."
   }
 }

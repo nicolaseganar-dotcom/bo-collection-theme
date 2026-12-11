@@ -146,7 +146,7 @@ html:has(body.eme-header-lock) { overflow: hidden; }
   }
 
   .eme-header--reference :focus-visible {
-    outline: 2px solid currentColor !important;
+    outline: 2px solid #000 !important;
     outline-offset: 2px !important;
   }
 
@@ -190,13 +190,20 @@ html:has(body.eme-header-lock) { overflow: hidden; }
       width: 32px !important;
     }
 
-    .eme-header--reference .eme-header__desktop-nav :is(.eme-header__nav-link, .eme-header__nav-button):is(:hover, [aria-expanded="true"]) {
+    /* EME dims only the trigger whose mega menu is open; plain links keep their colour. */
+    .eme-header--reference .eme-header__desktop-nav [aria-expanded="true"]:is(.eme-header__nav-link, .eme-header__nav-button) {
       color: rgb(178 178 178) !important;
     }
 
     .eme-header--reference :is(.eme-header__panel--category, .eme-header__panel--shop, .eme-header__panel--collections) {
       left: var(--bo-panel-start, 0px) !important;
       max-width: calc(100% - var(--bo-panel-start, 0px)) !important;
+    }
+
+    /* The wide Colecciones panel spans the bar from its left edge (x = 16), like Hombre. */
+    .eme-header--reference .eme-header__panel--shop {
+      left: 0 !important;
+      max-width: 100% !important;
     }
 
     .eme-header--reference .eme-header__panel--category {
@@ -359,7 +366,8 @@ html:has(body.eme-header-lock) { overflow: hidden; }
       display: flex !important;
       align-items: center !important;
       min-height: 44px !important;
-      text-transform: none !important;
+      /* Menu titles arrive in mixed case ("COLECCIÓN MUJER", "Contacto"); one case for the whole list. */
+      text-transform: uppercase !important;
     }
 
     .eme-header--reference .eme-header__mobile-promo-grid {
@@ -422,6 +430,22 @@ html:has(body.eme-header-lock) { overflow: hidden; }
     .eme-header--reference .eme-header__ticker-track span[aria-hidden="true"] {
       display: none !important;
     }
+  }
+
+  /* Mobile menu glass: the header is a backdrop root, so blur alone cannot hide the hero.
+     Near-opaque cards + a denser veil keep the text behind illegible. */
+  @media (max-width: 1023px) {
+    .eme-header--reference .eme-header__drawer-backdrop {
+      background: rgb(240 240 240 / 92%) !important;
+      -webkit-backdrop-filter: blur(30px) !important;
+      backdrop-filter: blur(30px) !important;
+    }
+    .eme-header--reference .eme-header__drawer { --bo-panel-opacity: .94; }
+    .eme-header--reference .eme-header__drawer :is(.bo-header-tabpanel, .eme-header__mobile-secondary-links, .bo-header-tabs [role="tab"]) {
+      -webkit-backdrop-filter: blur(30px) !important;
+      backdrop-filter: blur(30px) !important;
+    }
+    .eme-header--reference .bo-header-tabs [role="tab"]:not([aria-selected="true"]) { background: rgb(255 255 255 / 80%) !important; }
   }
 }
 

@@ -73,6 +73,10 @@
         continue
       endif
     endif
+    case link.type
+      when 'page_link', 'policy_link', 'blog_link', 'article_link'
+        continue
+    endcase
     if eh_primary_titles contains eh_featured_key
       assign eh_featured_primary_count = eh_featured_primary_count | plus: 1
     else
@@ -220,6 +224,43 @@
   {% assign eh_first_tab = eh_first_tab | default: 'shop' %}
 {% endif %}
 
+{%- comment -%} Pages, policies and external links in the collections menu are help links, not categories. {%- endcomment -%}
+{%- liquid
+  assign eh_featured_help_indices = ''
+  for link in section.settings.featured_menu.links
+    assign eh_link_url = link.url | downcase
+    assign eh_is_help = false
+    case link.type
+      when 'page_link', 'policy_link', 'blog_link', 'article_link'
+        assign eh_is_help = true
+      when 'http_link'
+        unless eh_link_url contains '/collections' or eh_link_url contains '/products'
+          assign eh_is_help = true
+        endunless
+    endcase
+    if eh_is_help
+      assign eh_help_index = forloop.index0 | prepend: '|' | append: '|'
+      assign eh_featured_help_indices = eh_featured_help_indices | append: eh_help_index
+    endif
+  endfor
+-%}
+{%- capture eh_featured_help_links -%}
+  {%- for link in section.settings.featured_menu.links -%}
+    {%- assign eh_featured_index = forloop.index0 | prepend: '|' | append: '|' -%}
+    {%- if eh_featured_help_indices contains eh_featured_index -%}
+      <a class="eme-header__featured-category-link" href="{{ link.url | escape }}">{{ link.title | escape }}</a>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- capture eh_featured_help_group -%}
+  {%- if eh_featured_help_links != blank -%}
+    <div class="eme-header__featured-group eme-header__featured-group--categories eme-header__featured-group--help">
+      <p class="eme-header__menu-eyebrow">{{ section.settings.featured_help_label | default: 'Ayuda' | escape }}</p>
+      {{ eh_featured_help_links }}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
 {%- capture eh_featured_menu_markup -%}
   {% if section.settings.featured_menu != blank %}
     {% if eh_featured_primary_count > 0 or eh_featured_category_count == 0 and eh_featured_new_url != blank %}
@@ -246,12 +287,14 @@
           {% if eh_featured_new_duplicates contains eh_featured_index %}{% continue %}{% endif %}
           {% assign eh_featured_clean_title = link.title | remove: '[Nuevo]' | remove: '[NUEVO]' | remove: '[New]' | remove: '[NEW]' | strip %}
           {% assign eh_featured_key = eh_featured_clean_title | downcase %}
+          {% if eh_featured_help_indices contains eh_featured_index %}{% continue %}{% endif %}
           {% unless eh_primary_titles contains eh_featured_key %}
             <a class="{% if eh_featured_primary_count > 0 %}eme-header__featured-category-link{% else %}eme-header__featured-primary-link{% endif %}" href="{{ link.url | escape }}">{{ eh_featured_clean_title | escape }}</a>
           {% endunless %}
         {% endfor %}
       </div>
     {% endif %}
+    {{ eh_featured_help_group }}
   {% else %}
     <div class="eme-header__featured-group">
       <p class="eme-header__menu-eyebrow">{{ section.settings.featured_primary_label | default: 'Colecciones' | escape }}</p>
@@ -294,6 +337,7 @@
             {% if eh_featured_new_duplicates contains eh_featured_index %}{% continue %}{% endif %}
             {% assign eh_featured_clean_title = link.title | remove: '[Nuevo]' | remove: '[NUEVO]' | remove: '[New]' | remove: '[NEW]' | strip %}
             {% assign eh_featured_key = eh_featured_clean_title | downcase %}
+            {% if eh_featured_help_indices contains eh_featured_index %}{% continue %}{% endif %}
             {% unless eh_primary_titles contains eh_featured_key %}
               <a class="eme-header__featured-category-link" href="{{ link.url | escape }}">{{ eh_featured_clean_title | escape }}</a>
             {% endunless %}
@@ -301,6 +345,7 @@
         </div>
       </details>
     {% endif %}
+    {{ eh_featured_help_group }}
   {% else %}
     {{ eh_featured_menu_markup }}
   {% endif %}
@@ -435,7 +480,7 @@
     --bo-panel-opacity: {{ eh_panel_alpha }};
     --bo-ticker-bg: {{ section.settings.ticker_background | default: '#080808' }};
     --bo-ticker-fg: {{ section.settings.ticker_text_color | default: '#ffffff' }};
-    --bo-event-color: {{ section.settings.event_link_color | default: '#971c23' }};
+    --bo-event-color: {{ section.settings.event_link_color | default: '#142ce6' }};
   "
 >
   <script>
@@ -498,11 +543,68 @@
       {% # theme-check-disable TranslationKeyExists %}
       {% assign express_label = 'sections.header.express_header' | t %}
       {% # theme-check-enable TranslationKeyExists %}
-      <div class="eme-header__ticker">
+      {%- comment -%}
+        Christmas delivery countdown. Liquid renders the current phase server-side (no empty
+        flash, no CLS); bo-header-controller.js keeps it ticking. Phases: before the regions
+        cutoff -> xmas_message_before; until the RM cutoff -> xmas_message_rm; afterwards hidden.
+      {%- endcomment -%}
+      {%- liquid
+        assign eh_xmas_item = ''
+        assign eh_xmas_sr = ''
+        if section.settings.xmas_enabled and section.settings.xmas_cutoff_regiones != blank and section.settings.xmas_cutoff_rm != blank
+          assign eh_xmas_now = 'now' | date: '%s' | plus: 0
+          assign eh_xmas_regiones = section.settings.xmas_cutoff_regiones | date: '%s' | plus: 0
+          assign eh_xmas_rm = section.settings.xmas_cutoff_rm | date: '%s' | plus: 0
+          assign eh_xmas_message = ''
+          if eh_xmas_now < eh_xmas_regiones
+            assign eh_xmas_left = eh_xmas_regiones | minus: eh_xmas_now
+            assign eh_xmas_message = section.settings.xmas_message_before
+          elsif eh_xmas_now < eh_xmas_rm
+            assign eh_xmas_left = eh_xmas_rm | minus: eh_xmas_now
+            assign eh_xmas_message = section.settings.xmas_message_rm
+          endif
+          if eh_xmas_message != blank
+            assign eh_xmas_days = eh_xmas_left | divided_by: 86400
+            assign eh_xmas_hours = eh_xmas_left | modulo: 86400 | divided_by: 3600 | prepend: '0' | slice: -2, 2
+            assign eh_xmas_minutes = eh_xmas_left | modulo: 3600 | divided_by: 60 | prepend: '0' | slice: -2, 2
+            assign eh_xmas_seconds = eh_xmas_left | modulo: 60 | prepend: '0' | slice: -2, 2
+            if eh_xmas_days > 0
+              assign eh_xmas_time = eh_xmas_days | append: 'D ' | append: eh_xmas_hours | append: 'H ' | append: eh_xmas_minutes | append: 'M'
+            else
+              assign eh_xmas_time = eh_xmas_hours | append: 'H ' | append: eh_xmas_minutes | append: 'M ' | append: eh_xmas_seconds | append: 'S'
+            endif
+            assign eh_xmas_text = eh_xmas_message | replace: '{tiempo}', eh_xmas_time | upcase | escape
+            assign eh_xmas_item = '<b class="bo-ticker-xmas" data-bo-xmas aria-hidden="true">' | append: eh_xmas_text | append: ' · </b>'
+            assign eh_xmas_months = 'enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre' | split: ','
+            assign eh_xmas_rm_month = section.settings.xmas_cutoff_rm | slice: 5, 2 | plus: 0 | minus: 1
+            assign eh_xmas_regiones_month = section.settings.xmas_cutoff_regiones | slice: 5, 2 | plus: 0 | minus: 1
+            assign eh_xmas_rm_day = section.settings.xmas_cutoff_rm | slice: 8, 2 | plus: 0
+            assign eh_xmas_regiones_day = section.settings.xmas_cutoff_regiones | slice: 8, 2 | plus: 0
+            assign eh_xmas_rm_month_name = eh_xmas_months[eh_xmas_rm_month]
+            assign eh_xmas_regiones_month_name = eh_xmas_months[eh_xmas_regiones_month]
+            capture eh_xmas_sr
+              echo 'Pedidos para Navidad: RM hasta el ' | append: eh_xmas_rm_day | append: ' de ' | append: eh_xmas_rm_month_name
+              if eh_xmas_now < eh_xmas_regiones
+                echo ', regiones hasta el ' | append: eh_xmas_regiones_day | append: ' de ' | append: eh_xmas_regiones_month_name
+              endif
+              echo '. '
+            endcapture
+          endif
+        endif
+      -%}
+      <div
+        class="eme-header__ticker"
+        {% if section.settings.xmas_enabled %}
+          data-bo-xmas-regiones="{{ section.settings.xmas_cutoff_regiones | escape }}"
+          data-bo-xmas-rm="{{ section.settings.xmas_cutoff_rm | escape }}"
+          data-bo-xmas-before="{{ section.settings.xmas_message_before | escape }}"
+          data-bo-xmas-after="{{ section.settings.xmas_message_rm | escape }}"
+        {% endif %}
+      >
         {% if section.settings.match_eme_header %}<div class="bo-estudio-ticker-window">{% endif %}
         <div class="eme-header__ticker-track">
           {% for i in (1..8) %}
-            <span{% unless forloop.first %} aria-hidden="true"{% endunless %}>{% if section.settings.match_eme_header and settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' %}<b class="bo-ticker-express">{{ express_label | escape }} · </b>{% endif %}{{ section.settings.ticker_text | escape }}</span>
+            <span{% unless forloop.first %} aria-hidden="true"{% endunless %}>{% if forloop.first and eh_xmas_sr != blank %}<span class="eme-header__visually-hidden" data-bo-xmas-sr>{{ eh_xmas_sr | escape }}</span>{% endif %}{{ eh_xmas_item }}{% if section.settings.match_eme_header and settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' %}<b class="bo-ticker-express">{{ express_label | escape }} · </b>{% endif %}{{ section.settings.ticker_text | escape }}</span>
           {% endfor %}
         </div>
         {% if section.settings.match_eme_header %}
@@ -1047,22 +1149,35 @@
             </div>
             <div class="eme-header__search-products-grid">
               {%- for product in eh_search_products_collection.products limit: 8 -%}
-                {%- assign search_variant = product.selected_or_first_available_variant -%}
+                {%- liquid
+                  assign search_variant = product.selected_or_first_available_variant
+                  assign search_on_sale = false
+                  assign search_pct = 0
+                  if search_variant.compare_at_price > search_variant.price
+                    assign search_on_sale = true
+                    assign search_pct = search_variant.compare_at_price | minus: search_variant.price | times: 100.0 | divided_by: search_variant.compare_at_price | round
+                  endif
+                  capture search_price_text
+                    render 'format-price', price: search_variant.price, type: 'plain'
+                  endcapture
+                  assign search_price_text = search_price_text | strip
+                -%}
                 <article class="eme-header__search-product-card">
                   <a class="eme-header__search-product-image" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
-                    {%- if section.settings.search_card_badge != blank -%}<em>{{ section.settings.search_card_badge | escape }}</em>{%- endif -%}
+                    {%- if search_on_sale and search_pct > 0 and product.available -%}<em class="eme-header__search-product-badge--sale">{{ search_pct }}% OFF</em>{%- elsif section.settings.search_card_badge != blank -%}<em>{{ section.settings.search_card_badge | escape }}</em>{%- endif -%}
                     {%- if product.featured_image != blank -%}
                       {{ product.featured_image | image_url: width: 448 | image_tag: widths: '224,336,448', sizes: '224px', loading: 'lazy', alt: '' }}
                     {%- endif -%}
                   </a>
-                  <button type="button" class="eme-header__search-save" data-eme-wishlist-toggle data-product-handle="{{ product.handle | escape }}" data-product-title="{{ product.title | escape }}" data-product-url="{{ product.url }}" data-product-image="{% if product.featured_image != blank %}{{ product.featured_image | image_url: width: 360 }}{% endif %}" data-product-price="{{ search_variant.price | money | escape }}" aria-pressed="false" aria-label="Guardar {{ product.title | escape }}">{{ eh_search_heart }}</button>
+                  <button type="button" class="eme-header__search-save" data-eme-wishlist-toggle data-product-handle="{{ product.handle | escape }}" data-product-title="{{ product.title | escape }}" data-product-url="{{ product.url }}" data-product-image="{% if product.featured_image != blank %}{{ product.featured_image | image_url: width: 360 }}{% endif %}" data-product-price="{{ search_price_text | escape }}" aria-pressed="false" aria-label="Guardar {{ product.title | escape }}">{{ eh_search_heart }}</button>
                   <a class="eme-header__search-product-meta" href="{{ product.url }}">
                     <strong>{{ product.title | escape }}</strong>
                     <small class="eme-header__search-product-price">
-                      {%- if search_variant.compare_at_price > search_variant.price -%}
-                        <span class="eme-header__search-product-sale">{{ search_variant.price | money }}</span>
+                      {%- if search_on_sale -%}
+                        <s class="eme-header__search-product-compare"><span class="eme-header__visually-hidden">{{ 'content.price_regular' | t }} </span>{% render 'format-price', price: search_variant.compare_at_price, type: 'plain' %}</s>
+                        <span class="eme-header__search-product-sale"><span class="eme-header__visually-hidden">{{ 'content.price_sale' | t }} </span>{{ search_price_text }}</span>
                       {%- else -%}
-                        {{ search_variant.price | money }}
+                        {{ search_price_text }}
                       {%- endif -%}
                     </small>
                   </a>
@@ -1312,7 +1427,8 @@
         {% if section.settings.match_eme_header and section.settings.about_label != blank %}
           <a href="{{ section.settings.about_url | default: routes.root_url }}">{{ section.settings.about_label | escape }}</a>
         {% endif %}
-        {% if section.settings.archive_label != blank %}
+        {%- comment -%} The category tabs already carry the seasonal link; only list it here when there are no tabs. {%- endcomment -%}
+        {% if section.settings.archive_label != blank and eh_men_content == blank and eh_women_content == blank %}
           <a class="bo-event-link" href="{{ section.settings.archive_url | default: routes.all_products_collection_url }}">{{ section.settings.archive_label | escape }}</a>
         {% endif %}
 
@@ -1535,6 +1651,7 @@
 
     <div class="eme-cart__visually-hidden" data-eme-cart-live role="status" aria-live="polite" aria-atomic="true"></div>
     <script type="application/json" data-eme-cart-state>{{ cart | json | replace: '</', '<\/' }}</script>
+    <script type="application/json" data-eme-cart-compare>{ {%- for item in cart.items -%}{{ item.variant_id | append: '' | json }}:{{ item.variant.compare_at_price | default: 0 | json }}{% unless forloop.last %},{% endunless %}{%- endfor -%} }</script>
     <script type="application/json" data-eme-cart-preorder-tags>{% capture eh_preorder_tags %}{% assign eh_preorder_separator = '' %}{% for item in cart.items %}{% if item.product != blank %}{{ eh_preorder_separator }}{{ item.product.id | append: '' | json }}:{{ item.product.tags | join: ',' | downcase | json }}{% assign eh_preorder_separator = ',' %}{% endif %}{% endfor %}{% endcapture %}{ {{ eh_preorder_tags | replace: '</', '<\/' }} }</script>
     {% if section.settings.show_cart_recommendations %}
       {% assign eh_cart_seed = section.settings.cart_recommended_products | default: section.settings.cart_recommendations_collection.products %}
@@ -1549,7 +1666,7 @@
             ,"curated":[
           {% endif %}
           {% for rec_product in eh_products limit: 20 %}
-            {"id":{{ rec_product.id | json }},"handle":{{ rec_product.handle | json }},"title":{{ rec_product.title | json | replace: '</', '<\/' }},"url":{{ rec_product.url | json | replace: '</', '<\/' }},"type":{{ rec_product.type | json | replace: '</', '<\/' }},"tags":{{ rec_product.tags | json | replace: '</', '<\/' }},"price":{{ rec_product.price | json }},"price_min":{{ rec_product.price_min | json }},"price_max":{{ rec_product.price_max | json }},"price_varies":{{ rec_product.price_varies | json }},"available":{{ rec_product.available | json }},"gift_card":{{ rec_product.gift_card? | json }},"requires_selling_plan":{{ rec_product.requires_selling_plan | json }},"options":{{ rec_product.options | json | replace: '</', '<\/' }},"image":{% if rec_product.featured_image != blank %}{{ rec_product.featured_image | image_url: width: 360 | json }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
+            {"id":{{ rec_product.id | json }},"handle":{{ rec_product.handle | json }},"title":{{ rec_product.title | json | replace: '</', '<\/' }},"url":{{ rec_product.url | json | replace: '</', '<\/' }},"type":{{ rec_product.type | json | replace: '</', '<\/' }},"tags":{{ rec_product.tags | json | replace: '</', '<\/' }},"price":{{ rec_product.price | json }},"price_min":{{ rec_product.price_min | json }},"compare_at_price_min":{{ rec_product.compare_at_price_min | json }},"price_max":{{ rec_product.price_max | json }},"price_varies":{{ rec_product.price_varies | json }},"available":{{ rec_product.available | json }},"gift_card":{{ rec_product.gift_card? | json }},"requires_selling_plan":{{ rec_product.requires_selling_plan | json }},"options":{{ rec_product.options | json | replace: '</', '<\/' }},"image":{% if rec_product.featured_image != blank %}{{ rec_product.featured_image | image_url: width: 360 | json }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
           {% endfor %}
           ]
         {% endfor %}
@@ -1771,6 +1888,44 @@
       "default": "ENVÍOS A TODO CHILE · SIEMPRE AGRADECIDOS"
     },
     {
+      "type": "header",
+      "content": "Navidad"
+    },
+    {
+      "type": "checkbox",
+      "id": "xmas_enabled",
+      "label": "Cuenta regresiva de Navidad en el ticker",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "xmas_cutoff_regiones",
+      "label": "Cierre regiones",
+      "info": "Fecha ISO con zona horaria de Chile, p. ej. 2026-12-19T23:59:00-03:00.",
+      "default": "2026-12-19T23:59:00-03:00"
+    },
+    {
+      "type": "text",
+      "id": "xmas_cutoff_rm",
+      "label": "Cierre RM",
+      "info": "Después de esta fecha la cuenta regresiva se oculta.",
+      "default": "2026-12-22T23:59:00-03:00"
+    },
+    {
+      "type": "text",
+      "id": "xmas_message_before",
+      "label": "Mensaje antes del cierre de regiones",
+      "info": "{tiempo} se reemplaza por la cuenta regresiva.",
+      "default": "COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD · RM HASTA EL 22/12 · REGIONES HASTA EL 19/12"
+    },
+    {
+      "type": "text",
+      "id": "xmas_message_rm",
+      "label": "Mensaje solo RM",
+      "info": "Se muestra entre el cierre de regiones y el de RM. {tiempo} se reemplaza por la cuenta regresiva.",
+      "default": "SOLO RM: COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD"
+    },
+    {
       "type": "color",
       "id": "ticker_background",
       "label": "Color de fondo del ticker",
@@ -1787,8 +1942,8 @@
       "type": "color",
       "id": "event_link_color",
       "label": "Color del enlace de temporada",
-      "info": "Se aplica al enlace de temporada del menú (texto y link de archivo).",
-      "default": "#971c23"
+      "info": "Se aplica al enlace de temporada en la barra, los menús desplegables y el menú móvil.",
+      "default": "#142ce6"
     },
     {
       "type": "image_picker",
@@ -2274,6 +2429,13 @@
       "id": "featured_category_label",
       "label": "Título grupo de categorías",
       "default": "Categorías"
+    },
+    {
+      "type": "text",
+      "id": "featured_help_label",
+      "label": "Título grupo de ayuda",
+      "info": "Páginas, políticas y enlaces externos del menú se muestran en este grupo.",
+      "default": "Ayuda"
     }
   ],
   "blocks": [

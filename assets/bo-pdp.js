@@ -337,7 +337,7 @@
       priceRow?.classList.toggle('is-sale', sale);
       const badge = priceRow?.querySelector('[data-bo-saving]');
       if (badge) {
-        const percent = sale ? Math.round(100 * (resource.compareAtPrice - resource.price) / resource.compareAtPrice) : 0;
+        const percent = sale && currentVariant?.available ? Math.round(100 * (resource.compareAtPrice - resource.price) / resource.compareAtPrice) : 0;
         badge.hidden = percent < 1;
         const label = percent > 0 ? percent + '% OFF' : '';
         if (badge.textContent !== label) badge.textContent = label;
@@ -768,6 +768,8 @@
     const thumbItems = [...gallery.querySelectorAll('[data-gallery-thumb]')];
     const slideIndex = new Map(slideItems.map((slide, i) => [String(slide.dataset.mediaId), i]));
     let currentIndex = -1;
+    let visibleIndex = -1;
+    let showToken = 0;
     const stage = gallery.querySelector('[data-gallery-stage]');
     const counter = gallery.querySelector('[data-gallery-count]');
     const thumbsById = new Map(thumbItems.map(thumb => [String(thumb.dataset.mediaId), thumb]));
@@ -820,17 +822,50 @@
       if (visible) slide.querySelectorAll('img').forEach(revealImage);
       else if (wasActive) pause(slide);
     }
+    const mainImage = slide => slide?.querySelector('img.eme-pdp__main-image') || null;
+    // Starts the download of a hidden slide's image (hover/focus on its thumbnail,
+    // neighbours of the visible slide) so switching does not show an empty frame.
+    function warm(index) {
+      const image = mainImage(slideItems[index]);
+      if (image && image.loading !== 'eager') revealImage(image);
+    }
+    function warmNeighbours(index) {
+      if (slideItems.length < 2) return;
+      warm((index + 1) % slideItems.length);
+      warm((index - 1 + slideItems.length) % slideItems.length);
+    }
+    function swapTo(index) {
+      if (visibleIndex === index) return;
+      if (visibleIndex >= 0) setSlideVisible(slideItems[visibleIndex], false);
+      setSlideVisible(slideItems[index], true);
+      visibleIndex = index;
+      warmNeighbours(index);
+    }
     function show(mediaId, scroll = false) {
       if (!slideItems.length) return;
       let index = slideIndex.has(String(mediaId)) ? slideIndex.get(String(mediaId)) : -1;
       if (index < 0) index = currentIndex >= 0 ? currentIndex : Math.max(0, slideItems.findIndex(slide => slide.classList.contains('is-active')));
       if (currentIndex === -1) {
         slideItems.forEach((slide, position) => setSlideVisible(slide, position === index));
+        visibleIndex = index;
+        if ('requestIdleCallback' in window) requestIdleCallback(() => { if (!signal.aborted) warmNeighbours(visibleIndex); }, { timeout: 3000 });
       } else if (index !== currentIndex) {
-        setSlideVisible(slideItems[currentIndex], false);
-        setSlideVisible(slideItems[index], true);
+        // Keep the previous image on screen until the next one has loaded (max 2.5s).
+        const token = ++showToken;
+        const image = mainImage(slideItems[index]);
+        const commit = () => { if (token === showToken && !signal.aborted) swapTo(index); };
+        if (image && !(image.complete && image.naturalWidth > 0)) {
+          revealImage(image);
+          // decode() can stall for images inside a display:none slide, so wait for load/error.
+          const loaded = new Promise(resolve => {
+            image.addEventListener('load', resolve, { once: true, signal });
+            image.addEventListener('error', resolve, { once: true, signal });
+          });
+          Promise.race([loaded, new Promise(resolve => setTimeout(resolve, 2500))]).then(commit, commit);
+        } else commit();
       } else if (!gallery.dataset.galleryReady) {
         setSlideVisible(slideItems[index], true);
+        visibleIndex = index;
       }
       if (currentIndex !== index || !gallery.dataset.galleryReady) {
         thumbItems.forEach(thumb => {
@@ -895,6 +930,12 @@
       }, { passive: true });
       on(stage, 'pointercancel', () => { touch = null; ignoreClickUntil = performance.now() + 650; }, { passive: true });
     }
+    const warmFromThumb = event => {
+      const thumb = event.target instanceof Element ? event.target.closest('[data-gallery-thumb]') : null;
+      if (thumb && slideIndex.has(String(thumb.dataset.mediaId))) warm(slideIndex.get(String(thumb.dataset.mediaId)));
+    };
+    on(gallery, 'pointerover', warmFromThumb, { passive: true });
+    on(gallery, 'focusin', warmFromThumb);
     on(root, 'eme:pdp:show-media', event => show(event.detail?.mediaId, Boolean(event.detail?.scroll)));
     show(slideItems.find(slide => slide.classList.contains('is-active'))?.dataset.mediaId);
     gallery.dataset.galleryReady = 'true';

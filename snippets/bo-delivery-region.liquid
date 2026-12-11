@@ -22,7 +22,7 @@
         {% unless is_preorder %}<strong>{{ 'bo_conversion.dispatch_label' | t }}</strong>{% endunless %}
         <p>{{ 'bo_conversion.dispatch_details' | t }}</p>
       {% else %}
-        <p class="bo-delivery-region__note">{{ 'bo_conversion.delivery_region.checkout_note' | t }}</p>
+        <p class="bo-delivery-region__note">Envío calculado al finalizar la compra.</p>
       {% endif %}
     </div>
     <div class="bo-delivery-region__ui">
@@ -51,13 +51,13 @@
         <div class="bo-delivery-region__note">
           <span class="bo-delivery-region__paid-note">{{ 'bo_conversion.delivery_region.rm_paid_note' | t }}</span>
           <span class="bo-delivery-region__discount-note">{{ 'bo_conversion.delivery_region.rm_discount_note' | t }}</span>
-          {{ 'bo_conversion.delivery_region.checkout_note' | t }}
+          Envío calculado al finalizar la compra.
         </div>
       {% endif %}
     </div>
   </bo-delivery-region>
 {%- elsif context == 'cart' -%}
-  <p class="bo-delivery-region__note">{{ 'bo_conversion.delivery_region.checkout_note' | t }}</p>
+  <p class="bo-delivery-region__note">Envío calculado al finalizar la compra.</p>
 {%- else -%}
   {% unless is_preorder %}<strong>{{ 'bo_conversion.dispatch_label' | t }}</strong>{% endunless %}
   <p>{{ 'bo_conversion.shipping_address_notice' | t }}</p>

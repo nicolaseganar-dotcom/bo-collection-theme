@@ -240,11 +240,14 @@
                       {%- if item.product.has_only_default_variant == false and item.item_components.size == 0 -%}
                         <dl class="cart-items__variants">
                           {%- for option in item.options_with_values -%}
+                            {%- assign bo_option_name = option.name | downcase -%}
                             <div class="cart-items__variant">
-                              <dt class="visually-hidden">{{ option.name }}:</dt>
+                              <dt>
+                                {%- if bo_option_name == 'size' or bo_option_name == 'talla' or bo_option_name == 'tamaño' -%}Talla{%- else -%}{{ option.name }}{%- endif -%}
+                              </dt>
                               <dd>
                                 {{- option.value -}}
-                                {%- if forloop.last != true %},&nbsp;{% endif -%}
+                                {%- if forloop.last != true %}&nbsp;·&nbsp;{% endif -%}
                               </dd>
                             </div>
                           {%- endfor -%}
@@ -304,7 +307,7 @@
                     <div>
                       {% if item.original_price != item.final_price %}
                         <span class="visually-hidden">{{ 'content.price_sale' | t }}</span>
-                        <span
+                        <span class="bo-cart__sale-price"
                           ><bdi>{%- render 'format-price', price: item.final_price, type: 'plain' -%}</bdi></span
                         >
                         <span class="visually-hidden">{{ 'content.price_regular' | t }}</span>
@@ -322,7 +325,7 @@
                           <span class="visually-hidden">{{ 'content.price' | t }}</span>
                         {% endif %}
 
-                        <span
+                        <span{% if item.variant.compare_at_price > item.original_price %} class="bo-cart__sale-price"{% endif %}
                           ><bdi>{%- render 'format-price', price: item.original_price, type: 'plain' -%}</bdi></span
                         >
 
@@ -371,8 +374,7 @@
                         hidden
                       {% endif %}
                     >
-                      {{- 'icon-delete.svg' | inline_asset_content -}}
-                      <span class="visually-hidden">{{ 'accessibility.remove' | t }}</span>
+                      Eliminar
                     </button>
                   </div>
                 </td>

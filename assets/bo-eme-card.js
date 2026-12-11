@@ -5,10 +5,29 @@
 
 const WISHLIST_KEY = 'eme_wishlist_v1';
 const root = () => window.Shopify?.routes?.root || '/';
-const lang = (document.documentElement.lang || 'es').toLowerCase();
-const T = lang.startsWith('en')
-  ? { add: 'Add', choose: 'Choose your size', view: 'View product', close: 'Close', added: 'Added to cart', error: 'We could not add this product. Please try again.', soldout: 'Sold out' }
-  : { add: 'Añadir', choose: 'Selecciona tu talla', view: 'Ver producto', close: 'Cerrar', added: 'Añadido al carrito', error: 'No pudimos añadir el producto. Inténtalo de nuevo.', soldout: 'Agotado' };
+
+// Translated strings come from the storefront locales: the first card of each grid renders
+// <script type="application/json" data-bo-eme-card-i18n> (snippets/bo-eme-card.liquid).
+let strings;
+const t = (key) => {
+  if (!strings) {
+    const source = document.querySelector('script[data-bo-eme-card-i18n]');
+    if (!source) return '';
+    try {
+      // The `t` filter HTML-escapes its output; decode entities (e.g. &#39;) back to plain text.
+      const decoder = document.createElement('textarea');
+      strings = Object.fromEntries(
+        Object.entries(JSON.parse(source.textContent)).map(([key, value]) => {
+          decoder.innerHTML = String(value);
+          return [key, decoder.value];
+        }),
+      );
+    } catch (_) {
+      strings = {};
+    }
+  }
+  return strings[key] || '';
+};
 
 /* ---------------- wishlist state (header owns storage + drawer) ---------------- */
 const savedHandles = () => {
@@ -24,8 +43,9 @@ const syncWishlist = (scope = document, handles) => {
   scope.querySelectorAll('.bo-eme-card [data-eme-wishlist-toggle]').forEach((button) => {
     const saved = set.has(button.dataset.productHandle);
     button.setAttribute('aria-pressed', String(saved));
-    const title = button.dataset.productTitle || '';
-    button.setAttribute('aria-label', saved ? `Quitar ${title} de guardados` : `Guardar ${title}`);
+    const label = t(saved ? 'unsave' : 'save');
+    // Without the strings, keep the server-rendered label rather than guessing a language.
+    if (label) button.setAttribute('aria-label', label.replace('[title]', button.dataset.productTitle || ''));
   });
 };
 
@@ -43,7 +63,7 @@ const addToCart = async (variantId, trigger) => {
       body: JSON.stringify({ items: [{ id: Number(variantId), quantity: 1 }] }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.description || data.message || T.error);
+    if (!response.ok) throw new Error(data.description || data.message || t('error'));
     const cart = await fetch(`${root()}cart.js`, { headers: { Accept: 'application/json' } }).then((r) => r.json());
     const sheet = trigger?.closest('dialog');
     if (sheet?.open) sheet.close();
@@ -51,7 +71,7 @@ const addToCart = async (variantId, trigger) => {
     document.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart } }));
     document.dispatchEvent(new CustomEvent('eme:cart:open', { detail: { cart, trigger } }));
   } catch (error) {
-    const message = error?.message || T.error;
+    const message = error?.message || t('error');
     if (status) status.textContent = message;
     else announce(message);
   } finally {
@@ -83,12 +103,16 @@ const getSheet = () => {
   sheet.innerHTML = `
     <div class="bo-eme-sheet__head">
       <div><p class="bo-eme-sheet__title" id="BoEmeSheetTitle"></p><p class="bo-eme-sheet__price"></p></div>
-      <button type="button" class="bo-eme-sheet__close" aria-label="${T.close}">×</button>
+      <button type="button" class="bo-eme-sheet__close" aria-label="">×</button>
     </div>
-    <p class="bo-eme-sheet__label">${T.choose}</p>
+    <p class="bo-eme-sheet__label"></p>
     <div class="bo-eme-sheet__sizes" role="group"></div>
     <p class="bo-eme-sheet__status" role="status"></p>
-    <a class="bo-eme-sheet__link" href="#">${T.view}</a>`;
+    <a class="bo-eme-sheet__link" href="#"></a>`;
+  // textContent / setAttribute keep translated text out of the HTML parser.
+  sheet.querySelector('.bo-eme-sheet__close').setAttribute('aria-label', t('close'));
+  sheet.querySelector('.bo-eme-sheet__label').textContent = t('choose');
+  sheet.querySelector('.bo-eme-sheet__link').textContent = t('view');
   sheet.querySelector('.bo-eme-sheet__close').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (event) => {
     // Only a click on the ::backdrop closes it (clicks on the sheet's own padding also target the dialog).
@@ -150,8 +174,8 @@ const selectColor = (card, dot) => {
       img.srcset = dot.dataset.srcset;
       img.src = dot.dataset.src;
     }
-    // The secondary image belongs to the default colour: hide it for the swapped colour.
-    card.querySelector('.bo-eme-card__img--alt')?.remove();
+    // The hover and flat-shot images belong to the default colour: drop them for the swapped colour.
+    card.querySelectorAll('.bo-eme-card__img--alt, .bo-eme-card__img--product').forEach((el) => el.remove());
   }
 };
 

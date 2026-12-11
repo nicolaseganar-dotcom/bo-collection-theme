@@ -173,6 +173,11 @@
           {% for media in product.media %}
             {% liquid
               assign is_active_thumb = false
+              # Thumbnails visible in the rail on first paint load eagerly (desktop rail shows ~11, mobile ~5).
+              assign thumbnail_loading = 'lazy'
+              if forloop.index <= 11
+                assign thumbnail_loading = 'eager'
+              endif
 
               if media.id == active_media_id or forloop.first and active_media_id == blank
                 assign is_active_thumb = true
@@ -191,9 +196,10 @@
                   media.preview_image
                   | image_url: width: 240
                   | image_tag:
-                    widths: '80, 120, 160, 240',
+                    widths: '64, 96, 128, 160, 192, 240',
                     sizes: '(max-width: 1023px) 46px, 64px',
-                    loading: 'lazy',
+                    loading: thumbnail_loading,
+                    fetchpriority: 'low',
                     decoding: 'async',
                     alt: ''
                 }}
@@ -296,7 +302,7 @@
         >
           {% if section.settings.show_saving_percent %}
             {% assign saving_percent = 0 %}
-            {% if selected_variant.compare_at_price > selected_variant.price %}
+            {% if selected_variant.compare_at_price > selected_variant.price and selected_variant.available %}
               {% assign saving_percent = selected_variant.compare_at_price | minus: selected_variant.price | times: 100.0 | divided_by: selected_variant.compare_at_price | round %}
             {% endif %}
             <span class="bo-pdp__saving" data-bo-saving{% if saving_percent < 1 %} hidden{% endif %}>{{ saving_percent }}% OFF</span>
@@ -471,8 +477,8 @@
               data-option-group
               data-option-index="{{ option_index }}"
               data-option-name="{{ option.name | escape }}"
+              aria-label="{{ option_display_label | escape }}"
             >
-              <legend class="visually-hidden">{{ option_display_label | escape }}</legend>
               <div class="eme-pdp__option-head">
                 <span class="eme-pdp__option-label" aria-hidden="true">{{ option_display_label | escape }}</span>
                 {% if is_size_option %}
@@ -1292,8 +1298,8 @@
   :is(.eme-pdp, #eme-pdp) .eme-pdp__low-stock {
     display: block;
     color: #142ce6;
-    font-size: 8px;
-    line-height: 9px;
+    font-size: 10px;
+    line-height: 12px;
     font-weight: 400;
     letter-spacing: -.02em;
     white-space: nowrap;
@@ -1361,6 +1367,9 @@
   :is(.eme-pdp, #eme-pdp) .eme-pdp__add-button {
     transform-origin: center center;
     will-change: auto;
+    /* The shared .add-to-cart-button sets a fixed --height-buy-buttons; the size prompt
+       does not. Let min-height drive both so swapping them causes no layout shift. */
+    height: auto;
   }
 
   :is(.eme-pdp, #eme-pdp) .eme-pdp__add-button[data-eme-cart-animation="bounce"]:not(.is-eme-cart-animating):not(:disabled):not([data-added="true"]) {
@@ -1979,7 +1988,7 @@
     :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .eme-pdp__option-value.is-selected:disabled {
       border-color: var(--eme-line); background: var(--eme-panel);
     }
-    :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .eme-pdp__low-stock { font-size: 9px; line-height: 1.25; }
+    :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .eme-pdp__low-stock { font-size: 10px; line-height: 1.2; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .is-selected:not(:disabled) .eme-pdp__low-stock { color: inherit; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__guide-link { font-size: 12px; text-align: right; }
   }
@@ -2077,7 +2086,8 @@
       gap: 0;
     }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__stage { grid-area: stage; }
-    :is(.eme-pdp, #eme-pdp) .eme-pdp__thumbs { grid-area: thumbs; min-width: 0; padding: 6px 10px 10px 16px; }
+    /* The rail stops 10px before the counter so no thumbnail sits against/under it. */
+    :is(.eme-pdp, #eme-pdp) .eme-pdp__thumbs { grid-area: thumbs; width: auto; min-width: 0; margin-right: 10px; padding: 6px 10px 10px 16px; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__thumb { width: 46px; height: 46px; flex-basis: 46px; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__gallery-controls {
       position: static;

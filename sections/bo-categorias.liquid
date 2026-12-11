@@ -11,7 +11,7 @@
 -%}
 <section
   class="bo-eme-split"
-  style="--split-cols: {% if tile_count > 0 %}{{ tile_count }}{% else %}2{% endif %}; --split-overlay: {{ s.overlay_opacity | default: 0 | divided_by: 100.0 }}; --split-color: {{ s.text_color | default: '#ffffff' }};"
+  style="--split-cols: {% if tile_count > 0 %}{{ tile_count }}{% else %}2{% endif %}; --split-overlay: {{ s.overlay_opacity | default: 0 | divided_by: 100.0 }}; --split-color: {{ s.text_color | default: '#ffffff' }}; --split-scrim: {{ s.button_scrim | default: 40 | at_least: 40 | divided_by: 100.0 }};"
   {% if s.accessibility_label != blank %}aria-label="{{ s.accessibility_label | escape }}"{% endif %}
 >
   {%- for block in section.blocks -%}
@@ -48,6 +48,7 @@
         {%- endif -%}
       </picture>
       <span class="bo-eme-split__overlay" aria-hidden="true"></span>
+      <span class="bo-eme-split__scrim" aria-hidden="true"></span>
       <span class="bo-eme-split__button">{{ button_label | escape }} {{ tile_title | escape }}</span>
     </a>
   {%- endfor -%}
@@ -74,6 +75,13 @@
   .bo-eme-split__img { object-fit: cover; object-position: var(--pos, center); transition: transform 0.6s ease; }
   .bo-eme-split__placeholder { background: #d9d9d9; }
   .bo-eme-split__overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--split-overlay, 0)); }
+  /* Bottom scrim: keeps the white button label at 4.5:1 or more even over light photos. */
+  .bo-eme-split__scrim {
+    position: absolute;
+    inset: auto 0 0;
+    height: 40%;
+    background: linear-gradient(to top, rgba(0, 0, 0, var(--split-scrim, 0.4)) 0, rgba(0, 0, 0, var(--split-scrim, 0.4)) 72px, rgba(0, 0, 0, 0));
+  }
   .bo-eme-split__button {
     position: absolute;
     left: 50%;
@@ -81,10 +89,11 @@
     transform: translateX(-50%);
     padding: 8px 16px;
     border-radius: 4px;
-    background: rgba(120, 120, 120, 0.35);
+    background: rgba(0, 0, 0, 0.3);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     backdrop-filter: blur(16px) saturate(140%);
     color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     font-family: var(--font-body--family);
     font-size: 14px;
     line-height: 18px;
@@ -94,7 +103,7 @@
   }
   @media (hover: hover) {
     .bo-eme-split__tile:hover .bo-eme-split__img { transform: scale(1.02); }
-    .bo-eme-split__tile:hover .bo-eme-split__button { background: rgba(80, 80, 80, 0.5); }
+    .bo-eme-split__tile:hover .bo-eme-split__button { background: rgba(0, 0, 0, 0.45); }
   }
   .bo-eme-split__tile:focus-visible { outline: 2px solid #000; outline-offset: -4px; }
   .bo-eme-split__tile:focus-visible .bo-eme-split__button { outline: 2px solid #fff; outline-offset: 2px; }
@@ -114,7 +123,8 @@
   "settings": [
     { "type": "text", "id": "accessibility_label", "label": "Nombre accesible de la sección", "default": "Comprar por colección" },
     { "type": "color", "id": "text_color", "label": "Color del texto", "default": "#ffffff" },
-    { "type": "range", "id": "overlay_opacity", "label": "Oscurecer imagen", "min": 0, "max": 60, "step": 5, "unit": "%", "default": 0 }
+    { "type": "range", "id": "overlay_opacity", "label": "Oscurecer imagen", "min": 0, "max": 60, "step": 5, "unit": "%", "default": 0 },
+    { "type": "range", "id": "button_scrim", "label": "Sombra bajo el botón", "info": "Mínimo 40% para que el texto blanco sea legible sobre fotos claras.", "min": 40, "max": 80, "step": 5, "unit": "%", "default": 40 }
   ],
   "blocks": [
     {
