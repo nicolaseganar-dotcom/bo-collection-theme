@@ -1,11 +1,12 @@
 {% doc %}
   Renders the home product cards in the order supplied by their panel.
-  @param {array} render_items - Product list, ranked indexes, or curated slots.
+  @param {object} section - Section that owns the grid settings.
+  @param {object} render_items - Product list, ranked indexes, or curated slots.
   @param {string} panel_key - Panel identifier.
   @param {string} card_presentation - Audience-specific photography.
   @param {string} eme_image_sizes - Responsive image sizes.
   @param {boolean} show_campaign_filters - Include campaign audience attributes.
-  @param {array} [panel_products] - Products addressed by ranked indexes or curated slots.
+  @param {product[]} [panel_products] - Products addressed by ranked indexes or curated slots.
   @param {collection} [newest_collection] - Source of newest curated slots.
   @param {boolean} [use_slots] - Resolve tagged curated slots.
 {% enddoc %}

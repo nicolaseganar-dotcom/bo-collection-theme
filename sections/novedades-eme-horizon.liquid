@@ -28,7 +28,6 @@
   assign eme_product_weight = 400
   assign eme_price_weight = 400
   assign eme_quick_add_glass_alpha = section.settings.quick_add_glass_opacity | default: 92 | times: 0.01
-  assign eme_discount_badge_background_alpha = section.settings.discount_badge_background | color_modify: 'alpha', eme_quick_add_glass_alpha
   assign eme_image_sizes = '(min-width: 641px) calc((100vw - 71px) / 4), calc((100vw - 44px) / 2)'
 
   if section.settings.reference_layout == false and section.settings.mobile_columns == '1'
@@ -38,7 +37,6 @@
 
   if section.settings.reference_layout != false
     assign eme_quick_add_glass_alpha = 0.56
-    assign eme_discount_badge_background_alpha = section.settings.discount_badge_background | color_modify: 'alpha', eme_quick_add_glass_alpha
     assign eme_font_stack = '"Helvetica Neue", Arial, sans-serif'
     assign eme_heading_weight = 700
     assign eme_ui_weight = 700

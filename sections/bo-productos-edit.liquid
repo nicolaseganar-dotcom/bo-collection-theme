@@ -82,8 +82,6 @@
     endif
   endif
 
-  assign eme_discount_badge_opacity = section.settings.discount_badge_opacity | default: 56 | times: 0.01
-  assign eme_discount_badge_background_alpha = section.settings.discount_badge_background | color_modify: 'alpha', eme_discount_badge_opacity
   assign eme_discount_badge_format = section.settings.discount_badge_format | default: '[porcentaje]% OFF'
 
   assign eme_tab_prefix = section.settings.tab_prefix | strip
@@ -223,7 +221,7 @@
             {% paginate black_men_collection.products by 250 %}
               {% capture men_order %}{% render 'bo-mixed-order', products: black_men_collection.products, offers_only: true, return_indices: true, men_only: true %}{% endcapture %}
               {% assign men_positions = men_order | strip_html | strip | split: ',' %}
-              {% render 'bo-home-product-grid-items', render_items: men_positions, panel_products: black_men_collection.products,
+              {% render 'bo-home-product-grid-items', section: section, render_items: men_positions, panel_products: black_men_collection.products,
                 panel_key: panel_key, card_presentation: card_presentation, eme_image_sizes: eme_image_sizes,
                 show_campaign_filters: show_campaign_filters
               %}
@@ -276,7 +274,7 @@
             {% assign render_items = panel_products %}
           {% endif %}
           {% unless panel_key == 'men' %}
-            {% render 'bo-home-product-grid-items', render_items: render_items, panel_products: panel_products,
+            {% render 'bo-home-product-grid-items', section: section, render_items: render_items, panel_products: panel_products,
               panel_key: panel_key, card_presentation: card_presentation, eme_image_sizes: eme_image_sizes,
               show_campaign_filters: show_campaign_filters, use_slots: use_slots, newest_collection: newest_collection
             %}
