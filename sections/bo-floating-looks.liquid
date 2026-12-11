@@ -160,7 +160,13 @@
           const direction = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
           track.scrollBy({left: step * direction, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
         }, {signal});
-        track.addEventListener('scroll', update, {passive: true, signal});
+        // One layout read per frame while swiping (scroll fires many times per frame on touch).
+        let frame = 0;
+        track.addEventListener('scroll', () => {
+          if (frame) return;
+          frame = requestAnimationFrame(() => { frame = 0; if (!signal.aborted) update(); });
+        }, {passive: true, signal});
+        signal.addEventListener('abort', () => cancelAnimationFrame(frame));
         this.observer = new ResizeObserver(update);
         this.observer.observe(track);
         update();

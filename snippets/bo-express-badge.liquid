@@ -49,6 +49,36 @@
     {{ 'bo-express-truck.svg' | inline_asset_content }}
     {% if request.locale.iso_code == 'en' %}Express shipping · RM only{% else %}Envío express · Solo RM{% endif %}
   </span>
+  {%- liquid
+    # Christmas order cutoffs (Chile, UTC-3): regiones 19/12 23:59, RM 22/12 23:59. Only on this product's own page.
+    assign xmas_phase = ''
+    if template.name == 'product' and product and item.id == product.id
+      assign xmas_now = 'now' | date: '%s' | plus: 0
+      if xmas_now <= 1797735599
+        assign xmas_phase = 'all'
+      elsif xmas_now <= 1797994799
+        assign xmas_phase = 'rm'
+      endif
+    endif
+  -%}
+  {%- if xmas_phase != blank -%}
+    <span class="bo-xmas-cutoff" data-bo-xmas-cutoff="{{ xmas_phase }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 9.5h17v4h-17zM5 13.5h14v7H5zM12 9.5v11M12 9.5C10.5 6 7 5.5 7 7.5s3.5 2 5 2c1.5 0 5 0 5-2s-3.5-1.5-5 2"/></svg>
+      {%- if request.locale.iso_code == 'en' -%}
+        {%- if xmas_phase == 'all' -%}
+          <span>Arrives by Christmas: order by <strong>22/12 (RM)</strong> or <strong>19/12 (other regions)</strong></span>
+        {%- else -%}
+          <span>Arrives by Christmas in RM: order by <strong>22/12</strong></span>
+        {%- endif -%}
+      {%- else -%}
+        {%- if xmas_phase == 'all' -%}
+          <span>Llega para Navidad: compra hasta el <strong>22/12 en RM</strong> o el <strong>19/12 en regiones</strong></span>
+        {%- else -%}
+          <span>Llega para Navidad en RM: compra hasta el <strong>22/12</strong></span>
+        {%- endif -%}
+      {%- endif -%}
+    </span>
+  {%- endif -%}
 {%- endif -%}
 
 {% stylesheet %}
@@ -69,4 +99,23 @@
     vertical-align: middle;
   }
   .bo-express-badge[data-bo-express-badge] > svg { flex: none; width: 15px; height: 14px; }
+  .bo-xmas-cutoff {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px 0 2px;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background: #f1ede7;
+    color: #242423;
+    font: 400 11.5px/1.4 var(--font-body--family, Arial, sans-serif);
+    letter-spacing: normal;
+    text-transform: none;
+    text-wrap: pretty;
+  }
+  .bo-xmas-cutoff > svg { flex: none; margin-top: 1px; }
+  .bo-xmas-cutoff strong { font-weight: 600; white-space: nowrap; }
+  html[data-bo-delivery-zone="regions"] .bo-xmas-cutoff[data-bo-xmas-cutoff="rm"] { display: none; }
 {% endstylesheet %}

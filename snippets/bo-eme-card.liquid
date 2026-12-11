@@ -626,7 +626,7 @@
   }
   .bo-eme-card__size[hidden] { display: none; }
   .bo-eme-card__img[hidden] { display: none !important; }
-  .bo-eme-card__size:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+  @media (hover: hover) { .bo-eme-card__size:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); } }
   .bo-eme-card__size:disabled { color: rgba(0, 0, 0, 0.3); text-decoration: line-through; cursor: not-allowed; }
   .bo-eme-card__size--single { flex: 1; text-transform: uppercase; }
   .bo-eme-card__size[aria-busy='true'] { opacity: 0.4; }

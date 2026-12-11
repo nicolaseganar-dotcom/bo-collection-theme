@@ -206,6 +206,19 @@ html:has(body.eme-header-lock) { overflow: hidden; }
       max-width: 100% !important;
     }
 
+    /* EME's Colecciones: one rail of collection cards from the trigger's left edge (unlike Hombre/Mujer,
+       which sit 16px further left) to the bar's right edge. */
+    .eme-header--reference .eme-header__panel--shop:has(.bo-collections-rail) {
+      left: calc(var(--bo-panel-start, 0px) + 16px) !important;
+      right: 0 !important;
+      width: auto !important;
+      max-width: calc(100% - var(--bo-panel-start, 0px) - 16px) !important;
+      padding: 16px !important;
+      overflow: hidden !important;
+      background: rgb(255 255 255 / 80%) !important;
+      border-radius: 8px !important;
+    }
+
     .eme-header--reference .eme-header__panel--category {
       right: auto !important;
       width: max-content !important;
@@ -676,4 +689,61 @@ html:has(body.eme-header-lock) { overflow: hidden; }
     }
     .eme-header--reference .eme-header__panel--shop .eme-header__promo-image { height: 100% !important; }
   }
+}
+
+/* Colecciones rail (reference header, desktop): EME collection cards, 218px wide, 17px apart. */
+@layer bo-estudio-header {
+  .bo-collections-rail {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+  .bo-collections-rail::-webkit-scrollbar { display: none; }
+  .bo-collections-rail.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+  .bo-collections-rail.is-dragging a { pointer-events: none; }
+  .bo-collections-rail__track {
+    display: flex;
+    gap: 17px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bo-collections-rail__item {
+    flex: 0 0 218px;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .bo-collections-rail__card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #000;
+    text-decoration: none;
+  }
+  .bo-collections-rail__media {
+    display: block;
+    aspect-ratio: 218 / 255;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #ececec;
+  }
+  .bo-collections-rail__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-user-drag: none;
+  }
+  .bo-collections-rail__title {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .eme-header--reference .bo-collections-rail__card:focus-visible { outline-offset: 2px !important; }
 }

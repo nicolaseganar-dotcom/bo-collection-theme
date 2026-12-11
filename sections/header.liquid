@@ -872,6 +872,66 @@
     data-eme-panel="shop"
     aria-hidden="true"
   >
+    {%- comment -%}
+      Reference header: EME's "Colecciones" disclosure is a single rail of collection cards
+      (image + title) that runs from the trigger to the right edge of the bar.
+      Cards come from collection links in the featured menu, then the two promo collections.
+    {%- endcomment -%}
+    {%- liquid
+      assign eh_rail_handles = '|'
+      if section.settings.match_eme_header
+        for link in section.settings.featured_menu.links
+          if link.type == 'collection_link' and link.object != blank
+            assign eh_rail_key = link.object.handle | prepend: '|' | append: '|'
+            unless eh_rail_handles contains eh_rail_key
+              assign eh_rail_handles = eh_rail_handles | append: link.object.handle | append: '|'
+            endunless
+          endif
+          for eh_rail_link in link.links
+            if eh_rail_link.type == 'collection_link' and eh_rail_link.object != blank
+              assign eh_rail_key = eh_rail_link.object.handle | prepend: '|' | append: '|'
+              unless eh_rail_handles contains eh_rail_key
+                assign eh_rail_handles = eh_rail_handles | append: eh_rail_link.object.handle | append: '|'
+              endunless
+            endif
+          endfor
+        endfor
+        assign eh_rail_promo_urls = eh_promo_one_url | append: ' ' | append: eh_promo_two_url | split: ' '
+        for eh_rail_promo_url in eh_rail_promo_urls
+          unless eh_rail_promo_url contains '/collections/'
+            continue
+          endunless
+          assign eh_rail_handle = eh_rail_promo_url | split: '/collections/' | last | split: '?' | first | split: '/' | first
+          assign eh_rail_key = eh_rail_handle | prepend: '|' | append: '|'
+          if eh_rail_handle != blank and eh_rail_handle != 'all' and collections[eh_rail_handle] != blank
+            unless eh_rail_handles contains eh_rail_key
+              assign eh_rail_handles = eh_rail_handles | append: eh_rail_handle | append: '|'
+            endunless
+          endif
+        endfor
+      endif
+      assign eh_rail_list = eh_rail_handles | split: '|' | compact
+    -%}
+    {% if section.settings.match_eme_header and eh_rail_list.size > 0 %}
+      <div class="bo-collections-rail" data-bo-collections-rail>
+        <ul class="bo-collections-rail__track" role="list">
+          {% for eh_rail_handle in eh_rail_list limit: 16 %}
+            {%- assign eh_rail_collection = collections[eh_rail_handle] -%}
+            {%- if eh_rail_collection == blank -%}{%- continue -%}{%- endif -%}
+            <li class="bo-collections-rail__item">
+              <a class="bo-collections-rail__card" href="{{ eh_rail_collection.url }}">
+                <span class="bo-collections-rail__media">
+                  {%- if eh_rail_collection.featured_image != blank -%}
+                    {{ eh_rail_collection.featured_image | image_url: width: 660 | image_tag: widths: '220,440,660', sizes: '220px', loading: 'lazy', decoding: 'async', alt: '', draggable: 'false' }}
+                  {%- endif -%}
+                </span>
+                <span class="bo-collections-rail__title">{{ eh_rail_collection.title | escape }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
     <div class="eme-header__shop-grid eme-header__shop-grid--configurable">
       {% if section.settings.show_featured_column != false %}
       <div class="eme-header__featured-menu">
@@ -995,8 +1055,11 @@
       </div>
       {% endif %}
     </div>
+    {% endif %}
   </div>
 
+  {%- comment -%} Only the classic header has a trigger for this panel; the reference header links straight to collections, so skip ~26 KB of unreachable markup. {%- endcomment -%}
+  {% if section.settings.match_eme_header == false %}
   <div
     id="{{ eh_collections_id }}"
     class="eme-header__panel eme-header__panel--collections"
@@ -1056,6 +1119,7 @@
       {% endif %}
     </div>
   </div>
+  {% endif %}
 
   <div
     id="{{ eh_search_id }}"

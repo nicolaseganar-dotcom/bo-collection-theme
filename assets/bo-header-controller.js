@@ -495,12 +495,15 @@ cartLineReturnFocus = null;
 }
 };
 let navigationCloseTimer = 0;
+let navigationOpenTimer = 0;
 let navigationOpenedByHover = false;
 let suppressNavigationFocus = false;
 let panelOpener = null;
 const clearNavigationTimers = () => {
 window.clearTimeout(navigationCloseTimer);
 navigationCloseTimer = 0;
+window.clearTimeout(navigationOpenTimer);
+navigationOpenTimer = 0;
 };
 signal.addEventListener('abort', clearNavigationTimers, { once: true });
 const boSearchInput = root.querySelector('[data-eme-search-input]');
@@ -2040,12 +2043,24 @@ triggers.forEach((trigger) => {
       navigationOpenedByHover = true;
     };
     trigger.addEventListener('pointermove', event => {
-      if (event.pointerType === 'mouse' && canHoverNavigation()) disclose();
+      if (event.pointerType !== 'mouse' || !canHoverNavigation()) return;
+      // Hover intent: a cursor merely crossing the bar must not flash a panel. Once a
+      // menu is open, moving to a sibling trigger switches instantly (as on EME).
+      if (isNavigationPanel(root.dataset.openPanel)) { disclose(); return; }
+      if (navigationOpenTimer) return;
+      navigationOpenTimer = window.setTimeout(() => {
+        navigationOpenTimer = 0;
+        if (trigger.matches(':hover')) disclose();
+      }, 90);
     }, { signal });
     trigger.addEventListener('focus', () => {
       if (!suppressNavigationFocus && desktopNavigation.matches) disclose();
     }, { signal });
-    trigger.addEventListener('pointerleave', queueNavigationClose, { signal });
+    trigger.addEventListener('pointerleave', event => {
+      window.clearTimeout(navigationOpenTimer);
+      navigationOpenTimer = 0;
+      queueNavigationClose(event);
+    }, { signal });
   }
   trigger.addEventListener('keydown', event => {
     const enterPanel = event.key === 'Tab' && !event.shiftKey && isBarDisclosure(name) && root.dataset.openPanel === name;
@@ -2264,7 +2279,7 @@ const variantId = choice.dataset.emeSheetVariantId || '';
 addRecommendationToCart(variantId, choice, Number(choice.dataset.quantity || 1));
 }, { signal });
 }
-root.querySelectorAll('.eme-cart__recommendations-grid').forEach((rail) => {
+root.querySelectorAll('.eme-cart__recommendations-grid, [data-bo-collections-rail]').forEach((rail) => {
 let isDragging = false;
 let didDrag = false;
 let pointerId = null;
@@ -2274,12 +2289,14 @@ rail.querySelectorAll('img').forEach((image) => image.setAttribute('draggable', 
 rail.addEventListener('pointerdown', (event) => {
 if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
 isDragging = true; didDrag = false; pointerId = event.pointerId; startX = event.clientX; startScrollLeft = rail.scrollLeft;
-rail.setPointerCapture(pointerId);
 }, { signal });
 rail.addEventListener('pointermove', (event) => {
 if (!isDragging || event.pointerId !== pointerId) return;
+if (!(event.buttons & 1)) { isDragging = false; pointerId = null; rail.classList.remove('is-dragging'); return; }
 const distance = event.clientX - startX;
 if (!didDrag && Math.abs(distance) < 5) return;
+// Capture only once a drag has begun: capturing on pointerdown retargets a plain click to the rail and breaks card links.
+if (!didDrag && !rail.hasPointerCapture(pointerId)) rail.setPointerCapture(pointerId);
 didDrag = true; rail.classList.add('is-dragging'); rail.scrollLeft = startScrollLeft - distance; event.preventDefault();
 }, { signal });
 const finishDrag = (event) => {

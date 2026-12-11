@@ -484,7 +484,23 @@
               <div class="eme-pdp__option-head">
                 <span class="eme-pdp__option-label" aria-hidden="true">{{ option_display_label | escape }}</span>
                 {% if is_size_option %}
-                  <a class="eme-pdp__guide-link" href="#BoProductMeasurements-{{ section.id }}">{{ guide_title | escape }}</a>
+                  <span class="eme-pdp__option-tools">
+                    {%- if option_value_count > 1 -%}
+                      {%- comment -%} Size finder trigger: revealed by bo-pdp.js, which loads bo-size-finder.js on demand. {%- endcomment -%}
+                      <button
+                        type="button"
+                        class="eme-pdp__finder-link"
+                        data-size-finder-trigger
+                        data-src="{{ 'bo-size-finder.js' | asset_url }}"
+                        aria-haspopup="dialog"
+                        aria-controls="BoSizeFinder-{{ section.id }}"
+                        hidden
+                      >
+                        <span data-size-finder-label>{{ 'bo_conversion.size_finder.link' | t }}</span>
+                      </button>
+                    {%- endif -%}
+                    <a class="eme-pdp__guide-link" href="#BoProductMeasurements-{{ section.id }}">{{ guide_title | escape }}</a>
+                  </span>
                 {% endif %}
               </div>
 
@@ -599,6 +615,118 @@
             </dialog>
           {% endif %}
         {% endif %}
+
+        {%- if product_has_size_option -%}
+          {%- liquid
+            # Size finder context: whose body the size chart is cut for, and the garment type.
+            # Read the canonical garment, so its "-hombre" / "-mujer" presentations get the same answer.
+            assign finder_product = presentation_original
+            assign finder_tags = finder_product.tags | join: ' '
+            assign finder_name = finder_product.title | append: ' ' | append: finder_product.type | append: ' ' | append: finder_product.handle | downcase
+            assign finder_key = finder_name | append: ' ' | append: finder_tags | downcase
+            # BO garments are unisex, cut on the men's block: "- Mujer" products are presentations of the
+            # same garment and chart. A women's block is declared with a product type containing
+            # "mujer" or the tag "corte mujer"; catalogue membership is not a reliable signal.
+            assign finder_cut = 'men'
+            assign finder_type = finder_product.type | downcase
+            assign finder_tag_list = finder_product.tags | join: '|' | downcase | prepend: '|' | append: '|'
+            if finder_type contains 'mujer' or finder_type contains 'women' or finder_tag_list contains '|corte mujer|' or finder_tag_list contains '|corte-mujer|'
+              assign finder_cut = 'women'
+            endif
+            assign finder_oversize = false
+            if finder_key contains 'oversize' or finder_key contains 'oversized'
+              assign finder_oversize = true
+            endif
+            assign finder_kind = 'top'
+            if finder_name contains 'pantal' or finder_name contains 'jogger' or finder_name contains 'short' or finder_name contains 'jean' or finder_name contains 'cargo'
+              assign finder_kind = 'bottom'
+            endif
+          -%}
+          <dialog
+            id="BoSizeFinder-{{ section.id }}"
+            class="eme-pdp__finder"
+            data-size-finder
+            data-cut="{{ finder_cut }}"
+            data-kind="{{ finder_kind }}"
+            data-oversize="{{ finder_oversize }}"
+            aria-labelledby="BoSizeFinderTitle-{{ section.id }}"
+          >
+            <div class="eme-pdp__finder-handle" aria-hidden="true"></div>
+            <button type="button" class="eme-pdp__finder-close" data-size-finder-close aria-label="{{ 'bo_conversion.size_finder.close' | t | escape }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+            <div class="eme-pdp__finder-body" data-size-finder-body>
+              <h2 class="eme-pdp__finder-title" id="BoSizeFinderTitle-{{ section.id }}">{{ 'bo_conversion.size_finder.title' | t }}</h2>
+              <p class="eme-pdp__finder-lead" data-size-finder-lead>{{ 'bo_conversion.size_finder.description' | t }}</p>
+              <a class="eme-pdp__finder-guide" href="#BoProductMeasurements-{{ section.id }}" data-size-finder-guide>{{ 'bo_conversion.size_finder.view_guide' | t }}</a>
+
+              <div class="eme-pdp__finder-result" data-size-finder-result hidden>
+                <p class="eme-pdp__finder-size" data-size-finder-size></p>
+                <ul class="eme-pdp__finder-notes" data-size-finder-notes></ul>
+                <button type="button" class="eme-pdp__finder-primary" data-size-finder-select></button>
+                <button type="button" class="eme-pdp__finder-secondary" data-size-finder-change>{{ 'bo_conversion.size_finder.change' | t }}</button>
+                <p class="eme-pdp__finder-fine">{{ 'bo_conversion.size_finder.suggestion' | t }}</p>
+              </div>
+
+              <form class="eme-pdp__finder-form" data-size-finder-form novalidate>
+                <fieldset class="eme-pdp__finder-group">
+                  <legend>{{ 'bo_conversion.size_finder.measurements_for' | t }}</legend>
+                  <label class="eme-pdp__finder-radio"><input type="radio" name="gender" value="men" checked> <span>{{ 'bo_conversion.size_finder.men' | t }}</span></label>
+                  <label class="eme-pdp__finder-radio"><input type="radio" name="gender" value="women"> <span>{{ 'bo_conversion.size_finder.women' | t }}</span></label>
+                </fieldset>
+                <div class="eme-pdp__finder-fields">
+                  <label class="eme-pdp__finder-field">
+                    <span class="visually-hidden">{{ 'bo_conversion.size_finder.height' | t }} (cm)</span>
+                    <input type="number" name="height" inputmode="numeric" min="100" max="250" step="1" placeholder="{{ 'bo_conversion.size_finder.height' | t | escape }}" autocomplete="off" aria-describedby="BoSizeFinderError-{{ section.id }}">
+                    <span class="eme-pdp__finder-unit" aria-hidden="true">cm</span>
+                  </label>
+                  <label class="eme-pdp__finder-field">
+                    <span class="visually-hidden">{{ 'bo_conversion.size_finder.weight' | t }} (kg)</span>
+                    <input type="number" name="weight" inputmode="numeric" min="25" max="300" step="1" placeholder="{{ 'bo_conversion.size_finder.weight' | t | escape }}" autocomplete="off" aria-describedby="BoSizeFinderError-{{ section.id }}">
+                    <span class="eme-pdp__finder-unit" aria-hidden="true">kg</span>
+                  </label>
+                </div>
+                <fieldset class="eme-pdp__finder-group">
+                  <legend>{{ 'bo_conversion.size_finder.fit_question' | t }}</legend>
+                  <label class="eme-pdp__finder-radio"><input type="radio" name="fit" value="regular" checked> <span>{{ 'bo_conversion.size_finder.fit_regular' | t }}</span></label>
+                  <label class="eme-pdp__finder-radio"><input type="radio" name="fit" value="tight"> <span>{{ 'bo_conversion.size_finder.fit_tight' | t }}</span></label>
+                  <label class="eme-pdp__finder-radio"><input type="radio" name="fit" value="loose"> <span>{{ 'bo_conversion.size_finder.fit_loose' | t }}</span></label>
+                </fieldset>
+                <p class="eme-pdp__finder-error" id="BoSizeFinderError-{{ section.id }}" role="alert" data-size-finder-error></p>
+                <button type="submit" class="eme-pdp__finder-primary">{{ 'bo_conversion.size_finder.submit' | t }}</button>
+                <button type="button" class="eme-pdp__finder-secondary" data-size-finder-reset>{{ 'bo_conversion.size_finder.reset' | t }}</button>
+              </form>
+              <p class="eme-pdp__finder-fine">{{ 'bo_conversion.size_finder.privacy' | t }}</p>
+              <p class="visually-hidden" role="status" data-size-finder-status></p>
+            </div>
+            <script type="application/json" data-size-finder-strings>
+              {
+                "link": {{ 'bo_conversion.size_finder.link' | t | json }},
+                "linkResult": {{ 'bo_conversion.size_finder.link_result' | t: size: '__size__' | json }},
+                "edit": {{ 'bo_conversion.size_finder.edit' | t | json }},
+                "description": {{ 'bo_conversion.size_finder.description' | t | json }},
+                "yourSize": {{ 'bo_conversion.size_finder.your_size' | t | json }},
+                "basedOnSaved": {{ 'bo_conversion.size_finder.based_on_saved' | t | json }},
+                "betweenLarger": {{ 'bo_conversion.size_finder.between_larger' | t: size: '__size__', other: '__other__' | json }},
+                "betweenSmaller": {{ 'bo_conversion.size_finder.between_smaller' | t: size: '__size__', other: '__other__' | json }},
+                "above": {{ 'bo_conversion.size_finder.above' | t | json }},
+                "below": {{ 'bo_conversion.size_finder.below' | t | json }},
+                "soldOut": {{ 'bo_conversion.size_finder.sold_out' | t: size: '__size__' | json }},
+                "soldOutAlternative": {{ 'bo_conversion.size_finder.sold_out_alternative' | t: size: '__size__' | json }},
+                "allSoldOut": {{ 'bo_conversion.size_finder.all_sold_out' | t | json }},
+                "select": {{ 'bo_conversion.size_finder.select' | t: size: '__size__' | json }},
+                "basedOnChart": {{ 'bo_conversion.size_finder.based_on_chart' | t | json }},
+                "basedOnGeneric": {{ 'bo_conversion.size_finder.based_on_generic' | t | json }},
+                "oversize": {{ 'bo_conversion.size_finder.oversize_note' | t | json }},
+                "runsShort": {{ 'bo_conversion.size_finder.runs_short' | t | json }},
+                "errorRange": {{ 'bo_conversion.size_finder.error_range' | t | json }},
+                "selected": {{ 'bo_conversion.size_finder.selected' | t: size: '__size__' | json }},
+                "cleared": {{ 'bo_conversion.size_finder.cleared' | t | json }},
+                "noMatch": {{ 'bo_conversion.size_finder.no_match' | t | json }}
+              }
+            </script>
+          </dialog>
+        {%- endif -%}
 
         <div class="eme-pdp__delivery" role="group" aria-label="{{ 'bo_conversion.dispatch_information' | t | escape }}">
           {% if is_preorder %}

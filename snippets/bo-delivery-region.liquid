@@ -27,13 +27,14 @@
     </div>
     <div class="bo-delivery-region__ui">
       <div class="bo-delivery-region__choices" role="group" aria-label="{{ 'bo_conversion.delivery_region.question' | t | escape }}">
-        <span aria-hidden="true">{{ 'bo_conversion.delivery_region.question' | t }}</span>
+        <span class="bo-delivery-region__label" aria-hidden="true">{{ 'bo_conversion.delivery_region.question' | t }}</span>
         <div class="bo-delivery-region__buttons">
           <button type="button" data-delivery-choice="rm" aria-label="{{ 'bo_conversion.delivery_region.rm_label' | t | escape }}">{{ 'bo_conversion.delivery_region.rm' | t }}</button>
           <button type="button" data-delivery-choice="regions">{{ 'bo_conversion.delivery_region.regions' | t }}</button>
         </div>
       </div>
       <div class="bo-delivery-region__result">
+        <svg class="bo-delivery-region__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg>
         <span
           data-delivery-estimate
           data-rm="{{ 'bo_conversion.delivery_region.rm_rate' | t | escape }}"
@@ -64,7 +65,7 @@
 {%- endif -%}
 
 {% stylesheet %}
-  .bo-delivery-region { display: block; font-size: 12px; line-height: 1.45; }
+  .bo-delivery-region { display: block; font-size: 12px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
   .bo-delivery-region__ui,
   .bo-delivery-region__result,
   .bo-delivery-region[data-delivery-ready] > [data-delivery-fallback],
@@ -72,48 +73,102 @@
     display: none;
   }
   .bo-delivery-region[data-delivery-ready] > .bo-delivery-region__ui { display: block; }
+
+  /* Question and a pill segmented control on one quiet line */
   .bo-delivery-region__choices {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 2px 8px;
-    padding-block: 2px;
+    gap: 8px 12px;
+    padding-block: 6px;
   }
-  .bo-delivery-region__buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bo-delivery-region__label { color: #6b6b6b; letter-spacing: .01em; }
+  .bo-delivery-region__buttons {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: #f1ede7;
+  }
+  .bo-delivery-region .bo-delivery-region__buttons button {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    color: #1a1a1a;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .2s ease, box-shadow .2s ease, transform .12s ease;
+  }
+  /* 44px touch target without a bulky look */
+  .bo-delivery-region__buttons button::after { content: ''; position: absolute; inset: -6px -1px; }
+  .bo-delivery-region .bo-delivery-region__buttons button[aria-pressed="true"] {
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .06);
+  }
+  .bo-delivery-region .bo-delivery-region__buttons button:active { transform: scale(.97); }
+  @media (hover: hover) {
+    .bo-delivery-region .bo-delivery-region__buttons button:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / .6); }
+  }
+
+  /* Chosen zone: icon, estimate and a quiet "Cambiar" */
   .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    padding-block: 4px;
+    animation: boDeliveryIn .22s ease both;
   }
-  .bo-delivery-region button {
+  .bo-delivery-region__icon { color: #6b6b6b; }
+  .bo-delivery-region [data-delivery-estimate] { font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; }
+  .bo-delivery-region [data-delivery-change] {
     box-sizing: border-box;
     min-width: 44px;
     min-height: 44px;
-    padding: 4px 8px;
-    border: 1px solid var(--eme-line, #d6d6d6);
-    border-radius: 3px;
-    color: inherit;
+    margin-block: -10px;
+    padding: 0 2px;
+    border: 0;
+    color: #6b6b6b;
     background: transparent;
     font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .bo-delivery-region [data-delivery-change] {
-    padding-inline: 2px;
-    border: 0;
     text-decoration: underline;
     text-underline-offset: 3px;
+    cursor: pointer;
+    touch-action: manipulation;
   }
+  @media (hover: hover) { .bo-delivery-region [data-delivery-change]:hover { color: #1a1a1a; } }
   .bo-delivery-region button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-  .bo-delivery-region [data-delivery-estimate] { font-weight: 600; overflow-wrap: anywhere; }
+  @keyframes boDeliveryIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .bo-delivery-region .bo-delivery-region__buttons button { transition: none; }
+    .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { animation: none; }
+  }
+
+  /* Product page: shipping-policy link reads as a quiet footnote */
+  :is(.eme-pdp, #eme-pdp) .eme-pdp__delivery:has(.bo-delivery-region[data-delivery-ready]) > a[href] {
+    display: inline-block;
+    margin-top: 2px;
+    color: #6b6b6b;
+    font-size: 11px;
+  }
+
   .bo-cart-delivery--drawer { padding: 0 17px 8px; }
   .bo-cart__summary-card > .bo-cart-delivery { padding: 4px 16px 8px; }
-  .bo-cart-delivery .bo-delivery-region__note { margin: 0; font-size: 11px; line-height: 1.4; }
+  .bo-cart-delivery .bo-delivery-region__note { margin: 0; font-size: 11px; line-height: 1.4; color: #6b6b6b; }
   .bo-delivery-region:not([data-delivery-rm-paid]) .bo-delivery-region__paid-note { display: none; }
   .bo-delivery-region:not([data-delivery-zone="rm"]) .bo-delivery-region__discount-note,
   .bo-delivery-region[data-delivery-editing] .bo-delivery-region__discount-note { display: none; }
-  .bo-cart-delivery .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { gap: 6px; }
-  .bo-cart-delivery [data-delivery-estimate] { text-wrap: pretty; }
+  .bo-cart-delivery .bo-delivery-region[data-delivery-zone]:not([data-delivery-editing]) .bo-delivery-region__result { gap: 8px; }
 {% endstylesheet %}

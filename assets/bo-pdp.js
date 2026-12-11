@@ -610,6 +610,34 @@
     const stickyHeader = document.querySelector('[data-eme-header]');
     if (stickyHeader) stickyOverlayObserver?.observe(stickyHeader, { attributes: true, attributeFilter: ['class', 'data-open-panel'] });
     stickyOverlayObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    // "¿Cuál es mi talla?": bo-size-finder.js is fetched on first intent (hover, focus, tap) or,
+    // when this device already saved its measurements, at idle time to label the saved size.
+    const finderTrigger = section.querySelector('[data-size-finder-trigger]');
+    const finderDialog = section.querySelector('[data-size-finder]');
+    if (finderTrigger && finderDialog && typeof finderDialog.showModal === 'function' && finderTrigger.dataset.src) {
+      finderTrigger.hidden = false;
+      let finderReady = null;
+      const loadFinder = () => {
+        finderReady ||= import(finderTrigger.dataset.src)
+          .then(module => module.mount(section, { signal, onToggle: scheduleStickyOverlay }))
+          .catch(error => { finderReady = null; throw error; });
+        return finderReady;
+      };
+      const warmFinder = () => { loadFinder().catch(() => {}); };
+      on(finderTrigger, 'pointerenter', warmFinder, { once: true, passive: true });
+      on(finderTrigger, 'focus', warmFinder, { once: true });
+      on(finderTrigger, 'click', async () => {
+        try { (await loadFinder())?.open(finderTrigger); }
+        catch (error) { console.warn('No se pudo abrir el buscador de talla.', error); }
+      });
+      let saved = false;
+      try { saved = Boolean(localStorage.getItem('bo_size_finder_v1')); } catch (error) {}
+      if (saved) {
+        if ('requestIdleCallback' in window) requestIdleCallback(() => { if (!signal.aborted) warmFinder(); }, { timeout: 2500 });
+        else later(warmFinder, 1200);
+      }
+      signal.addEventListener('abort', () => { finderTrigger.hidden = true; if (finderDialog.open) finderDialog.close(); }, { once: true });
+    }
     on(stickyButton, 'click', () => {
       if (submitting || resolving || submissionUncertain) return;
       if (pendingSizeIndexes.size) {
@@ -878,6 +906,12 @@
     }
     function warmNeighbours(index) {
       if (slideItems.length < 2) return;
+      // The touch scroller does not wrap around: only warm slides a swipe can reach.
+      if (scroller) {
+        if (index + 1 < slideItems.length) warm(index + 1);
+        if (index > 0) warm(index - 1);
+        return;
+      }
       warm((index + 1) % slideItems.length);
       warm((index - 1 + slideItems.length) % slideItems.length);
     }
