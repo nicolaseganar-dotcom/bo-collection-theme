@@ -128,8 +128,8 @@ export function mountSizeAlternatives(root) {
   const base = localRoot(root.dataset.routeRoot,window.location.origin);
   if (!pdp || !select || !button || !status || !results || !heading || !list || !base || !source.type || !validId(source.id) || !validHandle(source.handle)) return null;
   const currency = /^[A-Z]{3}$/.test(root.dataset.currency || '') ? root.dataset.currency : 'CLP';
-  const locale = document.documentElement.lang || 'es-CL';
-  const money = new Intl.NumberFormat(locale,{style:'currency',currency});
+  const locale = currency === 'CLP' ? 'es-CL' : (document.documentElement.lang || 'es-CL');
+  const money = new Intl.NumberFormat(locale,{style:'currency',currency,maximumFractionDigits:currency === 'CLP' ? 0 : 2});
 
   const life = new AbortController();
   const on = (element,event,fn) => element.addEventListener(event,fn,{signal:life.signal});

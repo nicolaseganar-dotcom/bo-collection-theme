@@ -7,7 +7,7 @@
     assign image_loading = 'lazy'
   endif
 %}
-<div id="{{ section_dom_id }}" class="eme-back-in-stock{% if section.settings.single_image %} eme-back-in-stock--single{% endif %}{% unless section.settings.animate %} eme-back-in-stock--static{% endunless %}">
+<div id="{{ section_dom_id }}" class="eme-back-in-stock{% if section.settings.single_image %} eme-back-in-stock--single{% endif %}{% unless section.settings.animate %} eme-back-in-stock--static{% endunless %} eme-back-in-stock--title-{{ section.settings.title_size | default: 'xl' }}">
   <div class="eme-back-in-stock__visual">
     <div class="eme-back-in-stock__images">
       {% for block in section.blocks limit: 2 %}
@@ -107,6 +107,9 @@
         {% endfor %}
       {% endif %}
     </div>
+    {% if section.settings.overlay_opacity > 0 %}
+      <div class="eme-back-in-stock__overlay" aria-hidden="true"></div>
+    {% endif %}
     {% if section.settings.title != blank %}
       <div class="eme-back-in-stock__sticky"><h2 class="eme-back-in-stock__title">
         {{ section.settings.title | escape }}
@@ -135,6 +138,18 @@
 @media(min-width:1024px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:128px !important; line-height:108px !important; } }
 @media(min-width:1280px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:180px !important; line-height:160px !important; letter-spacing:-8px !important; } }
 @media(min-width:1536px) { #{{ section_dom_id }} .eme-back-in-stock__title { font-size:216px !important; line-height:196px !important; letter-spacing:-10px !important; } }
+#{{ section_dom_id }} .eme-back-in-stock__overlay { position:absolute; inset:0; z-index:0; background:rgb(0 0 0 / {{ section.settings.overlay_opacity | default: 0 | divided_by: 100.0 }}); pointer-events:none; }
+#{{ section_dom_id }} .eme-back-in-stock__title { max-width:calc(100vw - 32px) !important; text-align:center; }
+#{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:48px !important; line-height:46px !important; letter-spacing:-2.6px !important; }
+#{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:40px !important; line-height:40px !important; letter-spacing:-2px !important; }
+@media(min-width:768px) {
+  #{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:88px !important; line-height:82px !important; letter-spacing:-4.4px !important; }
+  #{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:64px !important; line-height:62px !important; letter-spacing:-3px !important; }
+}
+@media(min-width:1280px) {
+  #{{ section_dom_id }}.eme-back-in-stock--title-m .eme-back-in-stock__title { font-size:120px !important; line-height:110px !important; letter-spacing:-6px !important; }
+  #{{ section_dom_id }}.eme-back-in-stock--title-s .eme-back-in-stock__title { font-size:80px !important; line-height:76px !important; letter-spacing:-4px !important; }
+}
 @media(max-width:767px) { #{{ section_dom_id }} .eme-back-in-stock__images { grid-template-columns:minmax(0,var(--split-mobile)) minmax(0,1fr); } }
 @media(prefers-reduced-motion:reduce) { #{{ section_dom_id }} .eme-back-in-stock__sticky { position:absolute; top:50%; transform:translateY(-50%); } }
 </style>
@@ -161,6 +176,28 @@
       "id": "title_color",
       "label": "Color del título",
       "default": "#FFFFFF"
+    },
+    {
+      "type": "select",
+      "id": "title_size",
+      "label": "Tamaño del título",
+      "default": "xl",
+      "options": [
+        { "value": "xl", "label": "Muy grande" },
+        { "value": "m", "label": "Mediano" },
+        { "value": "s", "label": "Pequeño" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Oscurecer imagen",
+      "min": 0,
+      "max": 70,
+      "step": 5,
+      "unit": "%",
+      "default": 0,
+      "info": "Mejora el contraste del título sobre fotos con mucho detalle."
     },
     {
       "type": "range",

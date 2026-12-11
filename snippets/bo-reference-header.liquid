@@ -9,15 +9,15 @@
   }
   #{{ header_id }}.eme-header--reference .eme-header__ticker,
   #{{ header_id }}.eme-header--reference .eme-header__drawer-ticker {
-    background: #080808 !important;
-    color: white !important;
+    background: var(--bo-ticker-bg, #080808) !important;
+    color: var(--bo-ticker-fg, #fff) !important;
   }
   #{{ header_id }}.eme-header--reference .eme-header__ticker-track span {
-    color: white !important;
+    color: inherit !important;
     font-weight: 700 !important;
   }
   #{{ header_id }}.eme-header--reference .bo-event-link {
-    color: #971c23 !important;
+    color: var(--bo-event-color, #971c23) !important;
     font-weight: 700 !important;
   }
   #{{ header_id }}.eme-header--reference[data-open-panel="search"] .eme-header__shell {

@@ -997,7 +997,10 @@
   }
 
   #EmeGrid8-{{ section.id }} .eme-product-card__title {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -1008,8 +1011,8 @@
     letter-spacing: -0.035em;
     line-height: 1.2;
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
+    white-space: normal;
   }
 
   #EmeGrid8-{{ section.id }} .eme-product-card__price {
@@ -2646,7 +2649,7 @@
       "type": "text",
       "id": "badge_text",
       "label": "Texto alternativo para nuevos ingresos",
-      "default": "BLACK"
+      "default": "NUEVO"
     }
   ],
   "presets": [

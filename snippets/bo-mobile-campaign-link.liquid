@@ -1,23 +1,26 @@
 {% doc %}
-  Links the active mobile category to its own Black campaign collection.
+  Shows the header's seasonal link (for example "Regalos") inside a mobile category tab.
+  When the merchant's link points to the full catalog, the link scopes to the active
+  category instead; any other destination is used as-is.
   @param {collection} category - Collection selected for the navigation tab.
   @param {string} category_label - Name shown on that navigation tab.
-  @param {string} campaign_url - Merchant's main campaign destination.
-  @param {string} campaign_label - Merchant's campaign link text.
+  @param {string} campaign_url - Merchant's seasonal link destination.
+  @param {string} campaign_label - Merchant's seasonal link text.
   @example
   {% render 'bo-mobile-campaign-link', category: collections['mujer'], category_label: section.settings.women_title, campaign_url: section.settings.archive_url, campaign_label: section.settings.archive_label %}
 {% enddoc %}
 {%- liquid
-  assign destination = campaign_url | split: '#' | first | remove_first: request.origin
-  assign black_destination = routes.all_products_collection_url | append: '?view=bo-black'
+  assign destination = campaign_url | split: '#' | first | split: '?' | first | remove_first: request.origin
+  assign link_url = campaign_url
+  if campaign_url == blank or destination == routes.all_products_collection_url or destination == '/collections/all'
+    assign link_url = category.url
+  endif
 -%}
 {%- if category.url != blank and campaign_label != blank -%}
-  {%- if destination == black_destination or destination == '/collections/all?view=bo-black' -%}
-    <a class="bo-mobile-campaign-link bo-event-link" href="{{ category.url | escape }}?view=bo-black">
-      <span>{{ campaign_label | escape }} <span class="visually-hidden">· {{ category_label | default: category.title | escape }}</span></span>
-      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-    </a>
-  {%- endif -%}
+  <a class="bo-mobile-campaign-link bo-event-link" href="{{ link_url | escape }}">
+    <span>{{ campaign_label | escape }} <span class="visually-hidden">· {{ category_label | default: category.title | escape }}</span></span>
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </a>
 {%- endif -%}
 {% stylesheet %}
   .eme-header--reference .bo-header-tabpanel .bo-mobile-campaign-link {

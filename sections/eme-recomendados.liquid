@@ -88,7 +88,6 @@
 
   endif
 
-  assign currency_code = cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency
 
 %}
 
@@ -353,11 +352,11 @@
 
                 {% if is_on_sale %}
 
-                  <s class="eme-recommended__price-original" aria-label="Precio original">{{ currency_code }}&nbsp;{{ display_compare_at_price | money_without_currency }}</s>
+                  <s class="eme-recommended__price-original" aria-label="Precio original">{% render 'format-price', price: display_compare_at_price, type: 'plain' %}</s>
 
                 {% endif %}
 
-                <span class="eme-recommended__price-current" aria-label="{% if is_on_sale %}Precio con descuento{% else %}Precio{% endif %}">{{ currency_code }}&nbsp;{{ display_price | money_without_currency }}</span>
+                <span class="eme-recommended__price-current" aria-label="{% if is_on_sale %}Precio con descuento{% else %}Precio{% endif %}">{% render 'format-price', price: display_price, type: 'plain' %}</span>
 
               </p>
 

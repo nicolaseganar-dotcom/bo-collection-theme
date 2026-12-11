@@ -211,6 +211,13 @@
   }
 {% endstylesheet %}
 
+{% comment %} The BO header is fixed and overlays the page; keep this section's first heading below it. {% endcomment %}
+{% style %}
+  body:has(.eme-header--fixed) main > #shopify-section-{{ section.id }}:first-child {
+    padding-block-start: 96px;
+  }
+{% endstyle %}
+
 {% schema %}
 {
   "name": "t:names.blog_posts",

@@ -10,6 +10,7 @@
   @param {collection} [newest_collection] - Source of newest curated slots.
   @param {boolean} [use_slots] - Resolve tagged curated slots.
 {% enddoc %}
+{% assign card_presentation_base = card_presentation %}
 {% for record in render_items limit: section.settings.product_limit %}
   {% liquid
     if panel_key == 'men'
@@ -28,21 +29,15 @@
     endif
   %}
   {% liquid
+    # Regular pricing: the card starts on the first available variant; sale styling only applies when compare_at_price > price.
     assign default_variant = product.selected_or_first_available_variant
-    if panel_key == 'men' or panel_key == '1' and section.settings.black_featured_products != blank
-      assign default_variant = nil
-      for offer_variant in product.variants
-        if offer_variant.available and offer_variant.compare_at_price > offer_variant.price
-          if default_variant == nil or offer_variant.price < default_variant.price
-            assign default_variant = offer_variant
-          endif
-        endif
-      endfor
-      if default_variant == nil
-        continue
-      endif
+    if default_variant == blank
+      continue
+    endif
+    if show_campaign_filters
+      # Mixed audience grids pick the photography per product and expose its audience to the Todo / Mujer / Hombre filters.
       assign product_collections = product.collections | map: 'handle'
-      assign card_presentation = 'general'
+      assign card_presentation = card_presentation_base
       if panel_key == 'men'
         assign card_presentation = 'hombre'
       elsif product_collections contains 'mujer'
@@ -266,7 +261,7 @@
       {% if section.settings.show_badge %}
         <div class="eme-product-card__badges" aria-label="Etiquetas del producto">
           {% if section.settings.show_automatic_discount %}
-            <span class="eme-product-card__badge" data-bo-action-badge data-eme-discount {% if automatic_discount <= 0 %}hidden{% endif %}>{{ automatic_discount }}% OFF</span>
+            <span class="eme-product-card__badge" data-bo-action-badge data-eme-discount {% if automatic_discount <= 0 %}hidden{% endif %}>{{ section.settings.discount_badge_format | default: '[porcentaje]% OFF' | replace: '[porcentaje]', automatic_discount | escape }}</span>
           {% endif %}
         </div>
       {% endif %}

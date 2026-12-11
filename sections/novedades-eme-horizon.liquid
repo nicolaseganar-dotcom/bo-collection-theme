@@ -806,6 +806,11 @@
   @media (max-width: 767px) {
     #EmeNewIn-{{ section.id }}.eme-reference-layout .eme-double-carousel__heading { font-size: var(--eme-heading-size-mobile); }
   }
+  #EmeNewIn-{{ section.id }} .eme-product-card__title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; white-space:normal; text-overflow:clip; overflow-wrap:break-word; }
+  #EmeNewIn-{{ section.id }} .eme-product-card__title-row { min-width:0; }
+  @media (min-width: 768px) {
+    #EmeNewIn-{{ section.id }}.eme-reference-layout .eme-product-card__title-row { align-items:flex-start; }
+  }
 </style>
 
 <script>
@@ -2302,13 +2307,13 @@
       "type": "text",
       "id": "badge_text",
       "label": "Texto alternativo para nuevos ingresos",
-      "default": "BLACK"
+      "default": "NUEVO"
     },
     {
       "type": "checkbox",
       "id": "badge_all_new",
-      "label": "Mostrar BLACK en todos los productos",
-      "default": true,
+      "label": "Mostrar la etiqueta de nuevos ingresos en todos los productos",
+      "default": false,
       "info": "Aplica el texto de nuevos ingresos cuando el producto no tiene una etiqueta personalizada."
     },
     {

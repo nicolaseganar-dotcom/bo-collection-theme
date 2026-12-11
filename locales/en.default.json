@@ -354,7 +354,7 @@
     }
   },
   "bo_conversion": {
-    "card_new_in": "BLACK",
+    "card_new_in": "NEW",
     "card_preorder": "Preorder",
     "card_only_size": "Only {{ size }}",
     "card_last_unit": "Last one",

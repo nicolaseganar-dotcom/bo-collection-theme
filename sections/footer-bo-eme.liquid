@@ -215,7 +215,7 @@
             alt: section.settings.wordmark_alt
         }}
       {% else %}
-        <svg class="bo-footer__wordmark-text" viewBox="0 0 1000 130" role="img" aria-labelledby="BoWordmarkTitle-{{ section.id }}" focusable="false">
+        <svg class="bo-footer__wordmark-text" viewBox="0 -8 1000 146" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="BoWordmarkTitle-{{ section.id }}" focusable="false">
           <title id="BoWordmarkTitle-{{ section.id }}">{{ section.settings.wordmark_text | default: shop.name | escape }}</title>
           <text x="0" y="126" textLength="1000" lengthAdjust="spacingAndGlyphs">{{ section.settings.wordmark_text | default: shop.name | upcase | escape }}</text>
         </svg>
@@ -345,9 +345,9 @@
   #{{ footer_id }} .bo-footer__copyright { font: 400 11px/15px var(--bo-font-family); letter-spacing: -.055px; text-transform: uppercase; }
   #{{ footer_id }} .bo-footer__languages :is(button,span) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
   #{{ footer_id }} .bo-footer__languages .is-active { font-weight: 700; }
-  #{{ footer_id }} .bo-footer__wordmark { order: 3; width: 100%; min-width: 0; margin-top: clamp(52px, 9vw, 96px); color: var(--bo-wordmark); overflow: hidden; }
-  #{{ footer_id }} .bo-footer__wordmark-image { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: none; height: auto; margin-left: calc((100% - {{ section.settings.wordmark_mobile_scale | default: 100 }}%) / 2); object-fit: contain; }
-  #{{ footer_id }} .bo-footer__wordmark-text { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: none; height: auto; margin-left: calc((100% - {{ section.settings.wordmark_mobile_scale | default: 100 }}%) / 2); overflow: visible; }
+  #{{ footer_id }} .bo-footer__wordmark { order: 3; width: 100%; min-width: 0; margin-top: clamp(52px, 9vw, 96px); padding-bottom: env(safe-area-inset-bottom); color: var(--bo-wordmark); overflow-x: clip; overflow-y: visible; }
+  #{{ footer_id }} .bo-footer__wordmark-image { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: 100%; height: auto; margin-inline: auto; object-fit: contain; }
+  #{{ footer_id }} .bo-footer__wordmark-text { display: block; width: {{ section.settings.wordmark_mobile_scale | default: 100 }}%; max-width: 100%; height: auto; margin-inline: auto; overflow: visible; }
   #{{ footer_id }} .bo-footer__wordmark-text text { fill: currentColor; font: 900 170px var(--bo-font-family); letter-spacing: -.04em; word-spacing: {{ section.settings.wordmark_word_spacing | times: 0.01 }}em; }
   #{{ footer_id }} .bo-footer__sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0; }
   #{{ footer_id }} .bo-footer__reviews-tab { position: fixed; top: 50%; right: 0; z-index: 20; transform: translateY(-50%); display: flex; align-items: center; width: 24px; height: 120px; background: var(--bo-bg); }
@@ -368,7 +368,7 @@
     #{{ footer_id }} .bo-footer__links a:hover { text-decoration: underline; text-underline-offset: .2em; }
     #{{ footer_id }} .bo-footer__localization { order: 3; margin-top: clamp(72px, 9vw, 150px); }
     #{{ footer_id }} .bo-footer__wordmark { order: 4; margin-top: 64px; }
-    #{{ footer_id }} :is(.bo-footer__wordmark-image,.bo-footer__wordmark-text) { width: {{ section.settings.wordmark_desktop_scale | default: 100 }}%; margin-left: calc((100% - {{ section.settings.wordmark_desktop_scale | default: 100 }}%) / 2); }
+    #{{ footer_id }} :is(.bo-footer__wordmark-image,.bo-footer__wordmark-text) { width: {{ section.settings.wordmark_desktop_scale | default: 100 }}%; margin-inline: auto; }
   }
   @media (hover: hover) {
     #{{ footer_id }} :is(.bo-footer__links a,.bo-footer__languages button):hover { opacity: .6; }

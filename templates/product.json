@@ -37,6 +37,7 @@
         "added_label": "Producto añadido al carrito",
         "add_button_animation": "none",
         "add_button_animation_duration": 500,
+        "gift_note": "Ideal para regalar esta Navidad",
         "show_payment_options": true,
         "show_payment_mp": true,
         "payment_mp_title": "Hasta 6 cuotas sin interés",

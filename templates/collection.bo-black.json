@@ -12,7 +12,7 @@
     "main": {
       "type": "bo-black-catalog",
       "settings": {
-        "title": "Black Friday",
+        "title": "Ofertas",
         "all_collection": "coleccion",
         "categories": [
           "poleras",

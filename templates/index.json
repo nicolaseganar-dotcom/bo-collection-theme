@@ -11,53 +11,35 @@
   "sections": {
     "bo_banner_kQYDE3": {
       "type": "bo-banner",
-      "name": "Campaña Black Friday",
+      "name": "Navidad 2026 · Hero",
       "settings": {
-        "black_campaign_line": "Descuentos en prendas seleccionadas",
         "campaign_crop": true,
-        "image_desktop": "shopify://shop_images/ca01bff2-e12b-41a8-841e-IKI.png",
-        "image_mobile": "shopify://shop_images/WhatsApp_Image_2026-11-22_at_23.28_5e00f83d-0153-4300-9154-5dd8a70356a7.png",
-        "link": "/collections/all?view=bo-black",
-        "link_label": "Ver colección Black",
+        "image_desktop": "shopify://shop_images/35cba44d-23bf-47a1-824a-152c15fedf26.png",
+        "image_mobile": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_00_42_02.png",
+        "link": "/collections/all",
+        "link_label": "Ver regalos de Navidad",
         "full_bleed": true,
         "overlay_opacity": 0,
-        "heading": "",
-        "text": "",
-        "button_label": "",
-        "button_link": "",
+        "heading": "Regalos de Navidad",
+        "text": "<p>Elige el regalo perfecto · Envío express RM y despacho a todo Chile</p>",
+        "button_label": "Ver regalos",
+        "button_link": "/collections/all",
         "content_below_image": false,
-        "content_position": "bottom-center",
-        "content_width": 520,
-        "text_color": "#111111"
+        "content_position": "bottom-left",
+        "content_width": 560,
+        "text_color": "#ffffff",
+        "eyebrow": "Navidad 2026",
+        "heading_size": 72,
+        "button_style": "glass",
+        "content_scrim": 60
       }
     },
     "bo_productos_edit_wt7MRW": {
       "type": "bo-productos-edit",
-      "name": "Selección Black mixta",
+      "name": "Navidad 2026 · Regalos más pedidos",
       "settings": {
-        "new_women_collection": "nueva-coleccion",
-        "black_featured_products": [
-          "slay-girl-rosado-hoodie",
-          "slay-girl-red-hoodie",
-          "slay-girl-cafe-hoodie",
-          "not-now-blue-hoodie",
-          "essential-elite-special-hoodie",
-          "essential-elite-red-hoodie",
-          "essential-elite-rosado-hoodie",
-          "legendary-blue-hoodie",
-          "legendary-special-hoodie",
-          "legendary-grey-hoodie",
-          "elite-worldwide-grey-hoodie",
-          "elite-worldwide-hoodie",
-          "attitude-hoodie",
-          "hoodie-rebels-club-soft-grey-1-hombre",
-          "elite-club-blue-edition-tee",
-          "camisa-boxy-blue-elite-club",
-          "camisa-boxy-beige-elite-club-mujer",
-          "rough-black-pants-026-mujer",
-          "degraded-red-tee-elite-series-mujer",
-          "special-heavy-tee-026-black-edition-mujer"
-        ],
+        "new_women_collection": "",
+        "black_featured_products": [],
         "card_presentation": "auto",
         "secondary_card_presentation": "hombre",
         "reference_layout": true,
@@ -74,14 +56,14 @@
         "mobile_padding_top": 20,
         "mobile_padding_bottom": 44,
         "shopify_font": "arimo_n4",
-        "heading": "Black Friday",
+        "heading": "Regalos más pedidos",
         "tab_prefix": "",
         "heading_size": 24,
         "mobile_heading_size": 20,
-        "collection": "coleccion",
+        "collection": "mas-vendidos",
         "show_view_all": true,
-        "view_all_text": "Ver colección Black",
-        "view_all_url": "/collections/all?view=bo-black",
+        "view_all_text": "Ver todos",
+        "view_all_url": "",
         "grid_gap": 12,
         "image_fit": "cover",
         "card_background": "#f1f1f1",
@@ -100,20 +82,66 @@
         "discount_badge_size": 10,
         "discount_badge_mobile_size": 9,
         "discount_badge_radius": 4,
-        "badge_text": "BLACK",
+        "badge_text": "NUEVO",
         "secondary_collection": "",
         "secondary_view_all_url": "",
         "secondary_heading": "",
-        "product_limit": 16
+        "product_limit": 16,
+        "show_audience_filters": true,
+        "men_collection": "hombre"
       }
     },
-    "bo_black_budget": {
-      "type": "bo-black-budget",
-      "disabled": true,
+    "bo_navidad_regalos": {
+      "type": "bo-navidad-regalos",
+      "name": "Navidad 2026 · Regalos por precio",
+      "blocks": {
+        "card_19990": {
+          "type": "card",
+          "settings": {
+            "image": "shopify://shop_images/Change_model_one_t-shirt_2K_20260929205057.jpg",
+            "heading": "Hasta $19.990",
+            "text": "Poleras y básicos",
+            "link": "/collections/all?filter.v.price.lte=19990",
+            "link_label": "Ver regalos"
+          }
+        },
+        "card_29990": {
+          "type": "card",
+          "settings": {
+            "image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_09_58_50-3.png",
+            "heading": "Hasta $29.990",
+            "text": "Camisas y poleras premium",
+            "link": "/collections/all?filter.v.price.lte=29990",
+            "link_label": "Ver regalos"
+          }
+        },
+        "card_39990": {
+          "type": "card",
+          "settings": {
+            "image": "shopify://shop_images/FA141D0D-DA2A-4BAF-B275-3EB8859C5997.png",
+            "heading": "Hasta $39.990",
+            "text": "Hoodies y pantalones",
+            "link": "/collections/all?filter.v.price.lte=39990",
+            "link_label": "Ver regalos"
+          }
+        }
+      },
+      "block_order": [
+        "card_19990",
+        "card_29990",
+        "card_39990"
+      ],
       "settings": {
-        "title": "Comprar por precio",
-        "all_label": "Todas las ofertas",
-        "prefix": "Hasta"
+        "heading": "Regalos por precio",
+        "text": "Encuentra el regalo perfecto según tu presupuesto.",
+        "view_all_label": "Ver todo",
+        "view_all_url": "/collections/all",
+        "background": "#ffffff",
+        "text_color": "#000000",
+        "card_background": "#efefef",
+        "image_scrim": 55,
+        "padding_top": 24,
+        "padding_bottom": 40
       }
     },
     "bo_productos_edit_wxApER": {
@@ -165,7 +193,7 @@
         "discount_badge_size": 10,
         "discount_badge_mobile_size": 9,
         "discount_badge_radius": 4,
-        "badge_text": "BLACK",
+        "badge_text": "NUEVO",
         "secondary_collection": "",
         "secondary_view_all_url": "",
         "secondary_heading": "Mujer",
@@ -356,7 +384,7 @@
         "sheet_background": "#ffffff",
         "text_color": "#000000",
         "shopify_font": "arimo_n4",
-        "heading": "Más vendidos",
+        "heading": "Nueva colección",
         "show_secondary_panel": false,
         "heading_clickable": false,
         "heading_url": "",
@@ -364,10 +392,10 @@
         "tab_prefix": "Novedades",
         "heading_size": 24,
         "mobile_heading_size": 20,
-        "collection": "mas-vendidos",
+        "collection": "nueva-coleccion",
         "show_view_all": true,
         "view_all_text": "Ver todo",
-        "view_all_url": "shopify://collections/mas-vendidos",
+        "view_all_url": "shopify://collections/nueva-coleccion",
         "secondary_view_all_url": "",
         "grid_gap": 13,
         "image_fit": "cover",
@@ -380,7 +408,7 @@
         "show_automatic_discount": true,
         "discount_badge_background": "#000000",
         "discount_badge_text": "#ffffff",
-        "badge_text": "BLACK",
+        "badge_text": "NUEVO",
         "badge_all_new": false,
         "secondary_use_primary_collection": true,
         "secondary_collection": "",
@@ -388,7 +416,7 @@
         "product_limit": 12,
         "editorial_image": "shopify://shop_images/Change_model_one_t-shirt_2K_20260929205057.jpg",
         "editorial_mobile_image": "shopify://shop_images/ImagendeChatGPT28oct2026_20_13_52.jpg",
-        "editorial_url": "shopify://collections/mas-vendidos",
+        "editorial_url": "shopify://collections/nueva-coleccion",
         "secondary_editorial_image": "shopify://shop_images/exec-4809993e-3e42-4bf8-ae15-5eac3d6d8afa.png",
         "secondary_editorial_url": ""
       }
@@ -428,7 +456,7 @@
         "show_automatic_discount": true,
         "discount_badge_background": "#ffffff",
         "discount_badge_text": "#000000",
-        "badge_text": "BLACK"
+        "badge_text": "NUEVO"
       }
     },
     "eme_back_in_stock_fixed_3gDCQa": {
@@ -439,7 +467,7 @@
           "settings": {
             "desktop_image": "shopify://shop_images/Imagen_de_ChatGPT_30_sept_2026_05_25_02_p.m.-1_1.png",
             "link": "shopify://collections/coleccion",
-            "link_label": "Ver todos los productos",
+            "link_label": "Ver catálogo completo",
             "image_position": "center center"
           }
         }
@@ -455,14 +483,16 @@
         "mobile_split": 50,
         "background_color": "#e6dfdc",
         "single_image": true,
-        "animate": true
+        "animate": true,
+        "title_size": "m",
+        "overlay_opacity": 35
       }
     }
   },
   "order": [
     "bo_banner_kQYDE3",
     "bo_productos_edit_wt7MRW",
-    "bo_black_budget",
+    "bo_navidad_regalos",
     "bo_productos_edit_wxApER",
     "bo_categorias_QHUFWL",
     "bo_floating_looks",

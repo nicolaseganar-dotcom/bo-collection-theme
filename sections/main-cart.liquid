@@ -118,7 +118,7 @@ Requiere los bloques y snippets nativos existentes del tema, igual que el origin
               </div>
             </div>
             <div class="bo-cart__mobile-bar" data-bo-mobile-bar>
-              <div><small>Subtotal</small><strong data-bo-mobile-total>{{ cart.total_price | money }}</strong></div>
+              <div><small>Subtotal</small><strong data-bo-mobile-total>{% render 'format-price', price: cart.total_price, type: 'plain' %}</strong></div>
               <a href="#bo-summary-{{ section.id }}">Ver resumen <span aria-hidden="true">&nbsp;↗</span></a>
             </div>
             <aside class="cart-page__summary bo-cart__summary" aria-label="Resumen del pedido">

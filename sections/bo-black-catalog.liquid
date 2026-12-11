@@ -113,7 +113,7 @@
   {% endstyle %}
   <bo-sale-catalog class="bo-offers" aria-labelledby="bo-sale-title-{{ section.id }}">
     <div class="bo-offers__toolbar">
-      <nav class="bo-offers__categories" aria-label="Categorías Black">
+      <nav class="bo-offers__categories" aria-label="Categorías de ofertas">
         {% assign all_assortment = section.settings.all_collection %}
         {% if all_assortment != blank %}<a href="{{ all_assortment.url }}?view=bo-black" {% if collection.handle == all_assortment.handle or collection.handle == 'all' %}aria-current="page"{% endif %}>Todo</a>{% endif %}
         {% for category in section.settings.categories %}
@@ -135,7 +135,7 @@
       <p data-offer-count data-one="{{ 'bo_conversion.collection_results' | t: count: 1 | strip_html | escape }}" data-many="{{ 'bo_conversion.collection_results' | t: count: 0 | strip_html | replace_first: '0', '__COUNT__' | escape }}" role="status" aria-live="polite" aria-atomic="true">{{ 'bo_conversion.collection_results' | t: count: total_offers }}</p>
     </div>
     <nav class="bo-offers__filters" aria-label="Filtrar ofertas">
-      <a id="black-todo" href="#black-todo">Todo</a>
+      <a id="ofertas-todo" href="#ofertas-todo">Todo</a>
       {% if is_clp and total_offers > 0 %}
         <a id="hasta-19990" href="#hasta-19990" data-max-tier="1">Hasta {% render 'format-price', price: 1999000, type: 'plain' %}</a>
         <a id="hasta-29990" href="#hasta-29990" data-max-tier="2">Hasta {% render 'format-price', price: 2999000, type: 'plain' %}</a>
@@ -156,7 +156,7 @@
         {% if count_low == 0 or count_mid == 0 or count_high == 0 %}
           <div class="bo-offers__empty-budget{% if count_low == 0 %} bo-empty-low{% endif %}{% if count_mid == 0 %} bo-empty-mid{% endif %}{% if count_high == 0 %} bo-empty-high{% endif %}">
             <p>{{ section.settings.empty_budget | escape }}</p>
-            <a href="#black-todo">Ver todas las ofertas</a>
+            <a href="#ofertas-todo">Ver todas las ofertas</a>
           </div>
         {% endif %}
       {%- endif -%}
@@ -187,7 +187,7 @@
 .bo-offers__modes svg,.bo-offer__bookmark svg{display:block;width:16px;height:16px;stroke:currentColor;stroke-width:1.25;fill:none}
 .bo-offers__intro{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px}
 .bo-offers__intro p{margin:0;color:#535353;font-size:12px;white-space:nowrap}
-.bo-offers:not([data-filter-ready]):has(:target:not(#black-todo)) [data-offer-count]{visibility:hidden}
+.bo-offers:not([data-filter-ready]):has(:target:not(#ofertas-todo)) [data-offer-count]{visibility:hidden}
 .bo-offers__intro h1{font:inherit;font-size:22px;font-weight:700;line-height:24px;letter-spacing:-.045em;color:#080808;margin:0}
 .bo-offers__filters{display:flex;gap:8px;padding:0 16px}
 .bo-offers__filters a,.bo-offers__percentages a{text-align:center;display:grid;place-items:center;min-width:0;flex:1 1 0;padding:8px 4px;min-height:37px;color:#191919;font-size:12px;font-weight:700;text-decoration:none;border-radius:10px;background:#dedede;scroll-margin-block-start:10rem}
@@ -237,9 +237,9 @@
 
 {% schema %}
 {
-  "name": "BO · Catálogo Black",
+  "name": "BO · Catálogo de ofertas",
   "settings": [
-    {"type":"text","id":"title","label":"Título","default":"Black Friday"},
+    {"type":"text","id":"title","label":"Título","default":"Ofertas"},
     {"type":"collection","id":"all_collection","label":"Colección completa"},
     {"type":"collection_list","id":"categories","label":"Categorías de la barra","limit":8},
     {"type":"text","id":"empty","label":"Catálogo vacío","default":"Por ahora no hay ofertas disponibles."},

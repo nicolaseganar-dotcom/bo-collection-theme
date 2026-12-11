@@ -28,10 +28,17 @@
 
   assign show_heading_row = false
   assign show_campaign_filters = false
-  if request.page_type == 'index' and section.settings.reference_layout != false and section.settings.black_featured_products != blank and section.settings.secondary_collection == blank
-    assign show_campaign_filters = true
-    assign show_heading_row = true
-    assign black_men_collection = collections['hombre']
+  # Todo / Mujer / Hombre audience filters (home only, single-collection layout).
+  assign wants_audience_filters = section.settings.show_audience_filters
+  if section.settings.black_featured_products != blank
+    assign wants_audience_filters = true
+  endif
+  if request.page_type == 'index' and section.settings.reference_layout != false and section.settings.secondary_collection == blank
+    if wants_audience_filters
+      assign show_campaign_filters = true
+      assign show_heading_row = true
+      assign men_collection = section.settings.men_collection
+    endif
   endif
   if section.settings.heading != blank or section.settings.secondary_collection != blank
     assign show_heading_row = true
@@ -149,11 +156,11 @@
               {% if render_primary_panel and render_secondary_panel %}<span aria-hidden="true">/</span>{% endif %}
               {% if render_secondary_panel %}<button type="button" id="EmeTab-{{ section.id }}-2" role="tab" aria-selected="{% if initial_panel == '2' %}true{% else %}false{% endif %}" tabindex="{% if initial_panel == '2' %}0{% else %}-1{% endif %}" aria-controls="EmePanel-{{ section.id }}-2" data-eme-tab="2">{% if eme_tab_prefix != blank %}<span data-eme-tab-prefix{% unless initial_panel == '2' %} hidden{% endunless %}>{{ eme_tab_prefix | escape }} </span>{% endif %}{{ eme_secondary_label | escape }}</button>{% endif %}
             </div>
-            {% elsif request.page_type == 'index' and section.settings.new_women_collection != blank %}<h1 class="eme-double-carousel__heading"><a href="{{ view_all_url | escape }}">{{ section.settings.heading | escape }}</a></h1>{% else %}<h2 class="eme-double-carousel__heading">{{ section.settings.heading | escape }}</h2>{% endif %}
+            {% elsif request.page_type == 'index' and section.settings.new_women_collection != blank %}<h2 class="eme-double-carousel__heading"><a href="{{ view_all_url | escape }}">{{ section.settings.heading | escape }}</a></h2>{% else %}<h2 class="eme-double-carousel__heading">{{ section.settings.heading | escape }}</h2>{% endif %}
           {% endif %}
 
           {% if show_campaign_filters %}
-            <div class="bo-campaign-filters" data-bo-campaign-filters {% if black_men_collection != blank %}data-men-url="{{ black_men_collection.url | escape }}?view=bo-black" data-section-id="{{ section.id | escape }}"{% endif %} role="group" aria-label="Filtrar la selección por colección" hidden>
+            <div class="bo-campaign-filters" data-bo-campaign-filters {% if men_collection != blank %}data-men-url="{{ men_collection.url | escape }}" data-section-id="{{ section.id | escape }}"{% endif %} role="group" aria-label="Filtrar la selección por colección" hidden>
               <button type="button" data-bo-audience="all" aria-pressed="true">Todo</button>
               <button type="button" data-bo-audience="mujer" aria-pressed="false">Mujer</button>
               <button type="button" data-bo-audience="hombre" aria-pressed="false">Hombre</button>
@@ -171,14 +178,14 @@
       {% endif %}
 
       {% assign panel_keys = '1,2' | split: ',' %}
-      {% if show_campaign_filters and black_men_collection != blank and section.index == nil %}
+      {% if show_campaign_filters and men_collection != blank and section.index == nil %}
         {% comment %}Section Rendering API and theme editor. Keep these cards inert until Hombre is selected.{% endcomment %}
         {% assign panel_keys = '1,men' | split: ',' %}
       {% endif %}
       {% for panel_key in panel_keys %}
         {% assign selected_collection = section.settings.collection %}
         {% if panel_key == '2' %}{% assign selected_collection = section.settings.secondary_collection %}{% endif %}
-        {% if panel_key == 'men' %}{% assign selected_collection = black_men_collection %}{% endif %}
+        {% if panel_key == 'men' %}{% assign selected_collection = men_collection %}{% endif %}
         {% liquid
           assign render_current_panel = render_primary_panel
           if panel_key == '2'
@@ -201,7 +208,7 @@
           if panel_key == '1' and section.settings.view_all_url != blank
             assign panel_view_all_url = section.settings.view_all_url
           elsif panel_key == 'men'
-            assign panel_view_all_url = black_men_collection.url | append: '?view=bo-black'
+            assign panel_view_all_url = men_collection.url
             assign card_presentation = 'hombre'
           elsif panel_key == '2' and section.settings.secondary_view_all_url != blank
             assign panel_view_all_url = section.settings.secondary_view_all_url
@@ -218,10 +225,10 @@
           {% endif %}
           {% assign use_slots = false %}
           {% if panel_key == 'men' %}
-            {% paginate black_men_collection.products by 250 %}
-              {% capture men_order %}{% render 'bo-mixed-order', products: black_men_collection.products, offers_only: true, return_indices: true, men_only: true %}{% endcapture %}
+            {% paginate men_collection.products by 250 %}
+              {% capture men_order %}{% render 'bo-mixed-order', products: men_collection.products, return_indices: true, men_only: true %}{% endcapture %}
               {% assign men_positions = men_order | strip_html | strip | split: ',' %}
-              {% render 'bo-home-product-grid-items', section: section, render_items: men_positions, panel_products: black_men_collection.products,
+              {% render 'bo-home-product-grid-items', section: section, render_items: men_positions, panel_products: men_collection.products,
                 panel_key: panel_key, card_presentation: card_presentation, eme_image_sizes: eme_image_sizes,
                 show_campaign_filters: show_campaign_filters
               %}
@@ -287,7 +294,7 @@
       {% if panel_key == 'men' %}</template>{% endif %}
       {% endif %}
       {% endfor %}
-      {% if show_campaign_filters and black_men_collection != blank %}
+      {% if show_campaign_filters and men_collection != blank %}
         <p role="status" aria-live="polite" data-bo-men-status hidden></p>
       {% endif %}
       <p data-eme-saved-empty hidden>No hay productos guardados en esta colección.</p>
@@ -520,6 +527,11 @@
   @media (max-width: 767px) {
     #EmeGrid8-{{ section.id }}.eme-reference-layout .eme-double-carousel__heading { font-size: var(--eme-heading-size-mobile); }
   }
+  #EmeGrid8-{{ section.id }} .eme-product-card__title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; white-space:normal; text-overflow:clip; overflow-wrap:break-word; }
+  #EmeGrid8-{{ section.id }} .eme-product-card__title-row { min-width:0; }
+  @media (min-width: 768px) {
+    #EmeGrid8-{{ section.id }}.eme-reference-layout .eme-product-card__title-row { align-items:flex-start; }
+  }
 </style>
 
 <script>
@@ -669,7 +681,7 @@
       function showMen() {
         selectPanel('men');
         menStatus.hidden = !!menPanel.querySelector('.eme-product-card');
-        if (!menStatus.hidden) menStatus.textContent = 'No hay prendas de Hombre en oferta.';
+        if (!menStatus.hidden) menStatus.textContent = 'No hay prendas de Hombre disponibles.';
       }
       async function loadMen() {
         if (menRequest) return;
@@ -1775,9 +1787,22 @@
     {
       "type": "product_list",
       "id": "black_featured_products",
-      "label": "Selección Black en orden de portada",
-      "info": "Se muestran los productos con una variante disponible y rebajada.",
+      "label": "Selección curada en orden de portada (opcional)",
+      "info": "Reemplaza los productos de la colección principal. Déjalo vacío para usar la colección.",
       "limit": 24
+    },
+    {
+      "type": "checkbox",
+      "id": "show_audience_filters",
+      "label": "Mostrar filtros Todo / Mujer / Hombre",
+      "default": false,
+      "info": "Solo en la portada y con una única colección."
+    },
+    {
+      "type": "collection",
+      "id": "men_collection",
+      "label": "Colección para el filtro Hombre",
+      "info": "Se carga al elegir Hombre. Sin colección, se filtra la selección actual."
     },
     {
       "type": "header",
@@ -2202,7 +2227,7 @@
       "type": "text",
       "id": "badge_text",
       "label": "Texto alternativo para nuevos ingresos",
-      "default": "BLACK"
+      "default": "NUEVO"
     },
     {
       "type": "collection",

@@ -574,6 +574,7 @@
     opacity: 1;
     text-decoration: line-through;
   }
+  #EmePdp-{{ section.id }} .eme-pdp__option-group.is-size .eme-pdp__option-value.is-selected:disabled { text-decoration: line-through; }
   #EmePdp-{{ section.id }} .eme-pdp__low-stock {
     display: block;
     color: #142ce6;
@@ -1243,6 +1244,9 @@
   #EmePdp-{{ section.id }} .eme-pdp__payment-image {
     display: block; width: 100%; height: auto; border-radius: 5px;
   }
+  #EmePdp-{{ section.id }} .eme-pdp__gift-note {
+    margin: 0 0 14px; color: var(--eme-text); font-size: 12px; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere;
+  }
   #EmePdp-{{ section.id }} .eme-pdp__payments-note {
     margin: 0; color: #606060; font-size: 10px; line-height: 1.5;
   }
@@ -1296,7 +1300,7 @@
     #EmePdp-{{ section.id }} .eme-pdp__option-group.is-size .eme-pdp__option-value {
       min-width: 32px; min-height: 32px; justify-content: center; padding: 3px; border-radius: 4px; font-size: 14px;
     }
-    #EmePdp-{{ section.id }} .eme-pdp__option-group.is-size .eme-pdp__option-value.is-selected { border-color: currentColor; text-decoration: none; }
+    #EmePdp-{{ section.id }} .eme-pdp__option-group.is-size .eme-pdp__option-value.is-selected:not(:disabled) { border-color: currentColor; text-decoration: none; }
     #EmePdp-{{ section.id }} .eme-pdp__add-button { min-height: 32px; padding-block: 7px; }
     #EmePdp-{{ section.id }} .eme-pdp__guide-link { min-height: 24px; }
   }
@@ -1750,7 +1754,7 @@
                     data-option-value-id="{{ value.id }}"
                     data-server-available="{{ value.available }}"
                     aria-pressed="{% if value_name == selected_option_value %}{% if is_size_option and requires_size_selection %}false{% else %}true{% endif %}{% else %}false{% endif %}"
-                    aria-label="{{ option_display_label | escape }}: {{ value_name | escape }}"
+                    {% if is_color_option %}aria-label="{{ option_display_label | escape }}: {{ value_name | escape }}"{% endif %}
                   >
                     {% if is_color_option %}
                       <span class="eme-pdp__swatch-media" data-swatch-media aria-hidden="true">
@@ -1841,6 +1845,10 @@
           {% render 'bo-delivery-region', context: 'product', is_preorder: is_preorder %}
           {% if shop.shipping_policy != blank %}<a href="{{ shop.shipping_policy.url }}">{{ 'bo_conversion.shipping_policy' | t }}</a>{% endif %}
         </div>
+
+        {% if section.settings.gift_note != blank %}
+          <p class="eme-pdp__gift-note">{{ section.settings.gift_note | escape }}</p>
+        {% endif %}
 
         {% if section.settings.show_payment_options %}
           {% if section.settings.show_payment_mp or section.settings.show_payment_venti %}
@@ -3270,6 +3278,12 @@
     {
       "type": "paragraph",
       "content": "Confirma las cuotas y tarjetas disponibles en tu checkout antes de activar cada proveedor. Las imágenes son opcionales; sin imagen se muestran tarjetas limpias adaptadas a la ficha."
+    },
+    {
+      "type": "text",
+      "id": "gift_note",
+      "label": "Mensaje de temporada",
+      "info": "Texto breve bajo el botón de compra. Déjalo vacío para ocultarlo. No incluyas condiciones de envío o cambios que no estén en tus políticas."
     },
     {
       "type": "checkbox",

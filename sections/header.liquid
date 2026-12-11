@@ -432,6 +432,9 @@
     --eme-overlay-blur: 5px;
     --bo-nav-opacity: {{ eh_nav_alpha }};
     --bo-panel-opacity: {{ eh_panel_alpha }};
+    --bo-ticker-bg: {{ section.settings.ticker_background | default: '#080808' }};
+    --bo-ticker-fg: {{ section.settings.ticker_text_color | default: '#ffffff' }};
+    --bo-event-color: {{ section.settings.event_link_color | default: '#971c23' }};
   "
 >
   <script>
@@ -4165,6 +4168,26 @@ if (referenceNavigation && !window.Shopify?.designMode) {
       "id": "ticker_text",
       "label": "Texto ticker",
       "default": "ENVÍOS A TODO CHILE · SIEMPRE AGRADECIDOS"
+    },
+    {
+      "type": "color",
+      "id": "ticker_background",
+      "label": "Color de fondo del ticker",
+      "info": "Usa un tono oscuro para mantener el contraste con el texto del ticker.",
+      "default": "#080808"
+    },
+    {
+      "type": "color",
+      "id": "ticker_text_color",
+      "label": "Color de texto del ticker",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "event_link_color",
+      "label": "Color del enlace de temporada",
+      "info": "Se aplica al enlace de temporada del menú (texto y link de archivo).",
+      "default": "#971c23"
     },
     {
       "type": "image_picker",

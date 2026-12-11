@@ -218,7 +218,7 @@
         "show_automatic_discount": true,
         "discount_badge_background": "#080808",
         "discount_badge_text": "#ffffff",
-        "badge_text": "BLACK",
+        "badge_text": "NUEVO",
         "enable_infinite_scroll": true,
         "default_image_view": "model",
         "model_image_index": 1,

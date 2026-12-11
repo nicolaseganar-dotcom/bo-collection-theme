@@ -1,3 +1,10 @@
+{% comment %}
+  Section contract.
+  Full-width editorial hero for the home page: responsive desktop/mobile image, optional
+  whole-banner link, and optional eyebrow, heading, text and button over a readable scrim.
+  @example
+  <!-- Home page: Navidad hero with "Regalos de Navidad" and a glass CTA to /collections/all -->
+{% endcomment %}
 {% if section.settings.campaign_crop %}
   {% style %}
     #NdrEmeHero-{{ section.id }} .ndr-eme-hero__link { aspect-ratio: 3840 / 1990; }
@@ -20,58 +27,11 @@
     assign mobile_image = desktop_image
   endif
 
-  assign desktop_file = desktop_image.src | split: '?' | first | split: '/' | last
-  assign mobile_file = mobile_image.src | split: '?' | first | split: '/' | last
-  assign campaign_line = section.settings.black_campaign_line | default: 'Descuentos en prendas seleccionadas' | strip
-  assign has_desktop_line = false
-  assign has_mobile_line = false
-  if desktop_file == 'ca01bff2-e12b-41a8-841e-IKI.png'
-    assign has_desktop_line = true
-  endif
-  if mobile_file == 'WhatsApp_Image_2026-11-22_at_23.28_5e00f83d-0153-4300-9154-5dd8a70356a7.png'
-    assign has_mobile_line = true
+  assign has_content = false
+  if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.text != blank or section.settings.button_label != blank
+    assign has_content = true
   endif
 %}
-
-{% if has_desktop_line or has_mobile_line %}
-  {% style %}
-    #NdrEmeHero-{{ section.id }} .bo-campaign-line {
-      display: none;
-      position: absolute;
-      overflow: visible;
-      pointer-events: none;
-      max-width: none;
-      margin: 0;
-    }
-    #NdrEmeHero-{{ section.id }} .bo-campaign-line text {
-      font-family: var(--font-body--family, Arial, sans-serif);
-      font-weight: 700;
-      letter-spacing: .013em;
-      text-transform: uppercase;
-      fill: white;
-    }
-    @media (min-width: 768px) {
-      #NdrEmeHero-{{ section.id }} .bo-campaign-line--desktop {
-        display: block;
-        width: 100%;
-        height: auto;
-        left: 0;
-        top: 46%;
-        transform: translateY(-46%);
-      }
-    }
-    @media (max-width: 767px) {
-      #NdrEmeHero-{{ section.id }} .bo-campaign-line--mobile {
-        display: block;
-        width: auto;
-        height: 100%;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-      }
-    }
-  {% endstyle %}
-{% endif %}
 
 <section
   id="NdrEmeHero-{{ section.id }}"
@@ -82,6 +42,8 @@
     --ndr-eme-overlay: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
     --ndr-eme-content-width: {{ section.settings.content_width }}px;
     --ndr-eme-text-color: {{ section.settings.text_color }};
+    --ndr-eme-scrim: {{ section.settings.content_scrim | divided_by: 100.0 }};
+    --ndr-eme-heading-size: {{ section.settings.heading_size }}px;
   "
 >
   {% capture hero_media %}
@@ -123,18 +85,6 @@
         {{ 'lifestyle-1' | placeholder_svg_tag: 'ndr-eme-hero__placeholder' }}
       {% endif %}
     </picture>
-    {% if has_desktop_line %}
-      <svg class="bo-campaign-line bo-campaign-line--desktop" width="850" height="478" viewBox="0 0 850 478" role="img" aria-label="{{ campaign_line | escape }}" focusable="false">
-        <rect x="233" y="174" width="384" height="28" fill="#111"/>
-        <text x="425" y="193" text-anchor="middle" font-size="14"{% if campaign_line.size > 38 %} textLength="355" lengthAdjust="spacingAndGlyphs"{% endif %}>{{ campaign_line | escape }}</text>
-      </svg>
-    {% endif %}
-    {% if has_mobile_line %}
-      <svg class="bo-campaign-line bo-campaign-line--mobile" width="350" height="468" viewBox="0 0 350 468" role="img" aria-label="{{ campaign_line | escape }}" focusable="false">
-        <rect x="62" y="385" width="226" height="21" fill="#111"/>
-        <text x="167" y="399" text-anchor="middle" font-size="8.2"{% if campaign_line.size > 38 %} textLength="190" lengthAdjust="spacingAndGlyphs"{% endif %}>{{ campaign_line | escape }}</text>
-      </svg>
-    {% endif %}
   {% endcapture %}
 
   {% if section.settings.link != blank %}
@@ -142,11 +92,10 @@
       class="ndr-eme-hero__link"
       href="{{ section.settings.link | escape }}"
       data-bo-shopping-entry
-      {% if has_desktop_line and has_mobile_line %}aria-description="{{ campaign_line | escape }}"{% endif %}
-      aria-label="{{ section.settings.link_label | default: section.settings.heading | default: 'Ver colección' | escape }}"
+      aria-label="{{ section.settings.link_label | default: section.settings.heading | default: section.settings.button_label | escape }}"
     >
       {{ hero_media }}
-      {% if section.settings.campaign_crop and section.settings.link_label != blank and section.settings.heading == blank and section.settings.text == blank and section.settings.button_label == blank %}
+      {% if section.settings.campaign_crop and section.settings.link_label != blank and has_content == false %}
         <span class="ndr-eme-hero__campaign-action" aria-hidden="true">
           {{ section.settings.link_label | escape }}
           <svg viewBox="0 0 20 20" width="16" height="16" focusable="false"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
@@ -162,10 +111,16 @@
   {% if section.settings.overlay_opacity > 0 %}
     <div class="ndr-eme-hero__overlay" aria-hidden="true"></div>
   {% endif %}
+  {% if has_content and section.settings.content_scrim > 0 and section.settings.content_below_image == false %}
+    <div class="ndr-eme-hero__scrim ndr-eme-hero__scrim--{{ section.settings.content_position }}" aria-hidden="true"></div>
+  {% endif %}
 
-  {% if section.settings.heading != blank or section.settings.text != blank or section.settings.button_label != blank %}
+  {% if has_content %}
     <div class="ndr-eme-hero__content ndr-eme-hero__content--{{ section.settings.content_position }}{% if section.settings.content_below_image %} ndr-eme-hero__content--below-image{% endif %}">
       <div class="ndr-eme-hero__content-inner">
+        {% if section.settings.eyebrow != blank %}
+          <p class="ndr-eme-hero__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+        {% endif %}
         {% if section.settings.heading != blank %}
           <h1 class="ndr-eme-hero__heading">
             {{ section.settings.heading | escape }}
@@ -180,12 +135,12 @@
 
         {% if section.settings.button_label != blank and section.settings.button_link != blank %}
           <a
-            class="ndr-eme-hero__button"
+            class="ndr-eme-hero__button ndr-eme-hero__button--{{ section.settings.button_style }}"
             href="{{ section.settings.button_link | escape }}"
             data-bo-shopping-entry
           >
             {{ section.settings.button_label | escape }}
-            {% if section.settings.content_below_image %}
+            {% if section.settings.content_below_image or section.settings.button_style == 'glass' %}
               <svg class="ndr-eme-hero__button-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10m-4-4 4 4-4 4"/></svg>
             {% endif %}
           </a>
@@ -409,6 +364,84 @@
       width: 100%;
     }
   }
+  .ndr-eme-hero__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / var(--ndr-eme-scrim)) 0%, rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .45)) 32%, rgb(0 0 0 / 0) 62%);
+  }
+
+  .ndr-eme-hero__scrim--center {
+    background: rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .6));
+  }
+
+  .ndr-eme-hero__eyebrow {
+    margin: 0 0 12px;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .ndr-eme-hero .ndr-eme-hero__heading {
+    font-size: clamp(34px, 4.4vw, var(--ndr-eme-heading-size));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.04em;
+    text-wrap: balance;
+  }
+
+  .ndr-eme-hero__text p {
+    margin: 0;
+  }
+
+  .ndr-eme-hero__button--glass {
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 4px;
+    background: rgb(247 247 247 / .8);
+    backdrop-filter: blur(21px);
+    -webkit-backdrop-filter: blur(21px);
+    color: #000;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+
+  .ndr-eme-hero__button--solid {
+    gap: 10px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #111;
+    font-weight: 700;
+  }
+
+  .ndr-eme-hero__button--glass:focus-visible,
+  .ndr-eme-hero__button--solid:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .ndr-eme-hero__button--glass,
+    .ndr-eme-hero__button--solid { transition: background-color 160ms ease; }
+    .ndr-eme-hero__button--glass:hover { background: rgb(255 255 255 / .95); }
+    .ndr-eme-hero__button--glass:hover .ndr-eme-hero__button-arrow { transform: translateX(2px); }
+  }
+
+  @media (max-width: 767px) {
+    .ndr-eme-hero .ndr-eme-hero__heading { font-size: clamp(32px, 9.4vw, 40px); }
+    .ndr-eme-hero__eyebrow { margin-bottom: 10px; font-size: 11px; }
+    .ndr-eme-hero__text { font-size: 14px; }
+    .ndr-eme-hero__scrim { background: linear-gradient(to top, rgb(0 0 0 / var(--ndr-eme-scrim)) 0%, rgb(0 0 0 / calc(var(--ndr-eme-scrim) * .5)) 40%, rgb(0 0 0 / 0) 70%); }
+  }
+
   .ndr-eme-hero__campaign-action {
     position: absolute;
     z-index: 2;
@@ -442,13 +475,6 @@
   "tag": "section",
   "class": "section-ndr-eme-hero",
   "settings": [
-    {
-      "type": "text",
-      "id": "black_campaign_line",
-      "label": "Texto de la campaña Black Friday",
-      "default": "Descuentos en prendas seleccionadas",
-      "info": "Solo se muestra en las dos imágenes originales de esta campaña. Se recomienda un texto breve."
-    },
     {"type":"checkbox","id":"campaign_crop","label":"Encuadre de campaña adaptable","default":false},
     {
       "type": "paragraph",
@@ -497,8 +523,24 @@
     },
     {
       "type": "text",
+      "id": "eyebrow",
+      "label": "Antetítulo",
+      "info": "Texto breve sobre el título, por ejemplo la campaña."
+    },
+    {
+      "type": "text",
       "id": "heading",
       "label": "Título"
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "min": 36,
+      "max": 96,
+      "step": 2,
+      "unit": "px",
+      "label": "Tamaño máximo del título",
+      "default": 64
     },
     {
       "type": "richtext",
@@ -514,6 +556,28 @@
       "type": "url",
       "id": "button_link",
       "label": "Link botón"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Estilo botón",
+      "default": "outline",
+      "options": [
+        { "value": "outline", "label": "Contorno" },
+        { "value": "glass", "label": "Vidrio" },
+        { "value": "solid", "label": "Blanco sólido" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "content_scrim",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "label": "Degradado bajo el texto",
+      "default": 0,
+      "info": "Oscurece solo la zona del texto para mejorar el contraste."
     },
     {
       "type": "checkbox",
