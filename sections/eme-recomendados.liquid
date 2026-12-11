@@ -68,10 +68,7 @@
 
   endif
 
-
 %}
-
-
 
 <section
 
@@ -102,7 +99,6 @@
   data-cart-added-refresh-pending="{{ 'bo_conversion.cart_added_refresh_pending' | t | escape }}"
   data-cart-updating="{{ 'bo_conversion.cart_updating' | t | escape }}"
 
-  data-events-url="{{ 'events.js' | asset_url }}"
 
   data-open-cart-after-add="{{ section.settings.open_cart_after_add }}"
 
@@ -456,15 +452,11 @@
 
 </section>
 
-
-
 {% style %}
 
   #shopify-section-{{ section.id }} { margin-block-start: 0; padding-block-start: 0; }
 
 {% endstyle %}
-
-
 
 {% stylesheet %}
 
@@ -531,8 +523,6 @@
   .eme-recommended .eme-recommended__price-current { color: var(--eme-text); white-space: nowrap; }
 
   .eme-recommended .eme-recommended__price--sale .eme-recommended__price-current { color: var(--eme-sale-price, #142ce6); font-weight: 700; }
-
-
 
   .eme-recommended .eme-recommended__wishlist { flex: 0 0 14px; display: block; width: 14px; height: 14px; padding: 0; touch-action: manipulation; transition: transform 150ms ease; }
 
@@ -645,8 +635,6 @@
   @media (prefers-reduced-motion: reduce) { .eme-recommended *, .eme-recommended *::backdrop { animation: none !important; transition: none !important; } }
 
 {% endstylesheet %}
-
-
 
 {% javascript %}
 
@@ -1376,8 +1364,6 @@
 
 {% endjavascript %}
 
-
-
 {% schema %}
 
 {
@@ -1409,12 +1395,6 @@
     { "type": "header", "content": "Etiquetas" },
 
     { "type": "checkbox", "id": "show_badges", "label": "Mostrar etiquetas", "default": true },
-
-    { "type": "select", "id": "badge_mode", "label": "Etiqueta de respaldo", "options": [{ "value": "tag", "label": "Según etiqueta del producto" },{ "value": "all", "label": "En todos" },{ "value": "none", "label": "No mostrar" }], "default": "tag" },
-
-    { "type": "text", "id": "badge_tag", "label": "Tag del producto", "default": "back-in-stock" },
-
-    { "type": "text", "id": "badge_text", "label": "Texto de respaldo", "default": "BACK IN STOCK" },
 
     { "type": "checkbox", "id": "show_automatic_discount", "label": "Mostrar porcentaje de descuento", "default": false },
 

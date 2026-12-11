@@ -150,6 +150,11 @@ html:has(body.eme-header-lock) { overflow: hidden; }
     outline-offset: 2px !important;
   }
 
+  /* The search pill draws the ring (form:focus-within); a second outline on the bare input doubled it. */
+  .eme-header--reference .eme-header__search-field input:focus-visible {
+    outline: none !important;
+  }
+
   /* Photo links fill a clipped panel. Keep both contrasting edges inside it. */
   .eme-header--reference :is(.bo-header-category-promo, .eme-header__promo, .eme-header__mobile-promo):focus-visible {
     outline: 2px solid white !important;

@@ -168,17 +168,14 @@
   {% # theme-check-enable UnknownFilter %}
     <div class="eme-pdp__shell">
     <div class="eme-pdp__gallery" data-gallery>
-      <div class="eme-pdp__thumbs" aria-label="{{ product.title | escape }}"{% if product.media.size < 2 %} hidden{% endif %}>
+      <div class="eme-pdp__thumbs" role="group" aria-label="Miniaturas de {{ product.title | escape }}"{% if product.media.size < 2 %} hidden{% endif %}>
         {% if product.media.size > 0 %}
           {% for media in product.media %}
             {% liquid
               assign is_active_thumb = false
-              assign thumbnail_loading = 'lazy'
-              assign thumbnail_alt = media.alt | default: product.title
 
               if media.id == active_media_id or forloop.first and active_media_id == blank
                 assign is_active_thumb = true
-                assign thumbnail_loading = 'lazy'
               endif
             %}
             <button
@@ -196,9 +193,9 @@
                   | image_tag:
                     widths: '80, 120, 160, 240',
                     sizes: '(max-width: 1023px) 46px, 64px',
-                    loading: thumbnail_loading,
+                    loading: 'lazy',
                     decoding: 'async',
-                    alt: thumbnail_alt
+                    alt: ''
                 }}
               {% else %}
                 {{ 'product-1' | placeholder_svg_tag: 'eme-pdp__placeholder' }}
@@ -369,7 +366,7 @@
         {% endif %}
 
         {% if has_linked_colors %}
-          <div class="eme-pdp__color-products" aria-labelledby="EmeColorLabel-{{ section.id }}">
+          <div class="eme-pdp__color-products" role="group" aria-labelledby="EmeColorLabel-{{ section.id }}">
             <div class="eme-pdp__option-head">
               <span id="EmeColorLabel-{{ section.id }}" class="eme-pdp__option-label">{% if has_multiple_variant_colors %}Otros colores{% else %}Color{% endif %}</span>
             </div>
@@ -377,7 +374,7 @@
               {% unless current_color_is_listed %}
                 <a class="eme-pdp__color-link" href="{{ product.url }}" aria-current="page" aria-label="{{ product.title | escape }}" title="{{ product.title | escape }}">
                   {% if product.featured_image != blank %}
-                    {{ product.featured_image | image_url: width: 192 | image_tag: widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', loading: 'lazy', alt: product.title }}
+                    {{ product.featured_image | image_url: width: 192 | image_tag: widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', loading: 'lazy', alt: '' }}
                   {% else %}
                     <span class="eme-pdp__color-fallback">{{ product.title | escape }}</span>
                   {% endif %}
@@ -387,7 +384,7 @@
                 {% if color_product.url != blank %}
                   <a class="eme-pdp__color-link" href="{{ color_product.url }}"{% if color_product.id == product.id %} aria-current="page"{% endif %} aria-label="{{ color_product.title | escape }}" title="{{ color_product.title | escape }}">
                     {% if color_product.featured_image != blank %}
-                      {{ color_product.featured_image | image_url: width: 192 | image_tag: widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', loading: 'lazy', alt: color_product.title }}
+                      {{ color_product.featured_image | image_url: width: 192 | image_tag: widths: '48, 64, 96, 128, 192', sizes: '(min-width: 1024px) 48px, 64px', loading: 'lazy', alt: '' }}
                     {% else %}
                       <span class="eme-pdp__color-fallback">{{ color_product.title | escape }}</span>
                     {% endif %}
@@ -505,6 +502,7 @@
                     data-value="{{ value_name | escape }}"
                     data-option-value-id="{{ value.id }}"
                     data-server-available="{{ value.available }}"
+                    {% unless value.available %}disabled{% endunless %}
                     aria-pressed="{% if value_name == selected_option_value %}{% if is_size_option and requires_size_selection %}false{% else %}true{% endif %}{% else %}false{% endif %}"
                     {% if is_color_option %}aria-label="{{ option_display_label | escape }}: {{ value_name | escape }}"{% endif %}
                   >
@@ -522,7 +520,19 @@
                     {% else %}
                       <span class="eme-pdp__option-value-text">{{ value_name | escape }}</span>
                       {% if is_size_option and section.settings.show_low_stock %}
-                        <small class="eme-pdp__low-stock" data-low-stock hidden>{{ section.settings.low_stock_label | escape }}</small>
+                        {% liquid
+                          # Same rule as bo-pdp.js updateOptions(), rendered up front so the tag does not pop in (CLS).
+                          assign low_stock_variant = value.variant
+                          assign low_stock_visible = false
+                          assign low_stock_min = low_stock_variant.quantity_rule.min | default: 1 | at_least: 1
+                          assign low_stock_threshold = section.settings.low_stock_threshold | at_least: 1
+                          if low_stock_variant.available and low_stock_variant.inventory_management != blank and low_stock_variant.inventory_policy != 'continue'
+                            if low_stock_variant.inventory_quantity >= low_stock_min and low_stock_variant.inventory_quantity <= low_stock_threshold
+                              assign low_stock_visible = true
+                            endif
+                          endif
+                        %}
+                        <small class="eme-pdp__low-stock" data-low-stock{% unless low_stock_visible %} hidden{% endunless %}>{{ section.settings.low_stock_label | escape }}</small>
                       {% endif %}
                     {% endif %}
                   </button>
@@ -582,7 +592,7 @@
           {% endif %}
         {% endif %}
 
-        <div class="eme-pdp__delivery" aria-label="{{ 'bo_conversion.dispatch_information' | t | escape }}">
+        <div class="eme-pdp__delivery" role="group" aria-label="{{ 'bo_conversion.dispatch_information' | t | escape }}">
           {% if is_preorder %}
             <strong>{{ 'bo_conversion.preorder_label' | t }}</strong>
             <p>{{ 'bo_conversion.preorder_prompt' | t }}</p>
@@ -655,7 +665,7 @@
             aria-label="Consultar por WhatsApp sobre {{ product.title | escape }} (abre otra pestaña)"
           >
             <span class="eme-pdp__whatsapp-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" role="img">
+              <svg viewBox="0 0 32 32" focusable="false">
                 <path d="M16.04 3.2c-7.02 0-12.72 5.68-12.72 12.68 0 2.23.58 4.4 1.68 6.31L3.2 28.8l6.77-1.77a12.75 12.75 0 0 0 6.06 1.54h.01c7.01 0 12.72-5.68 12.72-12.68 0-3.39-1.32-6.57-3.72-8.96A12.66 12.66 0 0 0 16.04 3.2Zm0 23.23h-.01a10.58 10.58 0 0 1-5.39-1.48l-.39-.23-4.02 1.05 1.08-3.91-.25-.4a10.48 10.48 0 0 1-1.62-5.58c0-5.82 4.75-10.55 10.6-10.55 2.83 0 5.49 1.1 7.49 3.09a10.47 10.47 0 0 1 3.1 7.47c0 5.82-4.76 10.54-10.6 10.54Zm5.81-7.9c-.32-.16-1.88-.92-2.17-1.03-.29-.1-.5-.16-.71.16-.21.32-.82 1.03-1.01 1.24-.18.21-.37.24-.69.08-.32-.16-1.34-.49-2.56-1.57a9.56 9.56 0 0 1-1.77-2.19c-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.55.16-.18.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.71-1.71-.98-2.34-.26-.62-.52-.54-.71-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.11 1.08-1.11 2.63s1.14 3.05 1.3 3.26c.16.21 2.24 3.41 5.43 4.78.76.33 1.35.52 1.81.67.76.24 1.45.21 2 .13.61-.09 1.88-.76 2.14-1.5.27-.74.27-1.37.19-1.5-.08-.13-.29-.21-.61-.37Z"/>
               </svg>
             </span>
@@ -736,7 +746,7 @@
   </div>
 
   </product-component>
-  <div class="eme-pdp__sticky-purchase" data-sticky-purchase hidden aria-label="{{ 'bo_conversion.buy_product' | t | escape }}">
+  <div class="eme-pdp__sticky-purchase" data-sticky-purchase hidden role="group" aria-label="{{ 'bo_conversion.buy_product' | t | escape }}">
     <div class="eme-pdp__sticky-info"><strong data-sticky-price>{% render 'format-price', price: selected_variant.price, type: 'plain' %}</strong><span data-sticky-selection></span></div>
     <button type="button" class="eme-pdp__sticky-button" data-sticky-add>{{ 'bo_conversion.choose_size' | t }}</button>
     <a class="eme-pdp__sticky-button eme-pdp__sticky-review" href="{{ routes.cart_url }}" data-sticky-review hidden>{{ 'bo_conversion.cart_review_action' | t }}</a>
@@ -1081,6 +1091,16 @@
     text-decoration: none;
   }
   :is(.eme-pdp, #eme-pdp) .eme-pdp__breadcrumb svg { width: 15px; height: 15px; }
+  /* Invisible 44px touch target; the visual size of the link does not change. */
+  :is(.eme-pdp, #eme-pdp) .eme-pdp__breadcrumb { position: relative; }
+  :is(.eme-pdp, #eme-pdp) .eme-pdp__breadcrumb::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 
   :is(.eme-pdp, #eme-pdp) .eme-pdp__wish {
     width: 22px;
@@ -1955,6 +1975,10 @@
       border-color: var(--eme-text); background: var(--eme-text);
       color: var(--eme-panel); text-decoration: none;
     }
+    /* A sold-out size that is the current selection keeps the same box as the other sold-out sizes. */
+    :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .eme-pdp__option-value.is-selected:disabled {
+      border-color: var(--eme-line); background: var(--eme-panel);
+    }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .eme-pdp__low-stock { font-size: 9px; line-height: 1.25; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__option-group.is-size .is-selected:not(:disabled) .eme-pdp__low-stock { color: inherit; }
     :is(.eme-pdp, #eme-pdp) .eme-pdp__guide-link { font-size: 12px; text-align: right; }
@@ -2236,12 +2260,6 @@
       "id": "size_guide_modal_title",
       "label": "Título ventana guía",
       "default": "Guía de tallas"
-    },
-    {
-      "type": "text",
-      "id": "size_guide_label",
-      "label": "Texto del botón guía",
-      "default": "Tabla de tallas"
     },
     {
       "type": "checkbox",

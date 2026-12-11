@@ -281,7 +281,7 @@
                 class="bo-eme-card__size"
                 data-bo-card-add="{{ variant.id }}"
                 {% if color_index >= 0 %}data-color="{{ v_color | escape }}"{% endif %}
-                aria-label="Añadir talla {{ v_size | escape }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} (agotada){% endunless %}"
+                aria-label="Añadir talla {{ v_size | escape }}{% if v_color != blank %}, {{ v_color | escape }}{% endif %}{% unless variant.available %} ({{ 'products.product.sold_out' | t | downcase }}){% endunless %}"
                 {% unless variant.available %}disabled{% endunless %}
                 {% if v_color != selected_color %}hidden{% endif %}
               >{{ v_size | escape }}</button>
@@ -301,10 +301,10 @@
     </{{ title_tag }}>
     <p class="bo-eme-card__price{% if on_sale %} bo-eme-card__price--sale{% endif %}" data-bo-card-price>
       {%- if on_sale -%}
-        <s class="bo-eme-card__compare"><span class="visually-hidden">Precio normal </span>{{ compare_text }}</s>
-        <span class="bo-eme-card__current"><span class="visually-hidden">Precio oferta </span>{% if from_price %}Desde {% endif %}{{ price_text }}</span>
+        <s class="bo-eme-card__compare"><span class="visually-hidden">{{ 'content.price_regular' | t }} </span>{{ compare_text }}</s>
+        <span class="bo-eme-card__current"><span class="visually-hidden">{{ 'content.price_sale' | t }} </span>{% if from_price %}{{ 'content.price_from' | t: price: price_text }}{% else %}{{ price_text }}{% endif %}</span>
       {%- else -%}
-        <span class="bo-eme-card__current">{% if from_price %}Desde {% endif %}{{ price_text }}</span>
+        <span class="bo-eme-card__current">{% if from_price %}{{ 'content.price_from' | t: price: price_text }}{% else %}{{ price_text }}{% endif %}</span>
       {%- endif -%}
     </p>
   </div>
@@ -581,12 +581,18 @@
     .bo-eme-card__quick { display: none; }
     .bo-eme-card__plus { display: grid; }
   }
+  @media (hover: hover) and (pointer: fine) {
+    /* The size strip is mouse-only (hover); keyboard users get the "+" size sheet instead. */
+    .bo-eme-card__plus { display: grid; opacity: 0; pointer-events: none; }
+    .bo-eme-card__plus:focus-visible { opacity: 1; pointer-events: auto; }
+  }
   @media (min-width: 750px) {
     [data-density-d='6'] .bo-eme-card__quick-label { display: none; }
     [data-density-d='6'] .bo-eme-card__quick { padding: 4px; }
   }
 
   .bo-eme-card__info {
+    position: relative;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -609,6 +615,8 @@
     text-overflow: ellipsis;
   }
   .bo-eme-card__title a { color: inherit; text-decoration: none; }
+  /* The whole title + price row opens the product (a bigger target than the one-line title). */
+  .bo-eme-card__title a::after { content: ''; position: absolute; inset: -8px 0 -4px; }
   .bo-eme-card__price {
     flex: none;
     display: flex;
@@ -654,13 +662,16 @@
     .bo-eme-card__price { font-size: 12px; line-height: 16px; margin-top: 2px; }
     .bo-eme-card__badges { top: 6px; left: 6px; }
     .bo-eme-card__wishlist { top: 6px; right: 6px; width: 24px; height: 24px; }
+    .bo-eme-card__wishlist::after { inset: -6px -6px -14px -14px; }
+    .bo-eme-card__dots { gap: 8px; }
+    .bo-eme-card__dot::after { inset: -17px -4px; }
     [data-density-m='3'] .bo-eme-card__badges, [data-density-m='3'] .bo-eme-card__wishlist { display: none; }
   }
 
   /* ---- mobile quick-add sheet (built by bo-eme-card.js) ---- */
   .bo-eme-sheet {
-    width: min(480px, 100vw);
-    max-width: 100vw;
+    width: min(480px, 100%);
+    max-width: 100%;
     max-height: 80dvh;
     margin: auto auto 0;
     padding: 16px 16px max(16px, env(safe-area-inset-bottom));
@@ -677,11 +688,11 @@
   .bo-eme-sheet__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
   .bo-eme-sheet__title { margin: 0; font-size: 14px; line-height: 18px; font-weight: 700; }
   .bo-eme-sheet__price { margin: 2px 0 0; font-size: 12px; line-height: 16px; font-weight: 700; }
-  .bo-eme-sheet__close { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px 0 0; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
+  .bo-eme-sheet__close { display: grid; place-items: center; width: 44px; height: 44px; margin: -12px -12px 0 0; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
   .bo-eme-sheet__label { margin: 20px 0 8px; font-size: 10px; line-height: 14px; font-weight: 700; text-transform: uppercase; }
   .bo-eme-sheet__sizes { display: flex; flex-wrap: wrap; gap: 8px; }
   .bo-eme-sheet__sizes .bo-eme-card__size { min-width: 44px; height: 44px; border: 1px solid rgba(0, 0, 0, 0.12); }
-  .bo-eme-sheet__link { display: inline-block; margin-top: 16px; font-size: 12px; line-height: 16px; font-weight: 500; color: inherit; }
+  .bo-eme-sheet__link { display: inline-block; margin-top: 2px; padding-block: 14px; font-size: 12px; line-height: 16px; font-weight: 500; color: inherit; }
   .bo-eme-sheet__status { min-height: 16px; margin: 12px 0 0; font-size: 12px; line-height: 16px; }
   .bo-eme-card__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 {% endstylesheet %}

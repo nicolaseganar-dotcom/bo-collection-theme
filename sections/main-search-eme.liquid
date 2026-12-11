@@ -15,7 +15,26 @@
   if search.performed
     assign search_total = search.results_count
   endif
+  assign search_ctx = section.settings.card_image_context | default: 'general'
+  if search_ctx == 'auto'
+    assign search_ctx = 'general'
+  endif
 -%}
+{%- if search.performed and search.types.size > 1 -%}
+  {%- comment -%}
+    The listing shows products only. A search URL without type=product (old links, the
+    sitelinks search box) would count pages/articles too, so reload it as a product search.
+  {%- endcomment -%}
+  <script>
+    (function () {
+      var url = new URL(location.href);
+      if (url.searchParams.get('type') === 'product') return;
+      url.searchParams.set('type', 'product');
+      url.searchParams.delete('page');
+      location.replace(url.toString());
+    })();
+  </script>
+{%- endif -%}
 {%- paginate search.results by section.settings.products_per_page -%}
   {%- render 'bo-eme-listing',
     section: section,
@@ -25,7 +44,7 @@
     title: search_title,
     total: search_total,
     base_url: routes.search_url,
-    context: 'general',
+    context: search_ctx,
     mode: 'search',
     terms: search_terms
   -%}
@@ -72,7 +91,7 @@
       "max": 200,
       "step": 2,
       "unit": "px",
-      "default": 92
+      "default": 100
     },
     {
       "type": "range",
@@ -82,7 +101,7 @@
       "max": 200,
       "step": 2,
       "unit": "px",
-      "default": 82
+      "default": 100
     },
     {
       "type": "checkbox",
@@ -238,6 +257,115 @@
       "id": "discount_badge_format",
       "label": "Formato etiqueta descuento",
       "default": "[porcentaje]% OFF"
+    },
+    {
+      "type": "header",
+      "content": "Textos"
+    },
+    {
+      "type": "text",
+      "id": "text_search_placeholder",
+      "label": "Buscador: texto de ayuda",
+      "default": "Buscar"
+    },
+    {
+      "type": "text",
+      "id": "text_search_button",
+      "label": "Buscador: botón",
+      "default": "Buscar"
+    },
+    {
+      "type": "text",
+      "id": "text_no_results",
+      "label": "Sin resultados",
+      "default": "No encontramos productos para “[terminos]”. Prueba con otra palabra o explora el catálogo.",
+      "info": "[terminos] se reemplaza por la búsqueda."
+    },
+    {
+      "type": "text",
+      "id": "text_prompt",
+      "label": "Búsqueda vacía",
+      "default": "Escribe lo que buscas: poleras, hoodies, pantalones…"
+    },
+    {
+      "type": "text",
+      "id": "text_filter",
+      "label": "Botón filtrar",
+      "default": "Filtrar"
+    },
+    {
+      "type": "text",
+      "id": "text_drawer_title",
+      "label": "Título del panel de filtros",
+      "default": "Filtrar y ordenar"
+    },
+    {
+      "type": "text",
+      "id": "text_sort",
+      "label": "Título del orden",
+      "default": "Ordenar por"
+    },
+    {
+      "type": "text",
+      "id": "text_price_min",
+      "label": "Precio mínimo",
+      "default": "Desde ($)"
+    },
+    {
+      "type": "text",
+      "id": "text_price_max",
+      "label": "Precio máximo",
+      "default": "Hasta ($)"
+    },
+    {
+      "type": "text",
+      "id": "text_reset",
+      "label": "Borrar filtros",
+      "default": "Borrar filtros"
+    },
+    {
+      "type": "text",
+      "id": "text_submit",
+      "label": "Botón ver resultados",
+      "default": "Ver",
+      "info": "Va seguido de la cantidad: \"Ver 24 productos\"."
+    },
+    {
+      "type": "text",
+      "id": "text_shown",
+      "label": "Productos mostrados",
+      "default": "[mostrados] de [total]"
+    },
+    {
+      "type": "text",
+      "id": "text_previous",
+      "label": "Página anterior",
+      "default": "Página anterior"
+    },
+    {
+      "type": "text",
+      "id": "text_catalog",
+      "label": "Enlace al catálogo",
+      "default": "Ver todo el catálogo"
+    },
+    {
+      "type": "text",
+      "id": "text_per_row",
+      "label": "Texto accesible de columnas",
+      "default": "por fila",
+      "info": "Lo leen los lectores de pantalla: \"4 por fila\"."
+    },
+    {
+      "type": "text",
+      "id": "text_photo_model",
+      "label": "Texto accesible foto modelo",
+      "default": "Fotos con modelo"
+    },
+    {
+      "type": "text",
+      "id": "text_photo_product",
+      "label": "Texto accesible foto producto",
+      "default": "Fotos de producto"
     }
   ],
   "presets": [

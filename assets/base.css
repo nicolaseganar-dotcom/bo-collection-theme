@@ -19,6 +19,8 @@ body {
 }
 
 html {
+  /* Keep the scrollbar gutter while drawers/menus lock scrolling, so the page and the fixed header don't jump. */
+  scrollbar-gutter: stable;
   /* Firefox */
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--color-foreground-rgb) / var(--opacity-40)) var(--color-background);

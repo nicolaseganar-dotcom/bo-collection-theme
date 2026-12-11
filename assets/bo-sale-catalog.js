@@ -13,7 +13,7 @@ if (!customElements.get('bo-sale-catalog')) {
       this.compact = window.matchMedia('(max-width: 749px)');
       this.restoreView();
       this.compact.addEventListener('change', () => this.restoreView(), options);
-            this.addEventListener('click', event => this.act(event), options);
+      this.addEventListener('click', event => this.act(event), options);
       window.addEventListener('hashchange', () => this.syncFilter(), options);
       this.syncFilter();
     }

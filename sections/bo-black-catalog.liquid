@@ -77,7 +77,7 @@
     <div class="bo-offers__toolbar">
       <nav class="bo-offers__categories" aria-label="Categorías de ofertas">
         {% assign all_assortment = section.settings.all_collection %}
-        {% if all_assortment != blank %}<a href="{{ all_assortment.url }}?view=bo-black" {% if collection.handle == all_assortment.handle or collection.handle == 'all' %}aria-current="page"{% endif %}>Todo</a>{% endif %}
+        {% if all_assortment != blank %}<a href="{{ all_assortment.url }}?view=bo-black" {% if collection.handle == all_assortment.handle or collection.handle == 'all' %}aria-current="page"{% endif %}>{{ section.settings.label_all | default: 'Todo' | escape }}</a>{% endif %}
         {% for category in section.settings.categories %}
           {% if category.products_count > 0 %}<a href="{{ category.url }}?view=bo-black" {% if collection.handle == category.handle %}aria-current="page"{% endif %}>{{ category.title | escape }}</a>{% endif %}
         {% endfor %}
@@ -97,11 +97,11 @@
       <p data-offer-count data-one="{{ 'bo_conversion.collection_results' | t: count: 1 | strip_html | escape }}" data-many="{{ 'bo_conversion.collection_results' | t: count: 0 | strip_html | replace_first: '0', '__COUNT__' | escape }}" role="status" aria-live="polite" aria-atomic="true">{{ 'bo_conversion.collection_results' | t: count: total_offers }}</p>
     </div>
     <nav class="bo-offers__filters" aria-label="Filtrar ofertas">
-      <a id="ofertas-todo" href="#ofertas-todo">Todo</a>
+      <a id="ofertas-todo" href="#ofertas-todo">{{ section.settings.label_all | default: 'Todo' | escape }}</a>
       {% if is_clp and total_offers > 0 %}
-        <a id="hasta-19990" href="#hasta-19990" data-max-tier="1">Hasta {% render 'format-price', price: 1999000, type: 'plain' %}</a>
-        <a id="hasta-29990" href="#hasta-29990" data-max-tier="2">Hasta {% render 'format-price', price: 2999000, type: 'plain' %}</a>
-        <a id="hasta-39990" href="#hasta-39990" data-max-tier="3">Hasta {% render 'format-price', price: 3999000, type: 'plain' %}</a>
+        <a id="hasta-19990" href="#hasta-19990" data-max-tier="1">{{ section.settings.label_up_to | default: 'Hasta' | escape }} {% render 'format-price', price: 1999000, type: 'plain' %}</a>
+        <a id="hasta-29990" href="#hasta-29990" data-max-tier="2">{{ section.settings.label_up_to | default: 'Hasta' | escape }} {% render 'format-price', price: 2999000, type: 'plain' %}</a>
+        <a id="hasta-39990" href="#hasta-39990" data-max-tier="3">{{ section.settings.label_up_to | default: 'Hasta' | escape }} {% render 'format-price', price: 3999000, type: 'plain' %}</a>
       {% endif %}
     </nav>
     {% if total_offers > 0 %}
@@ -118,15 +118,15 @@
         {% if count_low == 0 or count_mid == 0 or count_high == 0 %}
           <div class="bo-offers__empty-budget{% if count_low == 0 %} bo-empty-low{% endif %}{% if count_mid == 0 %} bo-empty-mid{% endif %}{% if count_high == 0 %} bo-empty-high{% endif %}">
             <p>{{ section.settings.empty_budget | escape }}</p>
-            <a href="#ofertas-todo">Ver todas las ofertas</a>
+            <a href="#ofertas-todo">{{ section.settings.label_all_offers | default: 'Ver todas las ofertas' | escape }}</a>
           </div>
         {% endif %}
       {%- endif -%}
     {%- else -%}
-      <div class="bo-offers__empty"><p>{{ section.settings.empty | escape }}</p><a href="{{ routes.all_products_collection_url }}">Ver catálogo</a></div>
+      <div class="bo-offers__empty"><p>{{ section.settings.empty | escape }}</p><a href="{{ routes.all_products_collection_url }}">{{ section.settings.label_catalog | default: 'Ver catálogo' | escape }}</a></div>
     {%- endif -%}
     {%- if paginate.pages > 1 -%}
-      <nav class="bo-offers__pages" aria-label="Páginas de ofertas">{{ paginate | default_pagination }}</nav>
+      <nav class="bo-offers__pages" aria-label="{{ 'content.pagination.nav_label' | t }}">{{ paginate | default_pagination }}</nav>
     {%- endif -%}
     <p class="bo-offers__sr" aria-live="polite" data-feedback></p>
   </bo-sale-catalog>
@@ -136,7 +136,7 @@
 <script src="{{ 'bo-sale-catalog.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'bo-eme-card.js' | asset_url }}" type="module"></script>
 {% stylesheet %}
-.bo-offers{display:block;--ink:#080808;--paper:#fff;--sale:#a72e51;background:white;color:var(--ink);font-family:inherit;padding:108px 0 52px}
+.bo-offers{display:block;--ink:#080808;background:white;color:var(--ink);font-family:inherit;padding:108px 0 52px}
 .bo-offers [hidden]{display:none!important}
 .bo-offers__toolbar,.bo-offers__categories,.bo-offers__tools,.bo-offers__modes{display:flex;align-items:center;gap:8px}
 .bo-offers__toolbar{justify-content:space-between;background:#efefef;padding:16px;min-width:0}
@@ -173,6 +173,9 @@
   .bo-offers__modes button{min-width:44px;height:44px}
   .bo-offers__filters a,.bo-offers__percentages a{min-height:44px}
   .bo-offers__percentages{margin-inline:8px}
+  .bo-offers__categories{padding-block:6px;margin-block:-6px}
+  .bo-offers__categories a{position:relative}
+  .bo-offers__categories a::after{content:'';position:absolute;inset:-6px 0}
 }
 {% endstylesheet %}
 
@@ -184,7 +187,12 @@
     {"type":"collection","id":"all_collection","label":"Colección completa"},
     {"type":"collection_list","id":"categories","label":"Categorías de la barra","limit":8},
     {"type":"text","id":"empty","label":"Catálogo vacío","default":"Por ahora no hay ofertas disponibles."},
-    {"type":"text","id":"empty_budget","label":"Presupuesto sin ofertas","default":"Por ahora no hay prendas disponibles en este rango."}
+    {"type":"text","id":"empty_budget","label":"Presupuesto sin ofertas","default":"Por ahora no hay prendas disponibles en este rango."},
+    {"type":"header","content":"Textos"},
+    {"type":"text","id":"label_all","label":"Filtro todo","default":"Todo"},
+    {"type":"text","id":"label_up_to","label":"Filtro por precio","default":"Hasta","info":"Va seguido del precio: \"Hasta $19.990\"."},
+    {"type":"text","id":"label_all_offers","label":"Enlace ver todas las ofertas","default":"Ver todas las ofertas"},
+    {"type":"text","id":"label_catalog","label":"Enlace al catálogo","default":"Ver catálogo"}
   ]
 }
 {% endschema %}

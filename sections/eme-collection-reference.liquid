@@ -13,13 +13,13 @@
     assign ctx = 'general'
     if ctx_key contains 'mujer' or ctx_key contains 'women' or ctx_key contains 'girl'
       assign ctx = 'mujer'
-    elsif ctx_key contains 'hombre' or ctx_key contains 'men'
+    elsif ctx_key contains 'hombre' or ctx_key contains '-men' or ctx_key contains 'men '
       assign ctx = 'hombre'
     endif
   endif
   assign listing_title = collection.title
   if collection.handle == 'all'
-    assign listing_title = 'Todos los productos'
+    assign listing_title = section.settings.text_all_title | default: collection.title
   endif
 -%}
 {%- paginate collection.products by section.settings.products_per_page -%}
@@ -72,7 +72,7 @@
       "max": 200,
       "step": 2,
       "unit": "px",
-      "default": 92
+      "default": 100
     },
     {
       "type": "range",
@@ -82,7 +82,7 @@
       "max": 200,
       "step": 2,
       "unit": "px",
-      "default": 82
+      "default": 100
     },
     {
       "type": "checkbox",
@@ -238,6 +238,96 @@
       "id": "discount_badge_format",
       "label": "Formato etiqueta descuento",
       "default": "[porcentaje]% OFF"
+    },
+    {
+      "type": "header",
+      "content": "Textos"
+    },
+    {
+      "type": "text",
+      "id": "text_all_title",
+      "label": "Título de la colección \"todos los productos\"",
+      "default": "Todos los productos"
+    },
+    {
+      "type": "text",
+      "id": "text_filter",
+      "label": "Botón filtrar",
+      "default": "Filtrar"
+    },
+    {
+      "type": "text",
+      "id": "text_drawer_title",
+      "label": "Título del panel de filtros",
+      "default": "Filtrar y ordenar"
+    },
+    {
+      "type": "text",
+      "id": "text_sort",
+      "label": "Título del orden",
+      "default": "Ordenar por"
+    },
+    {
+      "type": "text",
+      "id": "text_price_min",
+      "label": "Precio mínimo",
+      "default": "Desde ($)"
+    },
+    {
+      "type": "text",
+      "id": "text_price_max",
+      "label": "Precio máximo",
+      "default": "Hasta ($)"
+    },
+    {
+      "type": "text",
+      "id": "text_reset",
+      "label": "Borrar filtros",
+      "default": "Borrar filtros"
+    },
+    {
+      "type": "text",
+      "id": "text_submit",
+      "label": "Botón ver resultados",
+      "default": "Ver",
+      "info": "Va seguido de la cantidad: \"Ver 24 productos\"."
+    },
+    {
+      "type": "text",
+      "id": "text_shown",
+      "label": "Productos mostrados",
+      "default": "[mostrados] de [total]"
+    },
+    {
+      "type": "text",
+      "id": "text_previous",
+      "label": "Página anterior",
+      "default": "Página anterior"
+    },
+    {
+      "type": "text",
+      "id": "text_catalog",
+      "label": "Enlace al catálogo",
+      "default": "Ver todo el catálogo"
+    },
+    {
+      "type": "text",
+      "id": "text_per_row",
+      "label": "Texto accesible de columnas",
+      "default": "por fila",
+      "info": "Lo leen los lectores de pantalla: \"4 por fila\"."
+    },
+    {
+      "type": "text",
+      "id": "text_photo_model",
+      "label": "Texto accesible foto modelo",
+      "default": "Fotos con modelo"
+    },
+    {
+      "type": "text",
+      "id": "text_photo_product",
+      "label": "Texto accesible foto producto",
+      "default": "Fotos de producto"
     }
   ],
   "blocks": [

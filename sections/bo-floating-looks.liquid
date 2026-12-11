@@ -65,13 +65,14 @@
   {% endfor %}
 {% endcapture %}
 {% if look_count > 0 %}
-  <bo-floating-looks class="bo-float" aria-labelledby="BoFloatTitle-{{ section.id }}">
+  {%- comment -%} Reserve the arrow buttons' height wherever the track can scroll, so revealing them does not shift the page. {%- endcomment -%}
+  <bo-floating-looks class="bo-float{% if look_count > 1 %} bo-float--scroll-m{% endif %}{% if look_count > 2 %} bo-float--scroll-t{% endif %}{% if look_count > 3 %} bo-float--scroll-d{% endif %}" aria-labelledby="BoFloatTitle-{{ section.id }}">
     <header class="bo-float__header">
       <h2 id="BoFloatTitle-{{ section.id }}" class="bo-float__title">{{ section.settings.title | escape }}</h2>
       {% if look_count > 1 %}
         <div class="bo-float__controls" hidden>
-          <button type="button" data-step="-1" aria-label="Look anterior" aria-controls="BoFloatTrack-{{ section.id }}" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5-6.5 6.5 6.5 6.5"/></svg></button>
-          <button type="button" data-step="1" aria-label="Look siguiente" aria-controls="BoFloatTrack-{{ section.id }}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 3.5 6.5 6.5-6.5 6.5"/></svg></button>
+          <button type="button" data-step="-1" aria-label="{{ section.settings.previous_label | default: 'Look anterior' | escape }}" aria-controls="BoFloatTrack-{{ section.id }}" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5-6.5 6.5 6.5 6.5"/></svg></button>
+          <button type="button" data-step="1" aria-label="{{ section.settings.next_label | default: 'Look siguiente' | escape }}" aria-controls="BoFloatTrack-{{ section.id }}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 3.5 6.5 6.5-6.5 6.5"/></svg></button>
         </div>
       {% endif %}
     </header>
@@ -88,6 +89,9 @@
   .bo-float__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 var(--gutter) 12px; }
   .bo-float__title { margin: 0; font: 700 clamp(20px, 2vw, 22px)/1.1 var(--font-body--family); letter-spacing: -.04em; }
   .bo-float__controls { display: flex; gap: 4px; }
+  @media (max-width: 639px) { .bo-float--scroll-m .bo-float__header { min-height: 56px; } }
+  @media (min-width: 640px) and (max-width: 1023px) { .bo-float--scroll-t .bo-float__header { min-height: 56px; } }
+  @media (min-width: 1024px) { .bo-float--scroll-d .bo-float__header { min-height: 56px; } }
   .bo-float__controls[hidden] { display: none; }
   .bo-float__controls button { display: grid; place-content: center; min-width: 44px; min-height: 44px; border: 1px solid #d4d4d1; border-radius: 50%; color: #111; background: #fff; cursor: pointer; }
   .bo-float__controls button:disabled { opacity: .35; cursor: default; }
@@ -172,7 +176,9 @@
 {
   "name": "BO · Shop the look",
   "settings": [
-    { "type": "text", "id": "title", "label": "Título", "default": "Shop the look" }
+    { "type": "text", "id": "title", "label": "Título", "default": "Shop the look" },
+    { "type": "text", "id": "previous_label", "label": "Texto accesible flecha anterior", "default": "Look anterior" },
+    { "type": "text", "id": "next_label", "label": "Texto accesible flecha siguiente", "default": "Look siguiente" }
   ],
   "max_blocks": 8,
   "blocks": [

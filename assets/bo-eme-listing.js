@@ -45,9 +45,19 @@ class Listing {
     this.loading = false;
     this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
     this.syncControls();
+    this.revealActivePill();
     this.bind();
     this.observe();
     this.restore();
+  }
+
+  // Scroll the category pill row so the current category is visible (no page scroll).
+  revealActivePill() {
+    const row = this.root.querySelector('.bo-eme-listing__pills');
+    const active = row?.querySelector('.bo-eme-listing__pill--active');
+    if (!row || !active || row.scrollWidth <= row.clientWidth) return;
+    const left = active.offsetLeft - row.offsetLeft;
+    if (left + active.offsetWidth > row.clientWidth) row.scrollLeft = left - 16;
   }
 
   /* ---------- density / photo mode ---------- */
@@ -124,11 +134,6 @@ class Listing {
           ? this.drawerReturn
           : [...this.root.querySelectorAll('[data-bo-filter-open]')].find((button) => button.offsetParent !== null);
         back?.focus({ preventScroll: true });
-        if (this.pendingUrl) {
-          history.pushState({ boEme: true }, '', this.pendingUrl);
-          this.pendingUrl = null;
-          this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
-        }
       });
       form?.addEventListener('change', (event) => {
         if (event.target.matches('input[type="number"]')) return;
@@ -143,6 +148,7 @@ class Listing {
         event.preventDefault();
         clearTimeout(this.priceTimer);
         if (this.pendingFetch) this.pendingFetch.finally(() => this.drawer.close());
+        else if (cleanUrl(this.formUrl(form)) === location.pathname + location.search) this.drawer.close();
         else this.applyForm(form, true);
       });
     }
@@ -158,6 +164,8 @@ class Listing {
   openDrawer(trigger) {
     if (!this.drawer || this.drawer.open) return;
     this.drawerReturn = trigger;
+    // Live changes made while the drawer is open share one history entry.
+    this.drawerEntry = false;
     this.drawer.showModal();
     this.drawer.querySelector('[data-bo-filter-close]')?.focus();
   }
@@ -174,12 +182,7 @@ class Listing {
   }
 
   applyForm(form, close) {
-    const url = this.formUrl(form);
-    if (close) {
-      this.render(url, { push: true, closeDrawer: true });
-    } else {
-      this.render(url, { push: false, live: true });
-    }
+    this.render(this.formUrl(form), { live: true, closeDrawer: close });
   }
 
   /* ---------- render filtered / sorted results ---------- */
@@ -196,22 +199,21 @@ class Listing {
         const doc = await fetchSection(url, this.sectionId, controller.signal);
         const fresh = doc.querySelector('[data-bo-eme-listing]');
         if (!fresh || controller.signal.aborted) return;
-        this.swap(fresh, { keepDrawerBody: live });
+        // Keep the drawer inputs (and focus) while the shopper is still choosing.
+        this.swap(fresh, { keepDrawerBody: live && !closeDrawer });
         const target = cleanUrl(url);
-        if (live) {
-          this.pendingUrl = target;
-        } else if (push) {
+        if (live && this.drawerEntry) {
+          history.replaceState({ boEme: true }, '', target);
+        } else if (live || push) {
           history.pushState({ boEme: true }, '', target);
+          if (live) this.drawerEntry = true;
         }
-        if (!live) {
-          this.pendingUrl = null;
-          this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
-        }
+        this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
         if (closeDrawer && this.drawer?.open) this.drawer.close();
         if (closeDrawer) {
           // Bring the top of the new results into view if the user had scrolled past it.
           const top = this.root.getBoundingClientRect().top + window.scrollY;
-          if (window.scrollY > top) window.scrollTo({ top, behavior: 'auto' });
+          if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
         }
       } catch (error) {
         if (error.name !== 'AbortError') location.assign(cleanUrl(url));
@@ -314,7 +316,8 @@ class Listing {
       }
       this.observe();
     }
-    requestAnimationFrame(() => window.scrollTo(0, state.y || 0));
+    // 'instant': the theme sets scroll-behavior: smooth on <html>.
+    window.scrollTo({ top: state.y || 0, behavior: 'instant' });
     if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
   }
 }

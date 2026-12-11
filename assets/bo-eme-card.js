@@ -90,7 +90,12 @@ const getSheet = () => {
     <p class="bo-eme-sheet__status" role="status"></p>
     <a class="bo-eme-sheet__link" href="#">${T.view}</a>`;
   sheet.querySelector('.bo-eme-sheet__close').addEventListener('click', () => sheet.close());
-  sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
+  sheet.addEventListener('click', (event) => {
+    // Only a click on the ::backdrop closes it (clicks on the sheet's own padding also target the dialog).
+    if (event.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) sheet.close();
+  });
   sheet.addEventListener('close', () => { sheetReturn?.focus({ preventScroll: true }); sheetReturn = null; });
   document.body.append(sheet);
   return sheet;
@@ -202,30 +207,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   const tab = target.closest('[data-bo-eme-tabs] [role="tab"]');
-  if (tab) {
-    activateTab(tab);
-    return;
-  }
-  const opener = target.closest('[data-bo-dialog-open]');
-  if (opener) {
-    const dialog = document.getElementById(opener.dataset.boDialogOpen);
-    if (dialog instanceof HTMLDialogElement && !dialog.open) {
-      event.preventDefault();
-      syncWishlist(dialog);
-      dialog.showModal();
-      dialog.addEventListener('close', () => opener.focus({ preventScroll: true }), { once: true });
-    }
-    return;
-  }
-  if (target.closest('[data-bo-dialog-close]')) {
-    target.closest('dialog')?.close();
-    return;
-  }
-  if (target instanceof HTMLDialogElement && target.matches('.bo-eme-look-dialog') && target.open) {
-    // Click on the ::backdrop area lands on the dialog element itself.
-    const rect = target.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) target.close();
-  }
+  if (tab) activateTab(tab);
 });
 
 document.addEventListener('keydown', (event) => {

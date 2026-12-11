@@ -108,8 +108,8 @@
       "name": "Colección EME",
       "settings": {
         "show_pills": true,
-        "sticky_top": 92,
-        "sticky_top_mobile": 82,
+        "sticky_top": 100,
+        "sticky_top_mobile": 100,
         "show_filters": true,
         "show_view_controls": true,
         "default_view": "4",

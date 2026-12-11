@@ -70,6 +70,23 @@
   body:has(.eme-header--fixed) main > #shopify-section-{{ section.id }}:first-child {
     padding-block-start: 96px;
   }
+  /* EME list language: 16px gutters, 22/24 bold heading, 14px (12px mobile) titles. */
+  #shopify-section-{{ section.id }} .section {
+    --page-margin: 16px;
+  }
+  #shopify-section-{{ section.id }} .section-resource-list__content :is(h1, h2) {
+    font-family: var(--font-body--family);
+    font-size: 22px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  @media screen and (max-width: 749px) {
+    #shopify-section-{{ section.id }} .resource-list__item :is(p, h3, .text-block) {
+      font-size: 12px;
+      line-height: 16px;
+    }
+  }
 {% endstyle %}
 
 {% schema %}

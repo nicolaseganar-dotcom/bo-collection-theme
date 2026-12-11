@@ -957,6 +957,8 @@ const recommendationSizeOnly = (options) => {
 const option = Array.isArray(options) && options.length === 1 ? options[0] : null;
 return /^(talla|size)$/i.test(String(option?.name || option || '').trim());
 };
+const recommendationGender = (handle = '') => /-(?:mujer|women|girls?)$/.test(handle) ? 'f' : /-(?:hombre|men)$/.test(handle) ? 'm' : '';
+const recommendationFamily = (handle = '') => String(handle).replace(/-(?:mujer|women|girls?|hombre|men)$/,'');
 const rankCartRecommendations = ({items,manual,seed,curated,complementary,related,limit,unavailableHandles = []}) => {
 const cartIds = new Set(items.map(item => String(item.product_id || '')));
 const excludedHandles = new Set([...items.map(item => item.handle).filter(Boolean),...unavailableHandles]);
@@ -966,14 +968,22 @@ if (!categories.has('tee') && (categories.has('hoodie') || (categories.has('pant
 if (!categories.has('pants') && ['hoodie','tee','shirt'].some(category => categories.has(category))) preferred.push('pants');
 const curatedByCategory = preferred.flatMap(category => curated.filter(product => product && recommendationCategory(product) === category));
 const candidates = manual ? seed : items.length ? [...complementary,...curatedByCategory,...related,...seed] : [...seed,...curated];
+// The catalogue duplicates styles per gender (handle-hombre / handle-mujer): show one product per
+// style and, when the cart leans to one gender, rank the other gender's copies last.
+const cartGenders = new Set(items.map(item => recommendationGender(item.handle)).filter(Boolean));
+const offGender = (product) => cartGenders.size === 1 && !!recommendationGender(product?.handle) && !cartGenders.has(recommendationGender(product?.handle));
+const ordered = cartGenders.size === 1 ? [...candidates.filter(product => !offGender(product)),...candidates.filter(offGender)] : candidates;
 const seenIds = new Set();
 const seenHandles = new Set();
-return candidates.filter(product => {
+const seenFamilies = new Set(items.map(item => recommendationFamily(item.handle)).filter(Boolean));
+return ordered.filter(product => {
 const id = String(product?.id || '');
 const handle = product?.handle;
-if (!id || !handle || !product.available || !(Number(product.price) > 0) || blockedCartRecommendation(product) || cartIds.has(id) || excludedHandles.has(handle) || seenIds.has(id) || seenHandles.has(handle)) return false;
+const family = recommendationFamily(handle);
+if (!id || !handle || !product.available || !(Number(product.price) > 0) || blockedCartRecommendation(product) || cartIds.has(id) || excludedHandles.has(handle) || seenIds.has(id) || seenHandles.has(handle) || seenFamilies.has(family)) return false;
 seenIds.add(id);
 seenHandles.add(handle);
+seenFamilies.add(family);
 return true;
 }).slice(0,limit);
 };
@@ -1095,9 +1105,10 @@ const itemCount = Number(currentCart.item_count || 0);
 const totalPrice = Number(currentCart.total_price || 0);
 const hasItems = itemCount > 0;
 root.querySelectorAll('[data-eme-cart-count]').forEach(counter => {
-counter.textContent = items.length;
+counter.textContent = itemCount;
 counter.closest('[data-eme-open-cart]')?.toggleAttribute('data-bo-cart-filled', hasItems);
 });
+root.querySelectorAll('[data-eme-open-cart]').forEach(opener => opener.setAttribute('aria-label', `Abrir carrito, ${itemCount} ${itemCount === 1 ? 'artículo' : 'artículos'}`));
 if (cartSummary) cartSummary.textContent = hasItems ? `${itemCount} ${itemCount === 1 ? 'artículo' : 'artículos'}` : 'Vacío';
 if (cartFooterCount) cartFooterCount.textContent = `${itemCount} ${itemCount === 1 ? 'artículo' : 'artículos'}`;
 if (freeShipping) {
@@ -2098,7 +2109,6 @@ placeholder.textContent = 'Sin imagen';
 event.target.replaceWith(placeholder);
 }
 }, { capture: true, signal });
-document.addEventListener('eme:wishlist:open', openWishlist, { signal });
 document.addEventListener('eme:wishlist:updated', renderWishlist, { signal });
 window.addEventListener('storage', (event) => {
 if (event.key === wishlistStorageKey || event.key === null) { wishlistStorageFailed = false; renderWishlist(); }
@@ -2284,12 +2294,9 @@ releasePendingUpdate();
 if (pendingExternalCartUpdates === 0) reconcileExternalCart();
 };
 const sourceId = event.target instanceof Element ? event.target.closest('[data-eme-pdp]')?.id || event.target.id || '' : '';
-const earlyModal = event.target instanceof Element ? event.target.closest('dialog:modal') : null;
-const earlyUpsell = event.action === 'add' && typeof window.__boPostCartUpsellMatches === 'function' && window.__boPostCartUpsellMatches(event);
-if (autoOpenCart && event.action === 'add' && !earlyUpsell && !earlyModal?.open && pendingExternalCartUpdates === 1) {
-setCartSyncing(true);
-openCart({ refresh: false, trigger: addTrigger });
-}
+// No optimistic open: a failed add (422 limit, sold out) must leave the PDP error visible.
+// The drawer opens in settle() only once the add has succeeded.
+if (root.classList.contains('is-cart-open')) setCartSyncing(true);
 externalCartUpdates.set(sequence,{sourceId,expire,cancel:() => { settled = true; window.clearTimeout(deadline); }});
 deadline = window.setTimeout(expire,20000);
 const settle = async (result = {}) => {

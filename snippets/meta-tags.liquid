@@ -13,10 +13,6 @@
   name="viewport"
   content="width=device-width,initial-scale=1,viewport-fit=cover"
 >
-<meta
-  name="theme-color"
-  content=""
->
 
 {%- liquid
   assign resolved_canonical_url = canonical_url
@@ -96,28 +92,45 @@
 >
 
 {%- if page_image -%}
+  {%- liquid
+    # Absolute https URL capped at 1200px: social crawlers reject protocol-relative/http URLs and very large files.
+    assign og_image_url = page_image | image_url: width: 1200 | prepend: 'https:'
+    assign og_image_width = page_image.width | at_most: 1200
+    assign og_image_height = page_image.height | times: og_image_width | divided_by: page_image.width
+  -%}
   <meta
     property="og:image"
-    content="http:{{ page_image | image_url }}"
+    content="{{ og_image_url }}"
   >
   <meta
     property="og:image:secure_url"
-    content="https:{{ page_image | image_url }}"
+    content="{{ og_image_url }}"
   >
   <meta
     property="og:image:width"
-    content="{{ page_image.width }}"
+    content="{{ og_image_width }}"
   >
   <meta
     property="og:image:height"
-    content="{{ page_image.height }}"
+    content="{{ og_image_height }}"
+  >
+  {%- if page_image.alt != blank -%}
+    <meta
+      property="og:image:alt"
+      content="{{ page_image.alt | escape }}"
+    >
+  {%- endif -%}
+  <meta
+    name="twitter:image"
+    content="{{ og_image_url }}"
   >
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
+  {%- comment -%} Plain decimal amount (no thousands separator) as required by og:price:amount. {%- endcomment -%}
   <meta
     property="og:price:amount"
-    content="{{ product.price | money_without_currency | strip_html }}"
+    content="{{ product.selected_or_first_available_variant.price | divided_by: 100.0 }}"
   >
   <meta
     property="og:price:currency"
@@ -146,8 +159,8 @@
 
 <title>
   {{ seo_title | escape }}
-  {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
-  {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+  {%- if current_tags %} &ndash; {{ current_tags | join: ', ' | escape }}{% endif -%}
+  {%- if current_page != 1 %} &ndash; {{ 'content.pagination.page' | t: page: current_page }}{% endif -%}
   {%- unless seo_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
 </title>
 
@@ -162,3 +175,108 @@
     content="{{ seo_description | escape }}"
   >
 {% endif %}
+
+{%- liquid
+  # Search results, cart and filtered/sorted/tagged collection variants are thin duplicates:
+  # keep links crawlable but out of the index. Plain paginated collections stay indexable.
+  assign robots_noindex = false
+  if request.page_type == 'search' or request.page_type == 'cart'
+    assign robots_noindex = true
+  elsif request.page_type == 'collection'
+    if current_tags != blank or collection.sort_by != blank
+      assign robots_noindex = true
+    else
+      for filter in collection.filters
+        if filter.active_values.size > 0 or filter.min_value.value != blank or filter.max_value.value != blank
+          assign robots_noindex = true
+          break
+        endif
+      endfor
+    endif
+  endif
+-%}
+{%- if robots_noindex -%}
+  <meta
+    name="robots"
+    content="noindex, follow"
+  >
+{%- endif -%}
+
+{%- liquid
+  assign seo_origin = request.origin
+  assign seo_home_url = seo_origin | append: routes.root_url
+  assign seo_search_target = seo_origin | append: routes.search_url | append: '?q=' | append: '{search_term_string}'
+-%}
+{%- if request.page_type == 'index' -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": {{ seo_home_url | append: '#organization' | json }},
+          "name": {{ shop.name | json }},
+          "url": {{ seo_home_url | json }}
+          {%- if settings.logo != blank -%}
+            ,"logo": {{ settings.logo | image_url: width: 600 | prepend: 'https:' | json }}
+          {%- endif %}
+        },
+        {
+          "@type": "WebSite",
+          "@id": {{ seo_home_url | append: '#website' | json }},
+          "name": {{ shop.name | json }},
+          "url": {{ seo_home_url | json }},
+          "inLanguage": {{ request.locale.iso_code | json }},
+          "publisher": { "@id": {{ seo_home_url | append: '#organization' | json }} },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {{ seo_search_target | json }},
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
+    }
+  </script>
+{%- elsif request.page_type == 'product' or request.page_type == 'collection' -%}
+  {%- liquid
+    assign breadcrumb_collection = blank
+    if request.page_type == 'collection'
+      assign breadcrumb_collection = collection
+    elsif collection.url != blank
+      assign breadcrumb_collection = collection
+    endif
+    assign breadcrumb_position = 1
+  -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": {{ 'Inicio' | json }},
+          "item": {{ seo_home_url | json }}
+        }
+        {%- if breadcrumb_collection.url != blank -%}
+          {%- assign breadcrumb_position = breadcrumb_position | plus: 1 -%}
+          ,{
+            "@type": "ListItem",
+            "position": {{ breadcrumb_position }},
+            "name": {{ breadcrumb_collection.title | strip_html | json }},
+            "item": {{ seo_origin | append: breadcrumb_collection.url | json }}
+          }
+        {%- endif -%}
+        {%- if request.page_type == 'product' -%}
+          {%- assign breadcrumb_position = breadcrumb_position | plus: 1 -%}
+          ,{
+            "@type": "ListItem",
+            "position": {{ breadcrumb_position }},
+            "name": {{ product.title | strip_html | json }},
+            "item": {{ seo_origin | append: product.url | json }}
+          }
+        {%- endif %}
+      ]
+    }
+  </script>
+{%- endif -%}

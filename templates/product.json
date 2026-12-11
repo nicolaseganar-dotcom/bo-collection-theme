@@ -28,7 +28,6 @@
         "size_guide_dynamic_image": "{{ product.metafields.custom.guia_de_tallas.value }}",
         "size_guide_dynamic_image_mobile": "{{ product.metafields.custom.guia_de_tallas.value }}",
         "size_guide_modal_title": "Guía de tallas",
-        "size_guide_label": "Tabla de tallas",
         "show_low_stock": true,
         "low_stock_threshold": 12,
         "low_stock_label": "Últ. unids",
@@ -406,18 +405,11 @@
         "product_source": "automatic",
         "collection": "",
         "products_to_show": 8,
-        "font_regular_filename": "HelveticaNeueRoman.otf",
-        "font_medium_filename": "HelveticaNeueMedium.otf",
-        "font_regular_url": "",
-        "font_bold_url": "",
         "enable_quick_add": true,
         "open_cart_after_add": true,
         "show_wishlist": true,
         "show_swatches": true,
         "show_badges": true,
-        "badge_mode": "tag",
-        "badge_tag": "back-in-stock",
-        "badge_text": "BACK IN STOCK",
         "show_automatic_discount": true,
         "discount_badge_background": "#ffffff",
         "discount_badge_text": "#000000",
@@ -425,7 +417,7 @@
         "shell_background": "#ffffff",
         "card_background": "#efefef",
         "text_color": "#000000",
-        "sale_price_color": "#ae3244"
+        "sale_price_color": "#142ce6"
       }
     }
   },

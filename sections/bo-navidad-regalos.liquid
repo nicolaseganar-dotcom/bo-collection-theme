@@ -60,7 +60,7 @@
     color: var(--gifts-ink, #000);
   }
   .bo-eme-gifts__heading { margin: 0; color: inherit; font-family: var(--font-body--family); font-size: 22px; line-height: 24px; font-weight: 700; letter-spacing: -0.5px; text-transform: none; }
-  .bo-eme-gifts__all { flex: none; color: inherit; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-decoration: underline; text-underline-offset: 3px; }
+  .bo-eme-gifts__all { position: relative; flex: none; color: inherit; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-decoration: underline; text-underline-offset: 3px; }
   .bo-eme-gifts__all:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   .bo-eme-gifts__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
   .bo-eme-gifts__text { margin: 4px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: -0.06px; opacity: 0.6; }
@@ -116,6 +116,7 @@
     .bo-eme-gifts__list::-webkit-scrollbar { display: none; }
     .bo-eme-gifts__item { scroll-snap-align: start; }
     .bo-eme-gifts__price { font-size: 32px; }
+    .bo-eme-gifts__all::after { content: ''; position: absolute; inset: -14px -6px; }
   }
 {% endstylesheet %}
 

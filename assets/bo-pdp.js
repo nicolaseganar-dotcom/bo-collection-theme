@@ -1,4 +1,3 @@
-
 (() => {
   function validProductData(data) {
     if (!data || !Array.isArray(data.variants) || !Array.isArray(data.options) || !Array.isArray(data.optionValues)) return false;
@@ -801,12 +800,14 @@
       const rect = thumb.getBoundingClientRect();
       const railRect = rail.getBoundingClientRect();
       const behavior = reducedMotion() ? 'auto' : 'smooth';
+      // Absolute targets (scrollTo) so rapid key/arrow presses during a smooth
+      // scroll still land on the active thumbnail instead of accumulating deltas.
       if (rail.scrollWidth > rail.clientWidth) {
-        if (rect.left < railRect.left) rail.scrollBy({ left: rect.left - railRect.left - 4, behavior });
-        else if (rect.right > railRect.right) rail.scrollBy({ left: rect.right - railRect.right + 4, behavior });
+        if (rect.left < railRect.left) rail.scrollTo({ left: rail.scrollLeft + rect.left - railRect.left - 4, behavior });
+        else if (rect.right > railRect.right) rail.scrollTo({ left: rail.scrollLeft + rect.right - railRect.right + 4, behavior });
       } else {
-        if (rect.top < railRect.top) rail.scrollBy({ top: rect.top - railRect.top - 4, behavior });
-        else if (rect.bottom > railRect.bottom) rail.scrollBy({ top: rect.bottom - railRect.bottom + 4, behavior });
+        if (rect.top < railRect.top) rail.scrollTo({ top: rail.scrollTop + rect.top - railRect.top - 4, behavior });
+        else if (rect.bottom > railRect.bottom) rail.scrollTo({ top: rail.scrollTop + rect.bottom - railRect.bottom + 4, behavior });
       }
     }
     function setSlideVisible(slide, visible) {
@@ -947,8 +948,6 @@
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
-  // Punto de integración opcional para cualquier navegación AJAX de terceros.
-  document.addEventListener('eme:pdp:refresh', refresh);
   document.addEventListener('DOMContentLoaded', refresh, { once: true });
   window.addEventListener('pageshow', refresh);
   refresh();

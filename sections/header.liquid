@@ -696,14 +696,12 @@
           class="eme-header__cart"
           {% if cart.item_count > 0 %}data-bo-cart-filled{% endif %}
           data-eme-open-cart
-          aria-label="Abrir carrito"
+          aria-label="Abrir carrito, {{ cart.item_count }} {% if cart.item_count == 1 %}artículo{% else %}artículos{% endif %}"
           aria-controls="{{ eh_cart_id }}"
           aria-expanded="false"
         >
           <span class="eme-header__cart-label">{{ section.settings.cart_label }}</span>
-          <span class="eme-header__cart-count" data-eme-cart-count>
-            {{ cart.items.size }}
-          </span>
+          <span class="eme-header__cart-count" data-eme-cart-count>{{ cart.item_count }}</span>
           <span class="eme-header__mobile-cart-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M5.5 8.25h13l-.8 11H6.3l-.8-11Z"></path>
@@ -1114,9 +1112,9 @@
         {% for language in localization.available_languages %}
           <button
             type="submit"
-            name="locale_code"
+            name="language_code"
             value="{{ language.iso_code }}"
-            class="{% if language.iso_code == localization.language.iso_code %}is-active{% endif %}"
+            class="{% if language.iso_code == localization.language.iso_code %}is-active{% endif %}"{% if language.iso_code == localization.language.iso_code %} aria-current="true"{% endif %} lang="{{ language.iso_code }}"
           >
             {{ language.endonym_name }}
           </button>
@@ -1199,7 +1197,7 @@
 
         <a href="{{ routes.cart_url }}"
           class="eme-header__drawer-icon"
-          aria-label="Abrir carrito"
+          aria-label="Abrir carrito, {{ cart.item_count }} {% if cart.item_count == 1 %}artículo{% else %}artículos{% endif %}"
           data-eme-open-cart
           aria-controls="{{ eh_cart_id }}"
           aria-expanded="false"
@@ -1400,9 +1398,9 @@
               {% for language in localization.available_languages %}
                 <button
                   type="submit"
-                  name="locale_code"
+                  name="language_code"
                   value="{{ language.iso_code }}"
-                  class="{% if language.iso_code == localization.language.iso_code %}is-active{% endif %}"
+                  class="{% if language.iso_code == localization.language.iso_code %}is-active{% endif %}"{% if language.iso_code == localization.language.iso_code %} aria-current="true"{% endif %} lang="{{ language.iso_code }}"
                 >
                   {{ language.endonym_name }}
                 </button>

@@ -77,32 +77,50 @@
   if shown > total
     assign shown = total
   endif
+
+  # Merchant-editable copy (section settings) with the original wording as fallback.
+  assign t_filter = s.text_filter | default: 'Filtrar'
+  assign t_drawer_title = s.text_drawer_title | default: 'Filtrar y ordenar'
+  assign t_sort = s.text_sort | default: 'Ordenar por'
+  assign t_price_min = s.text_price_min | default: 'Desde ($)'
+  assign t_price_max = s.text_price_max | default: 'Hasta ($)'
+  assign t_reset = s.text_reset | default: 'Borrar filtros'
+  assign t_submit = s.text_submit | default: 'Ver'
+  assign t_previous = s.text_previous | default: 'Página anterior'
+  assign t_catalog = s.text_catalog | default: 'Ver todo el catálogo'
+  assign t_per_row = s.text_per_row | default: 'por fila'
+  assign t_photo_model = s.text_photo_model | default: 'Fotos con modelo'
+  assign t_photo_product = s.text_photo_product | default: 'Fotos de producto'
+  assign shown_text = shown | append: ''
+  assign total_text = total | append: ''
+  assign t_shown = s.text_shown | default: '[mostrados] de [total]' | replace: '[mostrados]', shown_text | replace: '[total]', total_text
 -%}
 {%- capture tools -%}
-  {%- if s.show_view_controls != false -%}
-    <div class="bo-eme-tools__group bo-eme-tools__density" role="group" aria-label="Productos por fila">
+  {%- comment -%} Grid controls only make sense with products; the filter button stays while filters are active. {%- endcomment -%}
+  {%- if s.show_view_controls != false and total > 0 -%}
+    <div class="bo-eme-tools__group bo-eme-tools__density" role="group" aria-label="{{ 'content.grid_view.grid_fieldset' | t }}">
       {%- for d in (1..3) -%}
         {%- assign dv = d | times: 2 -%}
         <button type="button" class="bo-eme-tools__seg" data-bo-density="{{ dv }}" data-mobile="{{ d }}" aria-pressed="false">
           <span class="bo-eme-tools__d" aria-hidden="true">{{ dv }}</span><span class="bo-eme-tools__m" aria-hidden="true">{{ d }}</span>
-          <span class="visually-hidden"><span class="bo-eme-tools__d">{{ dv }}</span><span class="bo-eme-tools__m">{{ d }}</span> por fila</span>
+          <span class="visually-hidden"><span class="bo-eme-tools__d">{{ dv }}</span><span class="bo-eme-tools__m">{{ d }}</span> {{ t_per_row | escape }}</span>
         </button>
       {%- endfor -%}
     </div>
-    <div class="bo-eme-tools__group bo-eme-tools__mode" role="group" aria-label="Tipo de foto">
-      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="model" aria-pressed="true" aria-label="Fotos con modelo" title="Fotos con modelo">
+    <div class="bo-eme-tools__group bo-eme-tools__mode" role="group" aria-label="{{ t_photo_model | escape }} / {{ t_photo_product | escape }}">
+      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="model" aria-pressed="true" aria-label="{{ t_photo_model | escape }}" title="{{ t_photo_model | escape }}">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="3.2" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 15v-4.6C3.5 8 5.5 6.6 8 6.6s4.5 1.4 4.5 3.8V15" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
       </button>
-      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="product" aria-pressed="false" aria-label="Fotos de producto" title="Fotos de producto">
+      <button type="button" class="bo-eme-tools__seg" data-bo-image-mode="product" aria-pressed="false" aria-label="{{ t_photo_product | escape }}" title="{{ t_photo_product | escape }}">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5.6 1.8 1.5 3.7l1.3 3.4 1.8-.6V14h6.8V6.5l1.8.6 1.3-3.4-4.1-1.9C9.9 3 9.1 3.6 8 3.6S6.1 3 5.6 1.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       </button>
     </div>
   {%- endif -%}
-  {%- if s.show_filters != false -%}
+  {%- if s.show_filters != false and total > 0 or s.show_filters != false and active_count > 0 -%}
     <button type="button" class="bo-eme-tools__filter" data-bo-filter-open aria-haspopup="dialog" aria-controls="{{ uid }}-drawer">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 4h9M13 4h2M1 12h3M7 12h8" stroke="currentColor" stroke-width="1.2"/><circle cx="11.5" cy="4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5.5" cy="12" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-      <span class="bo-eme-tools__filter-label">Filtrar</span>
-      {%- if active_count > 0 -%}<span class="bo-eme-tools__count">{{ active_count }}<span class="visually-hidden"> activos</span></span>{%- endif -%}
+      <span class="bo-eme-tools__filter-label">{{ t_filter | escape }}</span>
+      {%- if active_count > 0 -%}<span class="bo-eme-tools__count"><span aria-hidden="true">{{ active_count }}</span><span class="visually-hidden">, {{ 'accessibility.filter_count' | t: count: active_count }}</span></span>{%- endif -%}
     </button>
   {%- endif -%}
 {%- endcapture -%}
@@ -117,7 +135,7 @@
   data-image-mode="model"
   data-load-mode="{{ s.load_mode | default: 'infinite' }}"
   data-page="{{ pager.current_page }}"
-  style="--sticky-top: {{ s.sticky_top | default: 92 }}px; --sticky-top-m: {{ s.sticky_top_mobile | default: 82 }}px;"
+  style="--sticky-top: {{ s.sticky_top | default: 100 }}px; --sticky-top-m: {{ s.sticky_top_mobile | default: 100 }}px;"
 >
   <script>
     (function (r) {
@@ -135,9 +153,9 @@
       <form class="bo-eme-listing__search" action="{{ routes.search_url }}" method="get" role="search">
         <input type="hidden" name="type" value="product">
         <input type="hidden" name="options[prefix]" value="last">
-        <label class="visually-hidden" for="{{ uid }}-q">Buscar productos</label>
-        <input id="{{ uid }}-q" class="bo-eme-listing__search-input" type="search" name="q" value="{{ terms | escape }}" placeholder="Buscar" autocomplete="off" autocorrect="off" spellcheck="false">
-        <button type="submit" class="bo-eme-listing__pill">Buscar</button>
+        <label class="visually-hidden" for="{{ uid }}-q">{{ 'content.search_input_label' | t }}</label>
+        <input id="{{ uid }}-q" class="bo-eme-listing__search-input" type="search" name="q" value="{{ terms | escape }}" placeholder="{{ s.text_search_placeholder | default: 'Buscar' | escape }}" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="submit" class="bo-eme-listing__pill">{{ s.text_search_button | default: 'Buscar' | escape }}</button>
       </form>
     {%- endif -%}
     {%- if s.show_pills != false -%}
@@ -182,7 +200,7 @@
         {%- endif -%}
       {%- endcapture -%}
       {%- if pills != blank -%}
-        <nav class="bo-eme-listing__pills" aria-label="Categorías">{{ pills }}</nav>
+        <nav class="bo-eme-listing__pills" aria-label="{{ 'content.search_results_resource_collections' | t }}">{{ pills }}</nav>
       {%- endif -%}
     {%- endif -%}
     <div class="bo-eme-tools bo-eme-tools--bar" data-bo-tools>{{ tools }}</div>
@@ -198,7 +216,7 @@
     </div>
 
     {%- if active_count > 0 -%}
-      <ul class="bo-eme-listing__chips" role="list" aria-label="Filtros activos">
+      <ul class="bo-eme-listing__chips" role="list" aria-label="{{ 'accessibility.active_filters' | t | remove: ':' | strip }}">
         {%- for filter in results.filters -%}
           {%- if filter.type == 'price_range' -%}
             {%- if filter.min_value.value != nil or filter.max_value.value != nil -%}
@@ -240,10 +258,10 @@
           </li>
         {%- endfor -%}
       </ul>
-      <nav class="bo-eme-listing__pager" data-bo-pager aria-label="Paginación">
-        <p class="bo-eme-listing__shown">{{ shown }} de {{ total }}</p>
+      <nav class="bo-eme-listing__pager" data-bo-pager aria-label="{{ 'content.pagination.nav_label' | t }}">
+        <p class="bo-eme-listing__shown">{{ t_shown | escape }}</p>
         {%- if pager.previous -%}
-          <a class="bo-eme-listing__prev" href="{{ pager.previous.url | escape }}" rel="prev">Página anterior</a>
+          <a class="bo-eme-listing__prev" href="{{ pager.previous.url | escape }}" rel="prev">{{ t_previous | escape }}</a>
         {%- endif -%}
         {%- if pager.next -%}
           <a class="bo-eme-listing__more" href="{{ pager.next.url | escape }}" rel="next" data-bo-load-more>{{ 'bo_conversion.collection_load_more' | t }}</a>
@@ -255,13 +273,15 @@
           <p>{{ 'bo_conversion.collection_no_results' | t }}</p>
           <a class="bo-eme-listing__pill" href="{{ clear_url | escape }}" data-bo-filter-link>{{ 'bo_conversion.collection_clear_filters' | t }}</a>
         {%- elsif is_search and terms != blank -%}
-          <p>No encontramos productos para “{{ terms | escape }}”. Prueba con otra palabra o explora el catálogo.</p>
-          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">Ver todo el catálogo</a>
+          {%- assign no_results = s.text_no_results | default: 'No encontramos productos para “[terminos]”. Prueba con otra palabra o explora el catálogo.' | escape -%}
+          {%- assign safe_terms = terms | escape -%}
+          <p>{{ no_results | replace: '[terminos]', safe_terms }}</p>
+          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">{{ t_catalog | escape }}</a>
         {%- elsif is_search -%}
-          <p>Escribe lo que buscas: poleras, hoodies, pantalones…</p>
+          <p>{{ s.text_prompt | default: 'Escribe lo que buscas: poleras, hoodies, pantalones…' | escape }}</p>
         {%- else -%}
           <p>{{ 'bo_conversion.collection_empty' | t }}</p>
-          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">Ver todo el catálogo</a>
+          <a class="bo-eme-listing__pill" href="{{ routes.all_products_collection_url }}">{{ t_catalog | escape }}</a>
         {%- endif -%}
       </div>
     {%- endif -%}
@@ -271,8 +291,8 @@
     <dialog class="bo-eme-drawer" id="{{ uid }}-drawer" aria-labelledby="{{ uid }}-drawer-title" data-bo-drawer>
       <form class="bo-eme-drawer__form" action="{{ base_url }}" method="get" data-bo-filter-form>
         <div class="bo-eme-drawer__head">
-          <h2 class="bo-eme-drawer__title" id="{{ uid }}-drawer-title">Filtrar y ordenar</h2>
-          <button type="button" class="bo-eme-drawer__close" data-bo-filter-close aria-label="Cerrar filtros">
+          <h2 class="bo-eme-drawer__title" id="{{ uid }}-drawer-title">{{ t_drawer_title | escape }}</h2>
+          <button type="button" class="bo-eme-drawer__close" data-bo-filter-close aria-label="{{ 'actions.close' | t }}">
             <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="m1 1 10 10M11 1 1 11" stroke="currentColor" stroke-width="1.2"/></svg>
           </button>
         </div>
@@ -284,7 +304,7 @@
           {%- endif -%}
           {%- if results.sort_options.size > 0 -%}
             <fieldset class="bo-eme-drawer__group">
-              <legend class="bo-eme-drawer__label">Ordenar por</legend>
+              <legend class="bo-eme-drawer__label">{{ t_sort | escape }}</legend>
               <div class="bo-eme-drawer__options bo-eme-drawer__options--list">
                 {%- for option in results.sort_options -%}
                   <label class="bo-eme-drawer__radio">
@@ -317,11 +337,11 @@
                 -%}
                 <div class="bo-eme-drawer__price">
                   <label>
-                    <span>Desde ($)</span>
+                    <span>{{ t_price_min | escape }}</span>
                     <input type="number" inputmode="numeric" min="0" max="{{ range_major }}" step="1" name="{{ filter.min_value.param_name }}"{% if filter.min_value.value != nil %} value="{{ min_major }}"{% endif %} placeholder="0">
                   </label>
                   <label>
-                    <span>Hasta ($)</span>
+                    <span>{{ t_price_max | escape }}</span>
                     <input type="number" inputmode="numeric" min="0" max="{{ range_major }}" step="1" name="{{ filter.max_value.param_name }}"{% if filter.max_value.value != nil %} value="{{ max_major }}"{% endif %} placeholder="{{ range_major }}">
                   </label>
                 </div>
@@ -344,8 +364,8 @@
           {%- endfor -%}
         </div>
         <div class="bo-eme-drawer__foot">
-          <a class="bo-eme-drawer__reset" href="{{ clear_url | escape }}" data-bo-filter-link>Borrar filtros</a>
-          <button type="submit" class="bo-eme-drawer__submit" data-bo-filter-submit>Ver {{ 'bo_conversion.collection_results' | t: count: total }}</button>
+          <a class="bo-eme-drawer__reset" href="{{ clear_url | escape }}" data-bo-filter-link>{{ t_reset | escape }}</a>
+          <button type="submit" class="bo-eme-drawer__submit" data-bo-filter-submit>{{ t_submit | escape }} {{ 'bo_conversion.collection_results' | t: count: total }}</button>
         </div>
       </form>
     </dialog>
@@ -356,6 +376,9 @@
 
 {% stylesheet %}
   .bo-eme-listing { padding: 0 0 48px; background: #fff; }
+  /* The BO header is fixed and overlays the page: start the listing where the sticky bar rests,
+     so the bar never jumps and the title is never hidden under the header. */
+  body:has(.eme-header--fixed) .bo-eme-listing { padding-top: var(--sticky-top, 100px); }
   .bo-eme-listing[data-density-d='2'] { --cols-d: 2; }
   .bo-eme-listing[data-density-d='4'] { --cols-d: 4; }
   .bo-eme-listing[data-density-d='6'] { --cols-d: 6; }
@@ -366,7 +389,7 @@
 
   .bo-eme-listing__bar {
     position: sticky;
-    top: var(--sticky-top, 92px);
+    top: var(--sticky-top, 100px);
     z-index: 20;
     display: flex;
     align-items: center;
@@ -386,6 +409,7 @@
   .bo-eme-listing__pills::-webkit-scrollbar { display: none; }
   .bo-eme-listing__search { flex: 0 1 360px; overflow: visible; }
   .bo-eme-listing__pill {
+    position: relative;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -433,6 +457,7 @@
     backdrop-filter: blur(12px);
   }
   .bo-eme-tools__seg {
+    position: relative;
     display: grid;
     place-items: center;
     min-width: 27px;
@@ -498,6 +523,7 @@
   .bo-eme-listing__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; padding: 0 16px; list-style: none; }
   .bo-eme-listing__chip,
   .bo-eme-listing__clear {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -537,7 +563,20 @@
   }
   @media (max-width: 749px) {
     .bo-eme-listing .bo-eme-listing__grid { --bo-cols: var(--cols-m, 2); }
-    .bo-eme-listing__bar { top: var(--sticky-top-m, 82px); padding: 8px 16px; }
+    .bo-eme-listing__bar { top: var(--sticky-top-m, 100px); padding: 8px 16px; }
+    body:has(.eme-header--fixed) .bo-eme-listing { padding-top: var(--sticky-top-m, 100px); }
+    /* Touch targets: at least 44px tall without changing the EME look. */
+    .bo-eme-listing__pills { padding-block: 6px; margin-block: -6px; }
+    .bo-eme-listing__pill::after,
+    .bo-eme-listing__chip::after,
+    .bo-eme-listing__clear::after { content: ''; position: absolute; inset: -8px 0; }
+    .bo-eme-listing__pill::after { inset: -6px 0; }
+    .bo-eme-listing__search-input, .bo-eme-listing__search .bo-eme-listing__pill { height: 44px; }
+    .bo-eme-tools__seg { min-width: 32px; }
+    .bo-eme-tools__seg::after { content: ''; position: absolute; inset: -8px 0; }
+    .bo-eme-tools__filter::after { content: ''; position: absolute; inset: -6px; }
+    .bo-eme-listing__more { height: 44px; }
+    .bo-eme-listing__prev { min-height: 44px; }
     .bo-eme-tools--bar { display: none; }
     .bo-eme-tools--title { display: flex; }
     .bo-eme-tools__d { display: none; }
@@ -557,8 +596,8 @@
 
   /* ---- filter drawer ---- */
   .bo-eme-drawer {
-    width: min(420px, 100vw);
-    max-width: 100vw;
+    width: min(420px, 100%);
+    max-width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     margin: 0 0 0 auto;
@@ -623,4 +662,12 @@
     cursor: pointer;
   }
   .bo-eme-drawer__submit[aria-busy='true'] { opacity: 0.6; }
+  @media (max-width: 749px) {
+    .bo-eme-drawer__close { width: 44px; height: 44px; margin: -14px -14px -14px 0; }
+    .bo-eme-drawer__radio { min-height: 44px; }
+    .bo-eme-drawer__choice input { inset: -6px 0; height: calc(100% + 12px); }
+    .bo-eme-drawer__price input,
+    .bo-eme-drawer__submit { height: 44px; }
+    .bo-eme-drawer__reset { padding-block: 14px; }
+  }
 {% endstylesheet %}
