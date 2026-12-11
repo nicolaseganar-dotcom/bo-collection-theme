@@ -577,5 +577,18 @@
     "colors": "Colors",
     "view_all_colors": "View all {{ count }} colors",
     "add_error": "We could not add this product. Please try again."
+  },
+  "bo_cart": {
+    "title": "Carrinho",
+    "continue": "Continuar comprando",
+    "summary": "Resumo",
+    "summary_label": "Resumo do pedido",
+    "view_summary": "Ver resumo",
+    "products_label": "Produtos no seu carrinho",
+    "payment_methods": "Formas de pagamento disponíveis",
+    "items_count": {
+      "one": "{{ count }} produto",
+      "other": "{{ count }} produtos"
+    }
   }
 }

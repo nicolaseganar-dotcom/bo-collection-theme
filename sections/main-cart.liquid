@@ -17,7 +17,7 @@
 {% endcapture %}
 {% capture bo_payment_icons %}
   {% if shop.enabled_payment_types.size > 0 %}
-    <div class="bo-cart__payment-icons" aria-label="Medios de pago disponibles">
+    <div class="bo-cart__payment-icons" role="group" aria-label="{{ 'bo_cart.payment_methods' | t | escape }}">
       {% for type in shop.enabled_payment_types %}
         {{ type | payment_type_svg_tag: class: 'bo-cart__payment-icon' }}
       {% endfor %}
@@ -59,7 +59,7 @@
     <div class="section{% if custom_color %} color-custom-{{ section.id }}{% endif %} section--{{ section.settings.section_width }}">
       <div class="cart-page bo-cart cart-page--empty">
         <header class="bo-cart__page-head">
-          <h1 class="bo-cart__title">Carrito</h1>
+          <h1 class="bo-cart__title">{{ 'bo_cart.title' | t }}</h1>
         </header>
         {{ bo_empty_cart_content }}
         {{ cart_page_more_blocks_content }}
@@ -71,29 +71,30 @@
     <div class="cart-page bo-cart{% if cart.empty? %} cart-page--empty{% endif %}">
       <header class="bo-cart__page-head">
         <h1 class="bo-cart__title">
-          Carrito
-          <span class="bo-cart__count" aria-label="{{ cart.item_count }} productos en el carrito">{{ cart.item_count }}</span>
+          {{ 'bo_cart.title' | t }}
+          <span class="bo-cart__count" aria-hidden="true">{{ cart.item_count }}</span>
+          <span class="visually-hidden" data-bo-cart-count-sr>({{ 'bo_cart.items_count' | t: count: cart.item_count }})</span>
         </h1>
         {% unless cart.empty? %}
-          <a class="bo-cart__continue" href="{{ section.settings.continue_link | default: routes.all_products_collection_url }}">Seguir comprando</a>
+          <a class="bo-cart__continue" href="{{ section.settings.continue_link | default: routes.all_products_collection_url }}">{{ 'bo_cart.continue' | t }}</a>
         {% endunless %}
       </header>
       {% unless cart.empty? %}
         <div class="bo-cart__layout">
-          <div class="bo-cart__products" aria-label="Productos de tu carrito">
+          <section class="bo-cart__products" aria-label="{{ 'bo_cart.products_label' | t | escape }}">
             <div class="cart-page__items">
               {%- content_for 'block', id: 'cart-page-items', type: '_cart-products' -%}
             </div>
-          </div>
+          </section>
           <div class="bo-cart__mobile-bar" data-bo-mobile-bar>
             <div><small>Total</small><strong data-bo-mobile-total>{% render 'format-price', price: cart.total_price, type: 'plain' %}</strong></div>
-            <a href="#bo-summary-{{ section.id }}">Ver resumen</a>
+            <a href="#bo-summary-{{ section.id }}">{{ 'bo_cart.view_summary' | t }}</a>
           </div>
-          <aside class="cart-page__summary bo-cart__summary" aria-label="Resumen del pedido">
+          <aside class="cart-page__summary bo-cart__summary" aria-label="{{ 'bo_cart.summary_label' | t | escape }}">
             <div class="bo-cart__summary-card" id="bo-summary-{{ section.id }}" tabindex="-1">
               <div class="bo-cart__summary-head">
-                <h2 class="bo-cart__summary-title">Resumen</h2>
-                <span class="bo-cart__summary-count">{{ cart.item_count }} {% if cart.item_count == 1 %}producto{% else %}productos{% endif %}</span>
+                <h2 class="bo-cart__summary-title">{{ 'bo_cart.summary' | t }}</h2>
+                <span class="bo-cart__summary-count">{{ 'bo_cart.items_count' | t: count: cart.item_count }}</span>
               </div>
               <div class="bo-cart-delivery" data-bo-shipping-notice{% unless cart.requires_shipping %} hidden{% endunless %}>
                 {% render 'bo-delivery-region', context: 'cart' %}
@@ -218,7 +219,7 @@
   #shopify-section-{{ section.id }} .cart-items__table tbody { display: grid; gap: 16px; }
   #shopify-section-{{ section.id }} .cart-items .cart-items__table-row {
     grid-template-columns: 140px minmax(0, 1fr) auto;
-    grid-template-areas: 'media details price' 'media quantity quantity' 'media error error';
+    grid-template-areas: 'media details details' 'media quantity price' 'media error error';
     grid-template-rows: auto 1fr auto;
     column-gap: 12px; margin: 0; padding: 0 0 16px; border-bottom: 1px solid var(--bo-line);
   }
@@ -243,7 +244,9 @@
   #shopify-section-{{ section.id }} .cart-items__unit-price-wrapper :is(span, bdi, s) { font-weight: 700; }
   #shopify-section-{{ section.id }} .cart-items__unit-price-wrapper .compare-at-price { order: -1; color: rgb(0 0 0 / 20%); }
   #shopify-section-{{ section.id }} .cart-items__unit-price-wrapper .bo-cart__sale-price { color: var(--bo-sale); }
+  /* Line total on the quantity/Eliminar row, right-aligned (same as the drawer). */
   #shopify-section-{{ section.id }} .cart-items__price {
+    align-self: end; justify-self: end; display: flex; align-items: center; min-height: 44px; text-align: right;
     font-size: 12px; line-height: 16px; font-weight: 700; color: var(--bo-text); font-variant-numeric: tabular-nums;
   }
   #shopify-section-{{ section.id }} .cart-items__quantity { align-self: end; margin: 0; }
@@ -257,7 +260,7 @@
   }
   #shopify-section-{{ section.id }} .quantity-selector .svg-wrapper { width: 10px; height: 10px; }
   #shopify-section-{{ section.id }} .quantity-selector input {
-    width: 20px; height: 44px; padding: 0; border: 0; background: transparent; text-align: center; font-size: 12px; font-weight: 500;
+    width: 28px; height: 44px; padding: 0; border: 0; background: transparent; text-align: center; font-size: 16px; font-weight: 500;
   }
   #shopify-section-{{ section.id }} .cart-items .cart-items__remove {
     width: auto; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: inherit;
@@ -291,7 +294,10 @@
   }
   #shopify-section-{{ section.id }} .bo-cart__native-summary :is(.cart-totals, .cart-actions, .cart-totals__container, .cart__ctas) { width: 100%; min-width: 0; }
   #shopify-section-{{ section.id }} .cart-actions { font-size: 12px; }
-  #shopify-section-{{ section.id }} .cart-actions :is(summary, .cart-note__label, .cart-discount__label) { min-height: 44px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  #shopify-section-{{ section.id }} .cart-actions :is(summary, .cart-note__label, .cart-discount__label) { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  #shopify-section-{{ section.id }} .cart-actions summary { min-height: 44px; }
+  #shopify-section-{{ section.id }} .cart-actions :is(.cart-discount__label, .cart-note__label) { align-items: center; min-height: 0; line-height: 16px; }
+  #shopify-section-{{ section.id }} .cart-actions summary .cart-totals__icon { display: inline-flex; align-items: center; justify-content: center; align-self: center; }
   #shopify-section-{{ section.id }} .cart-actions summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; }
   #shopify-section-{{ section.id }} .cart-actions summary :is(span, svg) { margin: 0; }
   #shopify-section-{{ section.id }} .cart-discount__form { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -379,10 +385,20 @@
   const { signal } = life;
   let timer, frame, request, revision = 0;
   const text = (node, value) => { if (node && node.textContent !== String(value)) node.textContent = value; };
-  const money = (cents, currency) => new Intl.NumberFormat(
-    currency === 'CLP' ? 'es-CL' : (document.documentElement.lang || 'es'),
-    { style: 'currency', currency, maximumFractionDigits: currency === 'CLP' ? 0 : 2 }
-  ).format(cents / 100);
+  const moneyFormat = {{ shop.money_format | json }};
+  const money = (cents, currency) => {
+    // Let Intl pick each currency's own decimals (JPY 0, KWD 3); CLP is shown without decimals.
+    try {
+      return new Intl.NumberFormat(
+        currency === 'CLP' ? 'es-CL' : (document.documentElement.lang || 'es'),
+        currency === 'CLP' ? { style: 'currency', currency, maximumFractionDigits: 0 } : { style: 'currency', currency }
+      ).format(cents / 100);
+    } catch (_) {
+      const amount = (Number(cents) / 100).toFixed(currency === 'CLP' ? 0 : 2);
+      return String(moneyFormat || '').replace(/\{\{\s*\w+\s*\}\}/, amount);
+    }
+  };
+  const countLabel = { one: {{ 'bo_cart.items_count.one' | t | json }}, other: {{ 'bo_cart.items_count.other' | t | json }} };
   const preorderTags = new Map([
     {% for item in cart.items %}{% if item.product != blank %}[String({{ item.product.id | json }}), {{ item.product.tags | join: ',' | downcase | json | replace: '</', '<\/' }}],{% endif %}{% endfor %}
   ]);
@@ -411,11 +427,10 @@
     const count = Number(cart.item_count);
     const total = Number(cart.total_price);
     if (!Number.isFinite(count) || !Number.isFinite(total)) return;
-    const unit = count === 1 ? ' producto' : ' productos';
-    const badge = section.querySelector('.bo-cart__count');
-    text(badge, count);
-    badge?.setAttribute('aria-label', count + unit + ' en el carrito');
-    text(section.querySelector('.bo-cart__summary-count'), count + unit);
+    const countText = (count === 1 ? countLabel.one : countLabel.other).replace(/\{\{\s*count\s*\}\}/, count);
+    text(section.querySelector('.bo-cart__count'), count);
+    text(section.querySelector('[data-bo-cart-count-sr]'), '(' + countText + ')');
+    text(section.querySelector('.bo-cart__summary-count'), countText);
     text(section.querySelector('[data-bo-mobile-total]'), money(total, cart.currency));
     const mobile = section.querySelector('[data-bo-mobile-bar]');
     if (mobile) mobile.hidden = count === 0;
@@ -465,6 +480,8 @@
       const cart = await response.json();
       if (signal.aborted || currentRevision !== revision || !section.isConnected) return;
       renderCart(cart);
+      // Single source of truth: the header badge/drawer re-render from the same /cart.js snapshot.
+      document.dispatchEvent(new CustomEvent('eme:cart:updated', { detail: { cart, source: 'bo-cart-page' } }));
     } catch (_) {
       // Server-rendered native checkout remains usable when this optional read fails.
     } finally { clearTimeout(timeout); }

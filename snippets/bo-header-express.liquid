@@ -12,7 +12,7 @@
     <span>{{ label | escape }}</span>
   </button>
   <div popover="auto" id="{{ popover_id }}" class="bo-express-popover" role="dialog" aria-labelledby="{{ popover_id }}-title">
-    <h2 id="{{ popover_id }}-title">{{ title | escape }}</h2>
+    <p class="bo-express-popover__title" id="{{ popover_id }}-title">{{ title | escape }}</p>
     <button type="button" class="bo-express-popover__close" popovertarget="{{ popover_id }}" popovertargetaction="hide" aria-label="{{ 'actions.close' | t | escape }}">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13" stroke="currentColor" stroke-width="1.5"/></svg>
     </button>
@@ -68,7 +68,7 @@
     text-align: start;
     white-space: normal;
   }
-  .eme-header .bo-express-popover h2 {
+  .eme-header .bo-express-popover .bo-express-popover__title {
     margin: 0 26px 8px 0;
     font-size: 16px;
     font-weight: 650;

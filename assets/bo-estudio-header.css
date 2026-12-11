@@ -662,3 +662,18 @@ html:has(body.eme-header-lock) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .eme-header--reference .eme-header__mobile-menu svg path { transition: none; }
 }
+
+/* Desktop shop mega panel: fit promo tiles + payment banner + "Ver condiciones" in the viewport
+   (no inner scroll at >= 800px height). Panel cap: 100dvh - header bottom - 16px. */
+@layer bo-estudio-header {
+  @media (min-width: 990px) {
+    .eme-header--reference .eme-header__panel--shop {
+      max-height: calc(100dvh - var(--bo-estudio-shell-height, 80px) - max(16px, env(safe-area-inset-top)) - 28px) !important;
+    }
+    .eme-header--reference .eme-header__panel--shop .eme-header__promo {
+      aspect-ratio: auto !important;
+      height: clamp(200px, calc(100dvh - var(--bo-estudio-shell-height, 80px) - 300px), 480px) !important;
+    }
+    .eme-header--reference .eme-header__panel--shop .eme-header__promo-image { height: 100% !important; }
+  }
+}

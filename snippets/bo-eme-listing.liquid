@@ -18,6 +18,7 @@
   @param {object} pager - The `paginate` object
   @param {string} title - Heading text
   @param {number} total - Total number of products
+  @param {boolean} [count_unknown] - Total mixes other resource types (search without type=product): hide the number
   @param {string} base_url - URL the filter form submits to
   @param {string} [context] - Card image context (general / mujer / hombre)
   @param {string} [mode] - 'collection' (default) or 'search'
@@ -39,8 +40,23 @@
     assign is_search = true
   endif
 
+  # A size filter only makes sense for sizes that can be bought: while one is active the
+  # listing also applies filter.v.availability=1 (assets/bo-eme-listing.js adds it to the
+  # request; Shopify then matches variants that are that size AND in stock). The
+  # availability facet is shown locked and its chip is folded into the size chips.
+  assign size_active = 0
+  for filter in results.filters
+    assign f_key = filter.label | downcase
+    if f_key contains 'talla' or f_key contains 'size' or f_key contains 'talle'
+      assign size_active = size_active | plus: filter.active_values.size
+    endif
+  endfor
+
   assign active_count = 0
   for filter in results.filters
+    if size_active > 0 and filter.param_name == 'filter.v.availability'
+      continue
+    endif
     if filter.type == 'price_range'
       if filter.min_value.value != nil or filter.max_value.value != nil
         assign active_count = active_count | plus: 1
@@ -64,10 +80,14 @@
     else
       assign d_cols = 4
   endcase
-  assign m_cols = default_m | plus: 0
-  assign d_vw = 100 | divided_by: d_cols
-  assign m_vw = 100 | divided_by: m_cols
-  assign card_sizes = '(min-width: 750px) ' | append: d_vw | append: 'vw, ' | append: m_vw | append: 'vw'
+  assign m_cols = default_m | plus: 0 | at_least: 1
+  assign d_cols = d_cols | at_least: 1
+  # Card width = (viewport - 2 x 16px gutter - gaps) / columns; JS keeps it in sync with the density switch.
+  assign d_gaps = d_cols | minus: 1 | times: 12 | plus: 32
+  assign m_gaps = m_cols | minus: 1 | times: 12 | plus: 32
+  capture card_sizes
+    echo '(min-width: 750px) calc((100vw - ' | append: d_gaps | append: 'px) / ' | append: d_cols | append: '), calc((100vw - ' | append: m_gaps | append: 'px) / ' | append: m_cols | append: ')'
+  endcapture
 
   assign eager = 0
   if pager.current_page == 1
@@ -91,6 +111,7 @@
   assign t_submit = s.text_submit | default: 'Ver'
   assign t_previous = s.text_previous | default: 'Página anterior'
   assign t_catalog = s.text_catalog | default: 'Ver todo el catálogo'
+  assign t_products_heading = s.text_products_heading | default: 'Productos'
   assign t_per_row = s.text_per_row | default: 'por fila'
   assign t_photo_model = s.text_photo_model | default: 'Fotos con modelo'
   assign t_photo_product = s.text_photo_product | default: 'Fotos de producto'
@@ -231,7 +252,7 @@
     <div class="bo-eme-listing__titlebar">
       <div class="bo-eme-listing__heading">
         <h1 class="bo-eme-heading bo-eme-listing__title">{{ title | escape }}</h1>
-        <p class="bo-eme-listing__count" role="status" data-bo-count>{{ 'bo_conversion.collection_results' | t: count: total }}</p>
+        <p class="bo-eme-listing__count" role="status" data-bo-count>{% unless count_unknown %}{{ 'bo_conversion.collection_results' | t: count: total }}{% endunless %}</p>
       </div>
       <div class="bo-eme-tools bo-eme-tools--title">{{ tools }}</div>
     </div>
@@ -246,9 +267,21 @@
               {%- assign price_label = price_label | strip -%}
               <li><a class="bo-eme-listing__chip" href="{{ filter.url_to_remove | escape }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: price_label | escape }}">{{ price_label | strip }} <span aria-hidden="true">×</span></a></li>
             {%- endif -%}
+          {%- elsif size_active > 0 and filter.param_name == 'filter.v.availability' -%}
+            {%- continue -%}
           {%- else -%}
             {%- for value in filter.active_values -%}
-              <li><a class="bo-eme-listing__chip" href="{{ value.url_to_remove | escape }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: value.label | escape }}">{{ value.label | escape }} <span aria-hidden="true">×</span></a></li>
+              {%- liquid
+                assign chip_url = value.url_to_remove
+                assign chip_key = filter.label | downcase
+                if size_active == 1
+                  if chip_key contains 'talla' or chip_key contains 'size' or chip_key contains 'talle'
+                    # Removing the last size also removes the availability it implied.
+                    assign chip_url = chip_url | replace: '&filter.v.availability=1', '' | replace: '?filter.v.availability=1&', '?' | replace: '?filter.v.availability=1', ''
+                  endif
+                endif
+              -%}
+              <li><a class="bo-eme-listing__chip" href="{{ chip_url | escape }}" data-bo-filter-link aria-label="{{ 'bo_conversion.collection_remove_filter' | t: filter: filter.label, value: value.label | escape }}">{{ value.label | escape }} <span aria-hidden="true">×</span></a></li>
             {%- endfor -%}
           {%- endif -%}
         {%- endfor -%}
@@ -257,6 +290,7 @@
     {%- endif -%}
 
     {%- if total > 0 -%}
+      <h2 class="visually-hidden">{{ t_products_heading | escape }}</h2>
       <ul class="bo-eme-grid bo-eme-listing__grid" role="list" data-bo-grid>
         {%- for item in items -%}
           {%- if item.object_type != blank and item.object_type != 'product' -%}{%- continue -%}{%- endif -%}
@@ -371,7 +405,7 @@
                   {%- for value in filter.values -%}
                     {%- comment -%} Values with no results stay in the DOM (hidden) so live filter updates can sync counts in place. {%- endcomment -%}
                     <label class="bo-eme-drawer__choice bo-eme-drawer__choice--{{ f_kind }}"{% if value.count == 0 and value.active == false %} hidden{% endif %}>
-                      <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}"{% if value.active %} checked{% endif %}>
+                      <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}"{% if value.active %} checked{% endif %}{% if size_active > 0 and value.param_name == 'filter.v.availability' %} disabled{% endif %}>
                       {%- if f_kind == 'color' -%}
                         <span class="bo-eme-drawer__swatch" aria-hidden="true" style="--dot: {% if value.swatch.color != blank %}{{ value.swatch.color }}{% else %}{% render 'bo-eme-color', name: value.label %}{% endif %};{% if value.swatch.image != blank %} --dot-image: url({{ value.swatch.image | image_url: width: 48 }});{% endif %}"></span>
                       {%- endif -%}
@@ -386,7 +420,7 @@
         </div>
         <div class="bo-eme-drawer__foot">
           <a class="bo-eme-drawer__reset" href="{{ clear_url | escape }}" data-bo-filter-link>{{ t_reset | escape }}</a>
-          <button type="submit" class="bo-eme-drawer__submit" data-bo-filter-submit>{{ t_submit | escape }} {{ 'bo_conversion.collection_results' | t: count: total }}</button>
+          <button type="submit" class="bo-eme-drawer__submit" data-bo-filter-submit>{{ t_submit | escape }}{% unless count_unknown %} {{ 'bo_conversion.collection_results' | t: count: total }}{% endunless %}</button>
         </div>
       </form>
     </dialog>
@@ -416,6 +450,10 @@
     align-items: center;
     gap: 12px;
     padding: 8px 16px;
+    /* One frosted layer for the whole bar (EME glass); pills and tools sit on it as solid fills. */
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
   }
   .bo-eme-listing__pills,
   .bo-eme-listing__search {
@@ -438,10 +476,8 @@
     padding: 0 10px;
     border: 0;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.8);
+    background: #fff;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
     color: #000;
     font: inherit;
     font-size: 12px;
@@ -473,9 +509,7 @@
     gap: 2px;
     padding: 2px;
     border-radius: 8px;
-    background: rgba(239, 239, 239, 0.85);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: #efefef;
   }
   .bo-eme-tools__seg {
     position: relative;
@@ -495,6 +529,8 @@
     cursor: pointer;
   }
   .bo-eme-tools__seg:hover { color: rgba(0, 0, 0, 0.6); }
+  /* 44 x 44 hit area around the small segmented buttons (visual size unchanged). */
+  .bo-eme-tools__seg::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
   .bo-eme-tools__m { display: none; }
   [data-density-d='2'] [data-bo-density='2'],
   [data-density-d='4'] [data-bo-density='4'],
@@ -596,7 +632,6 @@
     .bo-eme-listing__pill::after { inset: -6px 0; }
     .bo-eme-listing__search-input, .bo-eme-listing__search .bo-eme-listing__pill { height: 44px; }
     .bo-eme-tools__seg { min-width: 32px; }
-    .bo-eme-tools__seg::after { content: ''; position: absolute; inset: -8px 0; }
     .bo-eme-tools__filter::after { content: ''; position: absolute; inset: -6px; }
     .bo-eme-listing__more { height: 44px; }
     .bo-eme-listing__prev { min-height: 44px; }
@@ -632,13 +667,16 @@
     font-family: var(--font-body--family);
   }
   .bo-eme-drawer::backdrop { background: rgba(0, 0, 0, 0.3); }
+  /* Lock the page behind the open drawer / size sheet (the stable scrollbar gutter avoids a jump). */
+  html:has(dialog.bo-eme-drawer[open]),
+  html:has(dialog.bo-eme-sheet[open]) { overflow: hidden; }
   .bo-eme-drawer[open] { animation: bo-eme-drawer-in 0.22s ease; }
   @keyframes bo-eme-drawer-in { from { transform: translateX(24px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .bo-eme-drawer[open] { animation: none; } }
   .bo-eme-drawer__form { display: flex; flex-direction: column; height: 100%; }
   .bo-eme-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
   .bo-eme-drawer__title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-transform: uppercase; }
-  .bo-eme-drawer__close { display: grid; place-items: center; width: 32px; height: 32px; margin: -8px -8px -8px 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .bo-eme-drawer__close { display: grid; place-items: center; width: 44px; height: 44px; margin: -14px -14px -14px 0; border: 0; background: none; color: inherit; cursor: pointer; }
   .bo-eme-drawer__body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
   .bo-eme-drawer__group { margin: 0 0 28px; padding: 0; border: 0; min-inline-size: 0; }
   .bo-eme-drawer__label { margin-bottom: 12px; padding: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: -0.06px; text-transform: uppercase; }
@@ -658,6 +696,9 @@
     font-weight: 700;
   }
   .bo-eme-drawer__choice:has(input:checked) { background: #000; color: #fff; }
+  /* Availability is implied while a size is chosen (only sizes in stock are shown). */
+  .bo-eme-drawer__choice:has(input:disabled) { opacity: 0.45; cursor: default; }
+  .bo-eme-drawer__choice input:disabled { cursor: default; }
   .bo-eme-drawer__choice:has(input:focus-visible) { outline: 2px solid #000; outline-offset: 2px; }
   .bo-eme-drawer__choice--size { justify-content: center; min-width: 40px; }
   .bo-eme-drawer__choice[hidden] { display: none; }

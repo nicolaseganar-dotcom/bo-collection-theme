@@ -8,11 +8,22 @@ const root = () => window.Shopify?.routes?.root || '/';
 
 // Translated strings come from the storefront locales: the first card of each grid renders
 // <script type="application/json" data-bo-eme-card-i18n> (snippets/bo-eme-card.liquid).
+// FALLBACK covers grids whose first card is not rendered (or pages without cards yet).
+const FALLBACK = {
+  save: 'Guardar [title]',
+  unsave: 'Quitar [title] de guardados',
+  choose: 'Selecciona tu talla',
+  view: 'Ver producto',
+  close: 'Cerrar',
+  error: 'No pudimos agregar el producto. Inténtalo de nuevo.',
+  regular: 'Precio habitual',
+  sale: 'Precio de oferta',
+};
 let strings;
 const t = (key) => {
   if (!strings) {
     const source = document.querySelector('script[data-bo-eme-card-i18n]');
-    if (!source) return '';
+    if (!source) return FALLBACK[key] || '';
     try {
       // The `t` filter HTML-escapes its output; decode entities (e.g. &#39;) back to plain text.
       const decoder = document.createElement('textarea');
@@ -26,7 +37,7 @@ const t = (key) => {
       strings = {};
     }
   }
-  return strings[key] || '';
+  return strings[key] || FALLBACK[key] || '';
 };
 
 /* ---------------- wishlist state (header owns storage + drawer) ---------------- */
@@ -64,12 +75,20 @@ const addToCart = async (variantId, trigger) => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.description || data.message || t('error'));
-    const cart = await fetch(`${root()}cart.js`, { headers: { Accept: 'application/json' } }).then((r) => r.json());
+    // The item is in the cart now; a failed refresh below must not look like a failed add.
+    let cart = null;
+    try {
+      cart = await fetch(`${root()}cart.js`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null));
+    } catch (_) { /* listeners re-read the cart */ }
     const sheet = trigger?.closest('dialog');
-    if (sheet?.open) sheet.close();
+    // From the sheet, focus goes back to the card's "+" when the cart drawer closes.
+    const fromSheet = sheet?.classList.contains('bo-eme-sheet');
+    const returnTo = fromSheet ? sheetReturn || trigger : trigger;
+    if (fromSheet) closeSheet();
+    else if (sheet?.open) sheet.close();
     document.dispatchEvent(new CustomEvent('eme:cart:updated', { detail: { cart } }));
     document.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart } }));
-    document.dispatchEvent(new CustomEvent('eme:cart:open', { detail: { cart, trigger } }));
+    document.dispatchEvent(new CustomEvent('eme:cart:open', { detail: { cart, trigger: returnTo } }));
   } catch (error) {
     const message = error?.message || t('error');
     if (status) status.textContent = message;
@@ -101,6 +120,7 @@ const getSheet = () => {
   sheet.className = 'bo-eme-sheet';
   sheet.setAttribute('aria-labelledby', 'BoEmeSheetTitle');
   sheet.innerHTML = `
+    <div class="bo-eme-sheet__handle" aria-hidden="true"></div>
     <div class="bo-eme-sheet__head">
       <div><p class="bo-eme-sheet__title" id="BoEmeSheetTitle"></p><p class="bo-eme-sheet__price"></p></div>
       <button type="button" class="bo-eme-sheet__close" aria-label="">×</button>
@@ -113,16 +133,75 @@ const getSheet = () => {
   sheet.querySelector('.bo-eme-sheet__close').setAttribute('aria-label', t('close'));
   sheet.querySelector('.bo-eme-sheet__label').textContent = t('choose');
   sheet.querySelector('.bo-eme-sheet__link').textContent = t('view');
-  sheet.querySelector('.bo-eme-sheet__close').addEventListener('click', () => sheet.close());
+  sheet.querySelector('.bo-eme-sheet__close').addEventListener('click', () => closeSheet());
   sheet.addEventListener('click', (event) => {
     // Only a click on the ::backdrop closes it (clicks on the sheet's own padding also target the dialog).
     if (event.target !== sheet) return;
     const rect = sheet.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) sheet.close();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSheet();
   });
-  sheet.addEventListener('close', () => { sheetReturn?.focus({ preventScroll: true }); sheetReturn = null; });
+  // Escape closes the dialog natively; 'close' then runs the same clean-up.
+  sheet.addEventListener('close', () => afterSheetClose());
+  bindSwipe(sheet);
   document.body.append(sheet);
   return sheet;
+};
+
+const afterSheetClose = () => {
+  if (!sheet || sheet.open) return;
+  sheet.style.transform = '';
+  sheet.classList.remove('is-dragging', 'is-settling');
+  const target = sheetReturn;
+  sheetReturn = null;
+  target?.focus({ preventScroll: true });
+};
+const closeSheet = () => {
+  if (sheet?.open) sheet.close();
+  afterSheetClose();
+};
+
+// Swipe down on the handle/header to dismiss (phones). Follows the finger; closes past
+// a distance or a quick flick, otherwise settles back.
+const bindSwipe = (dialog) => {
+  let startY = 0;
+  let startT = 0;
+  let dy = 0;
+  let pointer = null;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  dialog.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' || !event.target.closest('.bo-eme-sheet__handle, .bo-eme-sheet__head')) return;
+    if (event.target.closest('button, a')) return;
+    pointer = event.pointerId;
+    startY = event.clientY;
+    startT = event.timeStamp;
+    dy = 0;
+    dialog.setPointerCapture?.(pointer);
+    dialog.classList.add('is-dragging');
+  });
+  dialog.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointer) return;
+    dy = Math.max(0, event.clientY - startY);
+    dialog.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  const end = (event) => {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    dialog.classList.remove('is-dragging');
+    const velocity = dy / Math.max(1, event.timeStamp - startT);
+    const shouldClose = event.type === 'pointerup' && (dy > Math.min(120, dialog.offsetHeight * 0.3) || (dy > 24 && velocity > 0.5));
+    if (shouldClose) {
+      if (reduce.matches) return closeSheet();
+      dialog.classList.add('is-settling');
+      dialog.style.transform = `translateY(${dialog.offsetHeight}px)`;
+      setTimeout(closeSheet, 200);
+      return;
+    }
+    dialog.classList.add('is-settling');
+    dialog.style.transform = '';
+    setTimeout(() => dialog.classList.remove('is-settling'), 220);
+  };
+  dialog.addEventListener('pointerup', end);
+  dialog.addEventListener('pointercancel', end);
 };
 const openSheet = (card, trigger) => {
   const dialog = getSheet();
@@ -154,6 +233,8 @@ const openSheet = (card, trigger) => {
 /* ---------------- colour dots ---------------- */
 const selectColor = (card, dot) => {
   const color = dot.dataset.boCardColor;
+  // The server-rendered colour (data-color) is the one the hover/flat-shot images belong to.
+  if (card.dataset.initialColor === undefined) card.dataset.initialColor = card.dataset.color || '';
   card.dataset.color = color;
   card.querySelectorAll('[data-bo-card-color]').forEach((other) => {
     const active = other === dot;
@@ -168,15 +249,50 @@ const selectColor = (card, dot) => {
     card.dataset.productUrl = url;
     card.querySelectorAll('[data-bo-card-link]').forEach((link) => { link.href = url; });
   }
-  if (dot.dataset.srcset) {
-    const img = card.querySelector('.bo-eme-card__img--primary');
-    if (img) {
+  const img = card.querySelector('.bo-eme-card__img--primary');
+  if (img && img.dataset.originalSrc === undefined) {
+    img.dataset.originalSrcset = img.getAttribute('srcset') || '';
+    img.dataset.originalSrc = img.getAttribute('src') || '';
+  }
+  const original = color === card.dataset.initialColor;
+  if (img) {
+    if (original) {
+      img.srcset = img.dataset.originalSrcset;
+      img.src = img.dataset.originalSrc;
+    } else if (dot.dataset.srcset) {
       img.srcset = dot.dataset.srcset;
       img.src = dot.dataset.src;
     }
-    // The hover and flat-shot images belong to the default colour: drop them for the swapped colour.
-    card.querySelectorAll('.bo-eme-card__img--alt, .bo-eme-card__img--product').forEach((el) => el.remove());
   }
+  // Hover and flat-shot images show the default colour: hide them for another colour, restore on return.
+  card.querySelectorAll('.bo-eme-card__img--alt, .bo-eme-card__img--product').forEach((el) => {
+    el.toggleAttribute('hidden', !original && Boolean(dot.dataset.srcset));
+  });
+  if (dot.dataset.price) renderPrice(card, dot.dataset.price, dot.dataset.compare);
+};
+
+const renderPrice = (card, price, compare) => {
+  const box = card.querySelector('[data-bo-card-price]');
+  if (!box) return;
+  const label = (text) => {
+    const span = document.createElement('span');
+    span.className = 'visually-hidden';
+    span.textContent = `${text} `;
+    return span;
+  };
+  const current = document.createElement('span');
+  current.className = 'bo-eme-card__current';
+  if (compare) {
+    const s = document.createElement('s');
+    s.className = 'bo-eme-card__compare';
+    s.append(label(t('regular')), compare.trim());
+    current.append(label(t('sale')), price.trim());
+    box.replaceChildren(s, current);
+  } else {
+    current.textContent = price.trim();
+    box.replaceChildren(current);
+  }
+  box.classList.toggle('bo-eme-card__price--sale', Boolean(compare));
 };
 
 /* ---------------- tabs ([data-bo-eme-tabs]) ---------------- */

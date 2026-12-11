@@ -162,6 +162,9 @@ let cartRevision = 0;
 let cartDirty = !hasInitialCart;
 let cartSyncedAt = Date.now();
 let cartMutationBusy = false;
+// Latest requested quantity per line key; applied one request at a time so rapid taps are never dropped.
+const cartQuantityQueue = new Map();
+const cartQuantityInflight = new Map();
 let pendingCartSync = false;
 let pendingExternalCartUpdates = 0;
 let cartUncertain = false;
@@ -475,7 +478,7 @@ const focusedItem = focused.closest('[data-cart-key]');
 if (focusedItem && focused.matches('[data-eme-cart-action], [data-eme-cart-quantity]')) cartLineReturnFocus = { key: focusedItem.dataset.cartKey, action: focused.dataset.emeCartAction, quantity: focused.hasAttribute('data-eme-cart-quantity') };
 }
 cartItems?.setAttribute('aria-busy', String(busy));
-cartItems?.querySelectorAll('[data-eme-cart-action], [data-eme-cart-quantity]').forEach(control => {
+cartItems?.querySelectorAll('[data-eme-cart-action="remove"]').forEach(control => {
 if (busy) {
 if (!control.hasAttribute('data-eme-cart-was-disabled')) control.setAttribute('data-eme-cart-was-disabled', String(control.disabled));
 control.disabled = true;
@@ -548,7 +551,7 @@ if (boSearchGhost) boSearchGhost.textContent = suffix;
 };
 const boSearchSyncClear = () => { if (boSearchClear) boSearchClear.hidden = !boSearchInput?.value; };
 const boSearchSkeleton = () => {
-if (boSearchFeedback) { boSearchFeedback.hidden = true; boSearchFeedback.textContent = ''; }
+boSearchFeedback?.classList.remove('is-visible');
 if (boSearchProducts) boSearchProducts.hidden = false;
 if (boSearchProductList) boSearchProductList.innerHTML = '<div class="eme-header__search-skeleton" aria-hidden="true"><span></span><i></i></div>'.repeat(4);
 if (boSearchAnnouncement) boSearchAnnouncement.textContent = 'Buscando productos...';
@@ -584,7 +587,7 @@ if (boSearchDefault) { boSearchDefault.hidden = false; boSearchDefault.removeAtt
 if (boSearchLive) boSearchLive.hidden = true;
 if (boSearchCategories) boSearchCategories.hidden = true;
 if (boSearchProducts) boSearchProducts.hidden = true;
-if (boSearchFeedback) { boSearchFeedback.hidden = true; boSearchFeedback.textContent = ''; }
+boSearchFeedback?.classList.remove('is-visible');
 if (boSearchAnnouncement) boSearchAnnouncement.textContent = '';
 if (boSearchAll) boSearchAll.hidden = true;
 };
@@ -660,10 +663,8 @@ const count = productCount + collectionCount;
 const emptyMessage = `No encontramos coincidencias para “${query}”. Prueba otro término.`;
 if (boSearchAll) boSearchAll.hidden = !count;
 boSearchSetSuggestions(!count);
-if (boSearchFeedback) {
-boSearchFeedback.hidden = count > 0;
-boSearchFeedback.textContent = count ? '' : emptyMessage;
-}
+// One live node: visible for the empty message, visually hidden for result counts.
+boSearchFeedback?.classList.toggle('is-visible', !count);
 if (boSearchAnnouncement) {
 boSearchAnnouncement.textContent = count
   ? `${productCount} ${productCount === 1 ? 'producto' : 'productos'} y ${collectionCount} ${collectionCount === 1 ? 'colección' : 'colecciones'}.`
@@ -673,7 +674,7 @@ boSearchAnnouncement.textContent = count
 const boSearchShowStatus = (message) => {
 if (boSearchCategories) boSearchCategories.hidden = true;
 if (boSearchProductList) boSearchProductList.innerHTML = '';
-if (boSearchFeedback) { boSearchFeedback.hidden = false; boSearchFeedback.textContent = message; }
+boSearchFeedback?.classList.add('is-visible');
 if (boSearchAnnouncement) boSearchAnnouncement.textContent = message;
 };
 const boSearchRun = async (query, generation) => {
@@ -1013,8 +1014,10 @@ const anchor = items.some(item => String(item.product_id || '') === recAnchorId)
 return {anchor,key:anchor ? `${currentCart.currency}:${anchor}` : ''};
 };
 const cartRecommendationVaries = (product) => product.price_varies === true || (Number(product.price_max) > Number(product.price_min));
+// Recommendations (and their images) are not rendered until the drawer is opened the first time.
+let cartRecommendationsArmed = false;
 const renderRecommendations = () => {
-if (!recommendationsSection || !recRail || signal.aborted) return;
+if (!recommendationsSection || !recRail || signal.aborted || !cartRecommendationsArmed) return;
 const entry = recCache.get(recommendationContext().key);
 const sources = entry && Date.now() - entry.fetchedAt < recCacheTtl ? entry : {};
 const unavailableHandles = [...productCache].filter(([,product]) => Date.now() - product.fetchedAt <= recCacheTtl && verifiedUnavailableRecommendation(product.data)).map(([handle]) => handle);
@@ -1041,7 +1044,7 @@ const previousControl = previousCard && ['[data-eme-rec-toggle]','.eme-cart__rec
 recRail.innerHTML = visible.map(p => {
 const imageData = p.image || p.featured_image || p.images?.[0];
 const imageUrl = typeof imageData === 'string' ? imageData : imageData?.src || imageData?.url;
-const imageMarkup = imageUrl ? `<img src="${escapeHtml(optimizedShopifyImage(imageUrl, 440))}" alt="" loading="lazy" decoding="async" width="220" height="220" draggable="false">` : '';
+const imageMarkup = imageUrl ? `<img src="${escapeHtml(optimizedShopifyImage(imageUrl, 220))}" srcset="${[110,220,330].map(w => `${escapeHtml(optimizedShopifyImage(imageUrl, w))} ${w}w`).join(', ')}" sizes="(max-width: 749px) calc(50vw - 28px), 210px" alt="" loading="lazy" decoding="async" width="220" height="220" draggable="false">` : '';
 const tags = (Array.isArray(p.tags) ? p.tags : String(p.tags || '').split(',')).map(tag => String(tag).trim().toLowerCase());
 const badge = tags.some(tag => /^(new|new[-\s]?in|nuevo|novedad(es)?)$/.test(tag)) ? '<span class="eme-cart__recommendation-badge">New in</span>' : '';
 const productUrl = safeProductUrl(p.url, p.handle);
@@ -1056,6 +1059,8 @@ const bookmark = `<button type="button" class="eme-cart__recommendation-save" da
 return `<article class="eme-cart__recommendation-card" data-eme-recommendation-card data-product-id="${escapeHtml(p.id)}" data-product-handle="${escapeHtml(p.handle)}"><div class="eme-cart__recommendation-media"><a class="eme-cart__recommendation-image" href="${escapeHtml(productUrl)}" tabindex="-1" aria-hidden="true">${imageMarkup}</a>${badge}${bookmark}</div><div class="eme-cart__recommendation-meta"><a href="${escapeHtml(productUrl)}" title="${escapeHtml(p.title)}"><strong>${escapeHtml(p.title)}</strong></a><small>${priceHtml}</small></div>${control}</article>`;
 }).join('');
 syncWishlistButtons();
+recRail.scrollLeft = 0;
+syncRecRailButtons();
 if (previousControl) {
 const card = [...recRail.querySelectorAll('[data-eme-recommendation-card]')].find(item => item.dataset.productHandle === previousCard.dataset.productHandle);
 visibleFocusTarget(card?.querySelector(previousControl),cartDrawer?.querySelector('[data-eme-close-cart]'))?.focus({preventScroll:true});
@@ -1096,6 +1101,21 @@ recLoadingFor = '';
 }
 }
 };
+// Desktop (pointer: fine) prev/next arrows so the third card is discoverable.
+const recRailButtons = [...(recommendationsSection?.querySelectorAll('[data-eme-rail-step]') || [])];
+const syncRecRailButtons = () => {
+if (!recRail || !recRailButtons.length) return;
+const max = recRail.scrollWidth - recRail.clientWidth - 2;
+recRailButtons.forEach(button => { button.disabled = Number(button.dataset.emeRailStep) < 0 ? recRail.scrollLeft <= 2 : recRail.scrollLeft >= max; });
+recommendationsSection?.toggleAttribute('data-rail-scrollable', max > 0);
+};
+recRailButtons.forEach(button => button.addEventListener('click', () => {
+const card = recRail?.querySelector('[data-eme-recommendation-card]');
+const step = card ? card.getBoundingClientRect().width + 8 : recRail.clientWidth * .7;
+recRail?.scrollBy({ left: Number(button.dataset.emeRailStep) * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}, { signal }));
+recRail?.addEventListener('scroll', syncRecRailButtons, { passive: true, signal });
+if (recRail && 'ResizeObserver' in window) { const recRailObserver = new ResizeObserver(syncRecRailButtons); recRailObserver.observe(recRail); signal.addEventListener('abort', () => recRailObserver.disconnect(), { once: true }); }
 recRail?.addEventListener('keydown',event => {
 if (event.target !== recRail || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
 event.preventDefault(); recRail.scrollBy({left:(event.key === 'ArrowRight' ? 1 : -1)*recRail.clientWidth*.7,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
@@ -1212,6 +1232,34 @@ const replacement = wasQuantity ? item?.querySelector('input') : [...(item?.quer
 }
 const live = root.querySelector('[data-eme-cart-live]');
 if (live) live.textContent = `${itemCount} ${itemCount === 1 ? 'artículo' : 'artículos'}. Subtotal: ${formatMoney(totalPrice,currentCart.currency,true)}`;
+cartQuantityQueue.forEach((quantity, key) => {
+const input = [...cartItems.children].find(node => node.dataset.cartKey === key)?.querySelector('[data-eme-cart-quantity]');
+if (input) input.value = String(quantity);
+});
+if (cartQuantityQueue.size) window.setTimeout(flushCartQuantityQueue, 0);
+};
+const flushCartQuantityQueue = () => {
+if (cartMutationBusy || pendingExternalCartUpdates > 0 || cartUncertain || cartDirty || !cartQuantityQueue.size) return;
+for (const [key, quantity] of cartQuantityQueue) {
+cartQuantityQueue.delete(key);
+cartQuantityInflight.set(key, quantity);
+const index = (currentCart.items || []).findIndex(item => item.key === key);
+if (index < 0 || Number(currentCart.items[index].quantity) === quantity) { cartQuantityInflight.delete(key); continue; }
+changeCartLine(index + 1, quantity, { removedFromDrawer: quantity === 0 });
+if (!cartMutationBusy) cartQuantityInflight.delete(key);
+return;
+}
+};
+const queueCartQuantity = (key, quantity) => {
+const item = (currentCart.items || []).find(line => line.key === key);
+if (!item) return;
+const rule = item.quantity_rule || {};
+const max = Number(rule.max || 0);
+const next = Math.max(0, max ? Math.min(quantity, max) : quantity);
+cartQuantityQueue.set(key, next);
+const input = [...(cartItems?.children || [])].find(node => node.dataset.cartKey === key)?.querySelector('[data-eme-cart-quantity]');
+if (input) input.value = String(next);
+flushCartQuantityQueue();
 };
 const isAjaxCartSnapshot = (cart) => (
 Array.isArray(cart?.items) &&
@@ -1650,6 +1698,7 @@ sourceId: root.id,
 didError: true
 }
 });
+cartQuantityQueue.clear();
 lastRenderedCart = ''; renderCart(cart);
 setNotice(message);
 if (sheetNotice && variantSheet?.classList.contains('is-open')) { sheetNotice.textContent = message; productCache.delete(activeRecommendationCard?.dataset.productHandle || ''); }
@@ -1678,11 +1727,13 @@ didError: false
 });
 } catch (error) {
 console.error(error);
+cartQuantityQueue.clear();
 uncertainError = error || new Error(cartUncertainText);
 lastRenderedCart = '';
 markCartUncertain();
 dispatchCartError(uncertainError);
 } finally {
+if (cartLine?.key) cartQuantityInflight.delete(cartLine.key);
 cartMutationBusy = false;
 cartDrawer.classList.remove('is-updating');
 cartDrawer.setAttribute('aria-busy','false');
@@ -1725,7 +1776,9 @@ cartButtons.forEach((button) => {
 button.setAttribute('aria-expanded', 'true');
 });
 syncLock();
+cartRecommendationsArmed = true;
 loadRecommendations();
+syncRecRailButtons();
 if (shouldRefresh && !cartMutationBusy && pendingExternalCartUpdates === 0) {
 window.requestAnimationFrame(() => {
 if (!signal.aborted && !cartMutationBusy && pendingExternalCartUpdates === 0) {
@@ -2171,15 +2224,24 @@ if (!button) return;
 const action = button.dataset.emeCartAction;
 const line = button.dataset.line;
 if (action === 'remove') changeCartLine(line, 0, { removedFromDrawer: true });
-if (action === 'change' || action === 'increase' || action === 'decrease') changeCartLine(line, button.dataset.quantity);
+if (action === 'increase' || action === 'decrease') {
+const key = button.closest('[data-cart-key]')?.dataset.cartKey;
+const item = (currentCart.items || []).find(entry => entry.key === key);
+if (!item) return;
+const step = Number(item.quantity_rule?.increment || 1);
+const base = cartQuantityQueue.has(key) ? cartQuantityQueue.get(key) : cartQuantityInflight.has(key) ? cartQuantityInflight.get(key) : Number(item.quantity || 0);
+queueCartQuantity(key, base + (action === 'increase' ? step : -step));
+}
+if (action === 'change') changeCartLine(line, button.dataset.quantity);
 }, { signal });
 }
 cartDrawer?.addEventListener('change',event => {
 const input=event.target.closest('[data-eme-cart-quantity]');
 if (!input) return;
 const quantity=Number(input.value);
-if (!Number.isInteger(quantity) || quantity<0 || input.value==='') { input.value=currentCart.items[Number(input.dataset.line)-1]?.quantity || 1; return; }
-changeCartLine(input.dataset.line,quantity);
+const key = input.closest('[data-cart-key]')?.dataset.cartKey;
+if (!Number.isInteger(quantity) || quantity<0 || input.value==='' || !key) { cartQuantityQueue.delete(key); input.value=currentCart.items[Number(input.dataset.line)-1]?.quantity || 1; return; }
+queueCartQuantity(key, quantity);
 },{signal});
 root.querySelector('[data-eme-cart-checkout-form]')?.addEventListener('submit',event => {
 if (cartMutationBusy || pendingExternalCartUpdates>0 || cartDirty || cartUncertain) {
@@ -2257,17 +2319,26 @@ if (Number.isFinite(rm) && now < rm && after) return `${after.replace('{tiempo}'
 return '';
 };
 let xmasTimer = 0;
+const dayMonth = (ms) => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: 'America/Santiago' }).format(ms);
+const srAt = (now) => {
+if (Number.isFinite(regiones) && now < regiones && before) return `Pedidos para Navidad: RM hasta el ${dayMonth(rm)}, regiones hasta el ${dayMonth(regiones)}. `;
+if (Number.isFinite(rm) && now < rm && after) return `Pedidos para Navidad: solo RM, hasta el ${dayMonth(rm)}. `;
+return '';
+};
+let xmasSr = null;
 const render = (now = Date.now()) => {
 const text = textAt(now);
+const sr = srAt(now);
+if (sr !== xmasSr) {
+xmasSr = sr;
+boXmasTicker.querySelectorAll('[data-bo-xmas-sr]').forEach((node) => { node.textContent = sr; node.hidden = !sr; });
+}
 const items = boXmasTicker.querySelectorAll('[data-bo-xmas]');
 items.forEach((item) => {
 if (item.textContent !== text) item.textContent = text;
 if (item.hidden !== !text) item.hidden = !text;
 });
-if (!text) {
-boXmasTicker.querySelectorAll('[data-bo-xmas-sr]').forEach((node) => { node.hidden = true; });
-window.clearInterval(xmasTimer); xmasTimer = 0;
-}
+if (!text) { window.clearInterval(xmasTimer); xmasTimer = 0; }
 return text;
 };
 const start = () => {
@@ -2365,7 +2436,8 @@ if (root.contains(event.target)) return;
 const sourceForm = event.action === 'add' && event.target instanceof Element
   ? event.target.closest('product-form-component, form[action*="/cart/add"]')
   : null;
-const addTrigger = sourceForm?.querySelector('button[data-add-button],button[name="add"],button[type="submit"]');
+const detailTrigger = event.detail?.trigger || event.detail?.source?.trigger;
+const addTrigger = detailTrigger instanceof HTMLElement ? detailTrigger : sourceForm?.querySelector('button[data-add-button],button[name="add"],button[type="submit"]');
 const sequence = ++externalCartSequence;
 externalReconcileSequence += 1;
 externalReconcilePromise = null;
@@ -2466,8 +2538,10 @@ pendingExternalCartUpdates = 0;
 externalReconcileSequence += 1;
 externalReconcilePromise = null;
 }, { once: true });
+// Re-read /cart.js on every pageshow (incl. bfcache restores) so the badge never shows a stale count.
 window.addEventListener('pageshow', (event) => {
-if (!event.persisted) return;
+if (!event.persisted && !document.querySelector('cart-items-component, .bo-cart')) return;
+if (cartMutationBusy || pendingExternalCartUpdates > 0) { pendingCartSync = true; return; }
 invalidateCartRead();
 if (cartUncertain) reconcileExternalCart();
 else refreshCart();
@@ -2475,12 +2549,21 @@ else refreshCart();
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState !== 'visible') return;
 cartDirty = true;
-if (root.classList.contains('is-cart-open') && !cartMutationBusy && pendingExternalCartUpdates === 0) {
+if (!cartMutationBusy && pendingExternalCartUpdates === 0) {
 if (cartUncertain) reconcileExternalCart();
 else refreshCart();
 }
 }, { signal });
-document.addEventListener('eme:cart:open', openCart, { signal });
+// Dispatchers may pass the element that triggered the add (detail.trigger) so focus returns to it on close.
+document.addEventListener('eme:cart:open', (event) => {
+const trigger = event?.detail?.trigger;
+const options = trigger instanceof HTMLElement ? { trigger } : {};
+// detail.cart may be missing or null (the sender's cart.js read failed): open anyway and re-read /cart.js.
+const snapshot = event?.detail?.cart;
+if (isAjaxCartSnapshot(snapshot) && !cartMutationBusy && pendingExternalCartUpdates === 0) { invalidateCartRead(); renderCart(snapshot); }
+openCart(options);
+if (!isAjaxCartSnapshot(snapshot) && (cartMutationBusy || pendingExternalCartUpdates > 0)) pendingCartSync = true;
+}, { signal });
 desktopNavigation.addEventListener('change', () => {
   const active = document.activeElement;
   if (desktopNavigation.matches && root.classList.contains('is-drawer-open')) {

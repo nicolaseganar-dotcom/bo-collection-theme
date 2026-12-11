@@ -161,11 +161,6 @@
   fetchpriority="low"
 ></script>
 <script
-  src="{{ 'product-form.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
-<script
   src="{{ 'fly-to-cart.js' | asset_url }}"
   type="module"
   fetchpriority="low"
@@ -182,16 +177,6 @@
 ></script>
 <script
   src="{{ 'product-price.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
-<script
-  src="{{ 'product-sku.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
-<script
-  src="{{ 'product-inventory.js' | asset_url }}"
   type="module"
   fetchpriority="low"
 ></script>
@@ -231,17 +216,7 @@
   fetchpriority="low"
 ></script>
 <script
-  src="{{ 'media-gallery.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
-<script
   src="{{ 'rte-formatter.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
-<script
-  src="{{ 'volume-pricing.js' | asset_url }}"
   type="module"
   fetchpriority="low"
 ></script>
@@ -250,11 +225,71 @@
   type="module"
   fetchpriority="low"
 ></script>
-<script
-  src="{{ 'volume-pricing-info.js' | asset_url }}"
-  type="module"
-  fetchpriority="low"
-></script>
+
+{%- comment -%}
+  Product-form modules: needed on product pages, and elsewhere only where product
+  content is present (quick add dialogs, cart drawer volume pricing, quick order list).
+  Product pages load them directly; other pages load each one only when its element is
+  in the DOM, and everything on the first quick-add intent.
+{%- endcomment -%}
+{% if request.page_type == 'product' %}
+  <script
+    src="{{ 'product-form.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+  <script
+    src="{{ 'product-sku.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+  <script
+    src="{{ 'product-inventory.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+  <script
+    src="{{ 'media-gallery.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+  <script
+    src="{{ 'volume-pricing.js' | asset_url }}"
+    type="module"
+    fetchpriority="low"
+  ></script>
+{% endif %}
+<script type="module">
+  const productModules = {
+    'product-form-component': {{ 'product-form.js' | asset_url | json }},
+    'add-to-cart-component': {{ 'product-form.js' | asset_url | json }},
+    'media-gallery': {{ 'media-gallery.js' | asset_url | json }},
+    'volume-pricing': {{ 'volume-pricing.js' | asset_url | json }},
+    'product-sku-component': {{ 'product-sku.js' | asset_url | json }},
+    'product-inventory': {{ 'product-inventory.js' | asset_url | json }},
+    'volume-pricing-info': {{ 'volume-pricing-info.js' | asset_url | json }},
+  };
+  const requested = new Set();
+  const load = (url) => {
+    if (requested.has(url)) return;
+    requested.add(url);
+    import(url).catch(() => requested.delete(url));
+  };
+  const scan = () => {
+    for (const [selector, url] of Object.entries(productModules)) if (document.querySelector(selector)) load(url);
+  };
+  const loadAll = () => Object.values(productModules).forEach(load);
+  scan();
+  document.addEventListener('cart:update', () => setTimeout(scan, 0));
+  if (document.querySelector('quick-add-component')) {
+    ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(loadAll);
+  }
+  ['pointerdown', 'focusin'].forEach((type) =>
+    document.addEventListener(type, (event) => {
+      if (event.target instanceof Element && event.target.closest('quick-add-component, quick-add-dialog')) loadAll();
+    }, { capture: true, passive: true })
+  );
+</script>
 
 {% if localization.available_countries.size > 1 or localization.available_languages.size > 1 %}
   <script

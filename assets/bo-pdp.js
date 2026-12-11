@@ -36,7 +36,7 @@
         guideDialog.showModal();
         content.scrollTop = 0;
         close.focus({ preventScroll: true });
-        scheduleStickyPurchase();
+        scheduleStickyOverlay();
       };
       for (const link of guideLinks) {
         link.setAttribute('aria-haspopup', 'dialog');
@@ -55,7 +55,7 @@
       });
       on(guideDialog, 'close', () => {
         guideOrigin?.focus({ preventScroll: true });
-        scheduleStickyPurchase();
+        scheduleStickyOverlay();
       });
       const openLinkedGuide = () => {
         if (window.location.hash === '#' + measurements.id) openGuide(guideLinks[0]);
@@ -549,13 +549,17 @@
       sizePromptButton?.toggleAttribute('hidden', !promptVisible);
       addContainer?.toggleAttribute('hidden', promptVisible);
       if (!stickyPurchase || !stickyButton || !addButton) return;
-      if (stickyPrice) stickyPrice.textContent = price?.textContent || '';
-      if (stickySelection) stickySelection.textContent = pendingSizeIndexes.size
+      // Runs on state changes only (never on scroll); write only what changed.
+      const stickyPriceText = price?.textContent || '';
+      if (stickyPrice && stickyPrice.textContent !== stickyPriceText) stickyPrice.textContent = stickyPriceText;
+      const stickySelectionText = pendingSizeIndexes.size
         ? productData.labels.chooseSize
         : productData.options.map((name, index) => `${displayOptionName(name)}: ${selectedOptions[index] || ''}`).filter(value => !value.startsWith('Title:')).join(' / ');
+      if (stickySelection && stickySelection.textContent !== stickySelectionText) stickySelection.textContent = stickySelectionText;
       const stickyText = submitting || (resolving && submissionUncertain) ? productData.labels.updating : addText?.textContent || productData.labels.add;
       if (stickyButton.textContent !== stickyText) stickyButton.textContent = stickyText;
-      stickyButton.disabled = submitting || resolving || submissionUncertain || (pendingSizeIndexes.size ? !pendingChoice : !canPurchase());
+      const stickyDisabled = submitting || resolving || submissionUncertain || (pendingSizeIndexes.size ? !pendingChoice : !canPurchase());
+      if (stickyButton.disabled !== stickyDisabled) stickyButton.disabled = stickyDisabled;
       const reviewHadFocus = stickyReview && document.activeElement === stickyReview;
       if (stickyReview) {
         const showReview = submissionUncertain && !submitting && !resolving;
@@ -564,22 +568,45 @@
       }
       const stickyBusy = String(submitting || resolving);
       if (stickyPurchase.getAttribute('aria-busy') !== stickyBusy) stickyPurchase.setAttribute('aria-busy', stickyBusy);
-      const originalRect = (promptVisible ? sizePromptButton : addButton).getBoundingClientRect();
-      const footerVisible = pageFooter && pageFooter.getBoundingClientRect().top < window.innerHeight;
-      const overlayOpen = document.querySelector('dialog[open], .eme-header.is-cart-open, .eme-header.is-drawer-open, .eme-header.is-wishlist-open, .eme-header[data-open-panel="search"], [data-eme-mobile-sheet].is-open');
-      stickyPurchase.hidden = !window.matchMedia('(max-width: 749px)').matches || originalRect.bottom >= 0 || Boolean(footerVisible || overlayOpen);
+      updateStickyVisibility();
       if (reviewHadFocus && stickyReview.hidden && !stickyPurchase.hidden && !stickyButton.disabled && stickyButton.getClientRects().length) {
         const active = document.activeElement;
         if (active === stickyReview || active === document.body) stickyButton.focus({ preventScroll: true });
       }
     }
-    function scheduleStickyPurchase() {
-      if (stickyFrame || signal.aborted) return;
-      stickyFrame = requestAnimationFrame(() => { stickyFrame = 0; if (!signal.aborted) syncStickyPurchase(); });
+    // Visibility of the sticky bar (phones and tablets): shown while the main add button
+    // (or the size prompt that replaces it) is outside the viewport, hidden while the
+    // footer is in view or a header panel/dialog is open. Observers, no scroll handlers.
+    const stickyQuery = window.matchMedia('(max-width: 1023px)');
+    const stickyInView = new Map();
+    let stickyFooterInView = false;
+    let stickyOverlayOpen = false;
+    function readStickyOverlay() {
+      stickyOverlayOpen = Boolean(document.querySelector('dialog[open], .eme-header.is-cart-open, .eme-header.is-drawer-open, .eme-header.is-wishlist-open, .eme-header[data-open-panel="search"], [data-eme-mobile-sheet].is-open'));
     }
-    on(window, 'scroll', scheduleStickyPurchase, { passive: true });
-    on(window, 'resize', scheduleStickyPurchase, { passive: true });
-    const stickyOverlayObserver = 'MutationObserver' in window ? new MutationObserver(scheduleStickyPurchase) : null;
+    function updateStickyVisibility() {
+      if (!stickyPurchase || !stickyButton || !addButton) return;
+      const target = sizePromptButton && !sizePromptButton.hidden ? sizePromptButton : addButton;
+      // Until the observer reports, treat the main button as visible (no flash on load).
+      const mainInView = stickyInView.has(target) ? stickyInView.get(target) : true;
+      const hidden = !stickyQuery.matches || mainInView || stickyFooterInView || stickyOverlayOpen;
+      if (stickyPurchase.hidden !== hidden) stickyPurchase.hidden = hidden;
+    }
+    const stickyIntersection = stickyPurchase && 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.target === pageFooter) stickyFooterInView = entry.isIntersecting;
+        else stickyInView.set(entry.target, entry.isIntersecting);
+      });
+      updateStickyVisibility();
+    }) : null;
+    [addButton, sizePromptButton, pageFooter].forEach(element => { if (element) stickyIntersection?.observe(element); });
+    on(stickyQuery, 'change', updateStickyVisibility);
+    function scheduleStickyOverlay() {
+      if (stickyFrame || signal.aborted) return;
+      stickyFrame = requestAnimationFrame(() => { stickyFrame = 0; if (!signal.aborted) { readStickyOverlay(); updateStickyVisibility(); } });
+    }
+    readStickyOverlay();
+    const stickyOverlayObserver = 'MutationObserver' in window ? new MutationObserver(scheduleStickyOverlay) : null;
     const stickyHeader = document.querySelector('[data-eme-header]');
     if (stickyHeader) stickyOverlayObserver?.observe(stickyHeader, { attributes: true, attributeFilter: ['class', 'data-open-panel'] });
     stickyOverlayObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -750,6 +777,7 @@
       if (headerFrame) cancelAnimationFrame(headerFrame);
       if (stickyFrame) cancelAnimationFrame(stickyFrame);
       stickyOverlayObserver?.disconnect();
+      stickyIntersection?.disconnect();
       headerResize?.disconnect();
       headerMutation?.disconnect();
       timers.forEach(id => clearTimeout(id));
@@ -769,7 +797,6 @@
     const slideIndex = new Map(slideItems.map((slide, i) => [String(slide.dataset.mediaId), i]));
     let currentIndex = -1;
     let visibleIndex = -1;
-    let showToken = 0;
     const stage = gallery.querySelector('[data-gallery-stage]');
     const counter = gallery.querySelector('[data-gallery-count]');
     const thumbsById = new Map(thumbItems.map(thumb => [String(thumb.dataset.mediaId), thumb]));
@@ -823,8 +850,28 @@
       else if (wasActive) pause(slide);
     }
     const mainImage = slide => slide?.querySelector('img.eme-pdp__main-image') || null;
-    // Starts the download of a hidden slide's image (hover/focus on its thumbnail,
-    // neighbours of the visible slide) so switching does not show an empty frame.
+    // While a main image downloads, paint its (already loaded) thumbnail underneath as a
+    // low-res placeholder. object-fit: contain and background-size: contain place both
+    // in the same rectangle, so the swap is seamless.
+    function withPlaceholder(index) {
+      const image = mainImage(slideItems[index]);
+      if (!image) return;
+      if (!(image.complete && image.naturalWidth > 0) && !image.style.backgroundImage) {
+        const thumbImage = thumbsById.get(String(slideItems[index].dataset.mediaId))?.querySelector('img');
+        const source = thumbImage && thumbImage.complete && thumbImage.naturalWidth > 0 ? thumbImage.currentSrc || thumbImage.src : '';
+        if (source) {
+          image.style.backgroundImage = `url("${source.replace(/"/g, '%22')}")`;
+          image.style.backgroundSize = 'contain';
+          image.style.backgroundPosition = 'center';
+          image.style.backgroundRepeat = 'no-repeat';
+          const clear = () => ['background-image', 'background-size', 'background-position', 'background-repeat'].forEach(name => image.style.removeProperty(name));
+          image.addEventListener('load', clear, { once: true, signal });
+        }
+      }
+      revealImage(image);
+    }
+    // Starts the download of a slide's image (hover/focus on its thumbnail, neighbours
+    // of the current slide) so switching rarely needs the placeholder at all.
     function warm(index) {
       const image = mainImage(slideItems[index]);
       if (image && image.loading !== 'eager') revealImage(image);
@@ -834,40 +881,43 @@
       warm((index + 1) % slideItems.length);
       warm((index - 1 + slideItems.length) % slideItems.length);
     }
-    function swapTo(index) {
-      if (visibleIndex === index) return;
-      if (visibleIndex >= 0) setSlideVisible(slideItems[visibleIndex], false);
-      setSlideVisible(slideItems[index], true);
-      visibleIndex = index;
-      warmNeighbours(index);
-    }
-    function show(mediaId, scroll = false) {
-      if (!slideItems.length) return;
-      let index = slideIndex.has(String(mediaId)) ? slideIndex.get(String(mediaId)) : -1;
-      if (index < 0) index = currentIndex >= 0 ? currentIndex : Math.max(0, slideItems.findIndex(slide => slide.classList.contains('is-active')));
-      if (currentIndex === -1) {
+
+    // Phones/tablets: the stage is a native scroll-snap scroller (see bo-pdp.css), so the
+    // image follows the finger; counter and thumbnails follow the scroll position.
+    const scrollerQuery = window.matchMedia('(max-width: 1023px)');
+    let scroller = false;
+    let scrollTarget = null;
+    let scrollTargetTimer = 0;
+    let scrollFrame = 0;
+    let lastPointerType = 'mouse';
+    const stageWidth = () => stage?.clientWidth || 1;
+
+    function applyCurrent(index, scrollThumb = false) {
+      const changed = index !== currentIndex || !gallery.dataset.galleryReady;
+      if (scroller) {
+        slideItems.forEach((slide, position) => {
+          const active = position === index;
+          if (!active && slide.classList.contains('is-active')) pause(slide);
+          slide.classList.toggle('is-active', active);
+          slide.hidden = false;
+          slide.inert = !active;
+          slide.setAttribute('aria-hidden', String(!active));
+        });
+        visibleIndex = index;
+        withPlaceholder(index);
+      } else if (visibleIndex === -1) {
+        withPlaceholder(index);
         slideItems.forEach((slide, position) => setSlideVisible(slide, position === index));
         visibleIndex = index;
-        if ('requestIdleCallback' in window) requestIdleCallback(() => { if (!signal.aborted) warmNeighbours(visibleIndex); }, { timeout: 3000 });
-      } else if (index !== currentIndex) {
-        // Keep the previous image on screen until the next one has loaded (max 2.5s).
-        const token = ++showToken;
-        const image = mainImage(slideItems[index]);
-        const commit = () => { if (token === showToken && !signal.aborted) swapTo(index); };
-        if (image && !(image.complete && image.naturalWidth > 0)) {
-          revealImage(image);
-          // decode() can stall for images inside a display:none slide, so wait for load/error.
-          const loaded = new Promise(resolve => {
-            image.addEventListener('load', resolve, { once: true, signal });
-            image.addEventListener('error', resolve, { once: true, signal });
-          });
-          Promise.race([loaded, new Promise(resolve => setTimeout(resolve, 2500))]).then(commit, commit);
-        } else commit();
-      } else if (!gallery.dataset.galleryReady) {
+      } else if (visibleIndex !== index) {
+        withPlaceholder(index);
+        setSlideVisible(slideItems[visibleIndex], false);
         setSlideVisible(slideItems[index], true);
         visibleIndex = index;
       }
-      if (currentIndex !== index || !gallery.dataset.galleryReady) {
+      if (gallery.dataset.galleryReady) warmNeighbours(index);
+      else if ('requestIdleCallback' in window) requestIdleCallback(() => { if (!signal.aborted) warmNeighbours(currentIndex); }, { timeout: 3000 });
+      if (changed) {
         thumbItems.forEach(thumb => {
           const active = String(thumb.dataset.mediaId) === String(slideItems[index].dataset.mediaId);
           thumb.classList.toggle('is-active', active);
@@ -876,7 +926,53 @@
         if (counter) counter.textContent = `${index + 1} / ${slideItems.length}`;
       }
       currentIndex = index;
-      if (scroll) keepThumbVisible(thumbsById.get(String(slideItems[index].dataset.mediaId)));
+      if (scrollThumb) keepThumbVisible(thumbsById.get(String(slideItems[index].dataset.mediaId)));
+    }
+    function clearScrollTarget() {
+      scrollTarget = null;
+      clearTimeout(scrollTargetTimer);
+    }
+    function scrollStageTo(index, smooth) {
+      if (!stage) return;
+      clearScrollTarget();
+      if (smooth) {
+        scrollTarget = index;
+        // Safari has no scrollend: release the lock even if the event never arrives.
+        scrollTargetTimer = setTimeout(() => { scrollTarget = null; syncFromScroll(); }, 900);
+      }
+      stage.scrollTo({ left: index * stageWidth(), behavior: smooth ? 'smooth' : 'auto' });
+    }
+    function syncFromScroll() {
+      if (!scroller || signal.aborted) return;
+      if (scrollTarget !== null) {
+        if (Math.abs(stage.scrollLeft - scrollTarget * stageWidth()) > 2) return;
+        clearScrollTarget();
+      }
+      const index = Math.max(0, Math.min(slideItems.length - 1, Math.round(stage.scrollLeft / stageWidth())));
+      if (index !== currentIndex) applyCurrent(index, true);
+    }
+    function onStageScroll() {
+      if (!scroller || scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; syncFromScroll(); });
+    }
+    function setMode() {
+      const next = Boolean(stage) && slideItems.length > 1 && scrollerQuery.matches;
+      if (next === scroller) return;
+      scroller = next;
+      clearScrollTarget();
+      stage.classList.toggle('is-scroller', scroller);
+      const index = currentIndex >= 0 ? currentIndex : 0;
+      visibleIndex = -1;
+      applyCurrent(index);
+      if (scroller) scrollStageTo(index, false);
+    }
+
+    function show(mediaId, scroll = false) {
+      if (!slideItems.length) return;
+      let index = slideIndex.has(String(mediaId)) ? slideIndex.get(String(mediaId)) : -1;
+      if (index < 0) index = currentIndex >= 0 ? currentIndex : Math.max(0, slideItems.findIndex(slide => slide.classList.contains('is-active')));
+      if (scroller && gallery.dataset.galleryReady && index !== currentIndex) scrollStageTo(index, !reducedMotion());
+      applyCurrent(index, scroll);
     }
     function move(direction) {
       if (slideItems.length < 2) return;
@@ -884,6 +980,7 @@
       show(slideItems[(current + direction + slideItems.length) % slideItems.length].dataset.mediaId, true);
     }
     const interactive = target => target.closest('video, iframe, model-viewer, button, a, input, select, textarea');
+    on(gallery, 'pointerdown', event => { lastPointerType = event.pointerType || 'mouse'; }, { capture: true, passive: true });
     on(gallery, 'click', event => {
       const target = event.target instanceof Element ? event.target : event.target.parentElement;
       if (!target) return;
@@ -897,7 +994,8 @@
         else move(prev ? -1 : 1);
         return;
       }
-      if (stage?.contains(target) && !interactive(target) && performance.now() >= ignoreClickUntil) {
+      // Mouse click on the image advances (desktop); a tap never does.
+      if (stage?.contains(target) && !interactive(target) && !scroller && lastPointerType !== 'touch' && lastPointerType !== 'pen' && performance.now() >= ignoreClickUntil) {
         event.preventDefault();
         event.stopPropagation();
         move(1);
@@ -912,8 +1010,13 @@
         event.stopPropagation();
         move(event.key === 'ArrowLeft' ? -1 : 1);
       }, { capture: true });
+      on(stage, 'scroll', onStageScroll, { passive: true });
+      on(stage, 'scrollend', () => { clearScrollTarget(); syncFromScroll(); }, { passive: true });
+      on(stage, 'touchstart', clearScrollTarget, { passive: true });
+      on(window, 'resize', () => { if (scroller && currentIndex >= 0) stage.scrollTo({ left: currentIndex * stageWidth(), behavior: 'auto' }); }, { passive: true });
+      // Touch screens wider than 1023px (no scroller): swipe gesture on the single slide.
       on(stage, 'pointerdown', event => {
-        if (event.pointerType !== 'touch' || !event.isPrimary || interactive(event.target)) return;
+        if (scroller || event.pointerType !== 'touch' || !event.isPrimary || interactive(event.target)) return;
         touch = { x: event.clientX, y: event.clientY, id: event.pointerId };
         try { stage.setPointerCapture(event.pointerId); } catch (error) {}
       }, { passive: true });
@@ -937,11 +1040,22 @@
     on(gallery, 'pointerover', warmFromThumb, { passive: true });
     on(gallery, 'focusin', warmFromThumb);
     on(root, 'eme:pdp:show-media', event => show(event.detail?.mediaId, Boolean(event.detail?.scroll)));
+    scroller = Boolean(stage) && slideItems.length > 1 && scrollerQuery.matches;
+    stage?.classList.toggle('is-scroller', scroller);
     show(slideItems.find(slide => slide.classList.contains('is-active'))?.dataset.mediaId);
+    if (scroller && currentIndex > 0) scrollStageTo(currentIndex, false);
     gallery.dataset.galleryReady = 'true';
+    on(scrollerQuery, 'change', setMode);
     return {
       show,
-      destroy() { controller.abort(); slideItems.forEach(pause); delete gallery.dataset.galleryReady; }
+      destroy() {
+        controller.abort();
+        clearScrollTarget();
+        if (scrollFrame) cancelAnimationFrame(scrollFrame);
+        stage?.classList.remove('is-scroller');
+        slideItems.forEach(pause);
+        delete gallery.dataset.galleryReady;
+      }
     };
   }
 

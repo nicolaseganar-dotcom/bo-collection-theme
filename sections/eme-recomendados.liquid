@@ -226,7 +226,7 @@
 
                 {% if primary_image != blank %}
 
-                  {{ primary_image | image_url: width: 1600 | image_tag: class: 'eme-recommended__image', loading: 'lazy', decoding: 'async', widths: '200,320,480,640,800,1024,1280,1600', sizes: 'auto', alt: primary_alt }}
+                  {{ primary_image | image_url: width: 1600 | image_tag: class: 'eme-recommended__image', loading: 'lazy', decoding: 'async', widths: '200,320,480,640,800,1024,1280,1600', sizes: 'auto, (min-width: 990px) 20vw, 45vw', alt: primary_alt }}
 
                 {% else %}
 
@@ -524,7 +524,11 @@
 
   .eme-recommended .eme-recommended__price--sale .eme-recommended__price-current { color: var(--eme-sale-price, #142ce6); font-weight: 700; }
 
-  .eme-recommended .eme-recommended__wishlist { flex: 0 0 14px; display: block; width: 14px; height: 14px; padding: 0; touch-action: manipulation; transition: transform 150ms ease; }
+  .eme-recommended .eme-recommended__wishlist { position: relative; flex: 0 0 14px; display: block; width: 14px; height: 14px; padding: 0; touch-action: manipulation; transition: transform 150ms ease; }
+
+  /* Invisible 44px hit areas around the small wishlist and "+" icons (look unchanged). */
+  .eme-recommended .eme-recommended__wishlist::after,
+  .eme-recommended .eme-recommended__mobile-add::after { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 
   .eme-recommended__wishlist svg { display: block; width: 14px; height: 14px; fill: currentColor; transition: transform 150ms ease; pointer-events: none; }
 

@@ -1,5 +1,7 @@
 {% liquid
-  assign eh_id = 'eme-header-' | append: section.id
+  # Short, stable root ID (one header per page): it is repeated ~600 times in the inline CSS and lets
+  # assets/bo-header-panels.css scope its rules to #bo-hdr.
+  assign eh_id = 'bo-hdr'
   assign eh_shop_id = 'eme-shop-' | append: section.id
   assign eh_collections_id = 'eme-collections-' | append: section.id
   assign eh_search_id = 'eme-search-' | append: section.id
@@ -441,6 +443,10 @@
 {% if section.settings.match_eme_header %}{{ 'bo-estudio-header.css' | asset_url | stylesheet_tag }}{% endif %}
 <style>
   @layer bo-estudio-header {
+    /* Until bo-header-panels.css has loaded, keep every panel out of the layout. */
+    #{{ eh_id }}:not([data-bo-panels-ready]) :is(.eme-header__panel, .eme-header__drawer, .eme-header__drawer-backdrop, .eme-header__overlay, .eme-cart, .eme-cart__backdrop, .eme-wishlist, .eme-wishlist__backdrop) {
+      display: none !important;
+    }
     #{{ eh_id }}[data-bo-initially-closed] :is([data-eme-panel], .eme-header__drawer, .eme-cart, .eme-wishlist, .eme-header__overlay, .eme-cart__backdrop, .eme-wishlist__backdrop) {
       visibility: hidden !important;
       opacity: 0 !important;
@@ -551,6 +557,9 @@
       {%- liquid
         assign eh_xmas_item = ''
         assign eh_xmas_sr = ''
+        if section.settings.xmas_enabled
+          assign eh_xmas_item = '<b class="bo-ticker-xmas" data-bo-xmas aria-hidden="true" hidden></b>'
+        endif
         if section.settings.xmas_enabled and section.settings.xmas_cutoff_regiones != blank and section.settings.xmas_cutoff_rm != blank
           assign eh_xmas_now = 'now' | date: '%s' | plus: 0
           assign eh_xmas_regiones = section.settings.xmas_cutoff_regiones | date: '%s' | plus: 0
@@ -604,7 +613,7 @@
         {% if section.settings.match_eme_header %}<div class="bo-estudio-ticker-window">{% endif %}
         <div class="eme-header__ticker-track">
           {% for i in (1..8) %}
-            <span{% unless forloop.first %} aria-hidden="true"{% endunless %}>{% if forloop.first and eh_xmas_sr != blank %}<span class="eme-header__visually-hidden" data-bo-xmas-sr>{{ eh_xmas_sr | escape }}</span>{% endif %}{{ eh_xmas_item }}{% if section.settings.match_eme_header and settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' %}<b class="bo-ticker-express">{{ express_label | escape }} · </b>{% endif %}{{ section.settings.ticker_text | escape }}</span>
+            <span{% unless forloop.first %} aria-hidden="true"{% endunless %}>{% if forloop.first and section.settings.xmas_enabled %}<span class="eme-header__visually-hidden" data-bo-xmas-sr{% if eh_xmas_sr == blank %} hidden{% endif %}>{{ eh_xmas_sr | escape }}</span>{% endif %}{{ eh_xmas_item }}{% if section.settings.match_eme_header and settings.bo_express_rm_enabled != false and localization.country.iso_code == 'CL' %}<b class="bo-ticker-express">{{ express_label | escape }} · </b>{% endif %}{{ section.settings.ticker_text | escape }}</span>
           {% endfor %}
         </div>
         {% if section.settings.match_eme_header %}
@@ -711,11 +720,11 @@
         {% if section.settings.logo != blank %}
           {{
             section.settings.logo
-            | image_url: width: 500
+            | image_url: width: 160
             | image_tag:
               class: 'eme-header__logo-image',
-              widths: '120,160,220,320,500',
-              sizes: '(max-width: 1023px) 120px, 180px',
+              widths: '40,60,80,120,160',
+              sizes: '40px',
               loading: 'eager'
           }}
         {% else %}
@@ -872,7 +881,7 @@
       {% endif %}
       {% if section.settings.show_men_column != false %}
       <div class="eme-header__menu-column">
-        {% if section.settings.show_column_titles != false and section.settings.men_title != blank %}<h3>{{ section.settings.men_title | downcase | capitalize }}</h3>{% endif %}
+        {% if section.settings.show_column_titles != false and section.settings.men_title != blank %}<p class="eme-header__menu-title">{{ section.settings.men_title | downcase | capitalize }}</p>{% endif %}
 
         {% if section.settings.men_menu != blank %}
           {% for link in section.settings.men_menu.links %}
@@ -899,7 +908,7 @@
       {% endif %}
       {% if section.settings.show_women_column != false %}
       <div class="eme-header__menu-column">
-        {% if section.settings.show_column_titles != false and section.settings.women_title != blank %}<h3>{{ section.settings.women_title | downcase | capitalize }}</h3>{% endif %}
+        {% if section.settings.show_column_titles != false and section.settings.women_title != blank %}<p class="eme-header__menu-title">{{ section.settings.women_title | downcase | capitalize }}</p>{% endif %}
 
         {% if section.settings.women_menu != blank %}
           {% for link in section.settings.women_menu.links %}
@@ -926,7 +935,7 @@
       {% endif %}
       {% if section.settings.show_accessories_column != false and section.settings.accessories_menu != blank %}
         <div class="eme-header__menu-column eme-header__menu-column--accessories">
-          {% if section.settings.show_column_titles != false and section.settings.accessories_title != blank %}<h3>{{ section.settings.accessories_title | escape }}</h3>{% endif %}
+          {% if section.settings.show_column_titles != false and section.settings.accessories_title != blank %}<p class="eme-header__menu-title">{{ section.settings.accessories_title | escape }}</p>{% endif %}
           {% for link in section.settings.accessories_menu.links %}
             {% assign eh_accessory_title = link.title | remove: '[Nuevo]' | remove: '[NUEVO]' | remove: '[New]' | remove: '[NEW]' | strip %}
             <a href="{{ link.url }}">
@@ -1144,7 +1153,7 @@
         {%- if eh_search_products_collection.products.size > 0 -%}
           <section class="eme-header__search-card eme-header__search-products" aria-labelledby="eme-search-default-title-{{ section.id }}">
             <div class="bo-search-heading">
-              <h3 id="eme-search-default-title-{{ section.id }}">{{ eh_search_products_collection.title | default: 'Resultados' | escape }}</h3>
+              <p id="eme-search-default-title-{{ section.id }}">{{ eh_search_products_collection.title | default: 'Resultados' | escape }}</p>
               <a href="{{ eh_search_products_collection.url }}">Ver todo</a>
             </div>
             <div class="eme-header__search-products-grid">
@@ -1203,13 +1212,12 @@
         </section>
         <section class="eme-header__search-card eme-header__search-products" data-eme-search-live-products aria-labelledby="eme-search-live-title-{{ section.id }}">
           <div class="bo-search-heading">
-            <h3 id="eme-search-live-title-{{ section.id }}">Resultados</h3>
+            <p id="eme-search-live-title-{{ section.id }}">Resultados</p>
             <a data-eme-search-all href="{{ routes.search_url }}" hidden>Ver todo</a>
           </div>
           <div class="eme-header__search-products-grid" data-eme-search-product-list></div>
-          <p class="eme-header__search-feedback" data-eme-search-feedback hidden></p>
+          <p class="eme-header__search-feedback" data-eme-search-feedback data-eme-search-announcement role="status" aria-live="polite" aria-atomic="true"></p>
         </section>
-        <p class="eme-header__visually-hidden" data-eme-search-announcement role="status" aria-live="polite" aria-atomic="true"></p>
       </div>
     </div>
   </div>
@@ -1273,10 +1281,12 @@
         {% if section.settings.logo != blank %}
           {{
             section.settings.logo
-            | image_url: width: 400
+            | image_url: width: 160
             | image_tag:
               class: 'eme-header__drawer-logo-image',
-              loading: 'eager'
+              widths: '40,80,120,160',
+              sizes: '40px',
+              loading: 'lazy'
           }}
         {% else %}
           {{ shop.name }}
@@ -1545,7 +1555,7 @@
     <div class="eme-cart__scroll">
       <section class="eme-cart__card eme-cart__main-card" aria-label="Productos de tu carrito">
         <div class="eme-cart__head">
-          <h2 id="eme-cart-title-{{ section.id }}">Carrito</h2>
+          <p id="eme-cart-title-{{ section.id }}">Carrito</p>
           <span class="eme-cart__visually-hidden" data-eme-cart-summary></span>
           <button type="button" class="eme-cart__close" data-eme-close-cart aria-label="Cerrar carrito">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>
@@ -1612,11 +1622,15 @@
 
       {%- if section.settings.show_cart_recommendations -%}
         <section class="eme-cart__card eme-cart__recommendations" data-eme-cart-recommendations aria-labelledby="eme-cart-rec-title-{{ section.id }}" hidden>
-          <h3 id="eme-cart-rec-title-{{ section.id }}" class="eme-cart__recommendations-title">
+          <p id="eme-cart-rec-title-{{ section.id }}" class="eme-cart__recommendations-title">
             <span data-eme-cart-recommendations-title data-title-filled="{{ section.settings.cart_rec_title | default: 'Completa el look' | escape }}" data-title-empty="Recomendados">{{ section.settings.cart_rec_title | default: 'Completa el look' | escape }}</span>
             <span class="eme-cart__visually-hidden" data-eme-cart-recommendations-count></span>
-          </h3>
+          </p>
           <div class="eme-cart__recommendations-grid" data-eme-scroll-drag tabindex="0" role="region" aria-label="Desliza para ver productos recomendados"></div>
+          <div class="eme-cart__rail-nav" data-eme-rail-nav>
+            <button type="button" class="eme-cart__rail-button" data-eme-rail-step="-1" aria-label="Recomendados anteriores" disabled><svg viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M6.282 0 0 6l6.282 6L7 11.314 1.436 6 7 .686Z" fill="currentColor"/></svg></button>
+            <button type="button" class="eme-cart__rail-button" data-eme-rail-step="1" aria-label="Siguientes recomendados"><svg viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M.718 12 7 6 .718 0 0 .686 5.564 6 0 11.314Z" fill="currentColor"/></svg></button>
+          </div>
         </section>
       {%- endif -%}
 
@@ -1640,7 +1654,7 @@
     <div class="eme-cart__variant-sheet" data-eme-variant-sheet aria-hidden="true" inert>
       <button type="button" class="eme-cart__variant-sheet-backdrop" data-eme-close-variant-sheet aria-label="Cerrar selector de opciones" tabindex="-1"></button>
       <section class="eme-cart__variant-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="eme-variant-sheet-title-{{ section.id }} eme-variant-sheet-product-{{ section.id }}">
-        <h3 id="eme-variant-sheet-title-{{ section.id }}" class="eme-cart__visually-hidden">Elige una opción</h3>
+        <p id="eme-variant-sheet-title-{{ section.id }}" class="eme-cart__visually-hidden">Elige una opción</p>
         <p id="eme-variant-sheet-product-{{ section.id }}" class="eme-cart__variant-sheet-product" data-eme-variant-sheet-product></p>
         <button type="button" class="eme-cart__variant-sheet-close" data-eme-close-variant-sheet aria-label="Cerrar selector de opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
         <p class="eme-cart__variant-sheet-notice" data-eme-variant-sheet-instruction hidden></p>
@@ -1696,7 +1710,7 @@
     >
       <div class="eme-wishlist__head">
         <div>
-          <h2 id="eme-wishlist-title-{{ section.id }}">Guardados</h2>
+          <p id="eme-wishlist-title-{{ section.id }}" class="eme-wishlist__title">Guardados</p>
           <span data-eme-wishlist-summary>0 productos</span>
         </div>
 
@@ -1717,7 +1731,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6.5 3.75h11A1.75 1.75 0 0 1 19.25 5.5v15.75L12 17.5l-7.25 3.75V5.5A1.75 1.75 0 0 1 6.5 3.75Z"></path>
           </svg>
-          <h3>Todavía no tienes guardados</h3>
+          <p class="eme-wishlist__empty-title">Todavía no tienes guardados</p>
           <p>Usa el marcador de cada producto para guardarlo aquí.</p>
           <a class="eme-wishlist__browse" href="{{ collections['coleccion'].url | default: routes.all_products_collection_url | escape }}">Explorar productos</a>
         </div>
@@ -1735,6 +1749,24 @@
 
 {% if section.settings.match_eme_header %}{% render 'bo-reference-header', header_id: eh_id %}{% endif %}
 {% render 'bo-reference-cart-style', header_id: eh_id %}
+{%- comment -%}
+  Panel styles (search overlay, mega menus, mobile drawer, cart, wishlist) load without blocking render.
+  The header gets data-bo-panels-ready once they apply; until then the panels stay display:none.
+{%- endcomment -%}
+<link
+  rel="stylesheet"
+  href="{{ 'bo-header-panels.css' | asset_url }}"
+  media="print"
+  onload="this.media='all';document.getElementById('{{ eh_id }}')?.setAttribute('data-bo-panels-ready','')"
+  data-bo-header-panels
+>
+<script>
+  (function () {
+    var link = document.querySelector('link[data-bo-header-panels]');
+    if (link && link.sheet) { link.media = 'all'; document.getElementById('{{ eh_id }}')?.setAttribute('data-bo-panels-ready', ''); }
+  })();
+</script>
+<noscript>{{ 'bo-header-panels.css' | asset_url | stylesheet_tag }}</noscript>
 <script type="module" src="{{ 'bo-header-controller.js' | asset_url }}"></script>
 
 {% schema %}
@@ -1916,7 +1948,7 @@
       "id": "xmas_message_before",
       "label": "Mensaje antes del cierre de regiones",
       "info": "{tiempo} se reemplaza por la cuenta regresiva.",
-      "default": "COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD · RM HASTA EL 22/12 · REGIONES HASTA EL 19/12"
+      "default": "REGIONES: COMPRA EN {tiempo} PARA RECIBIR ANTES DE NAVIDAD · RM HASTA EL 22/12"
     },
     {
       "type": "text",

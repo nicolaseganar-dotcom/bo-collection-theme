@@ -187,11 +187,24 @@
   assign compare_text = compare_text | strip
   assign from_price = false
   if card_variant == blank and card_product.price_varies
+    # "Desde": sale styling, compare-at and % come from the product's minimum prices only,
+    # never from another variant.
     assign from_price = true
     capture price_text
       render 'format-price', price: card_product.price_min, type: 'plain'
     endcapture
     assign price_text = price_text | strip
+    assign on_sale = false
+    assign discount_pct = 0
+    assign compare_text = ''
+    if card_product.compare_at_price_min > card_product.price_min
+      assign on_sale = true
+      assign discount_pct = card_product.compare_at_price_min | minus: card_product.price_min | times: 100.0 | divided_by: card_product.compare_at_price_min | round
+      capture compare_text
+        render 'format-price', price: card_product.compare_at_price_min, type: 'plain'
+      endcapture
+      assign compare_text = compare_text | strip
+    endif
   endif
 
   # ---------- badges ----------
@@ -230,14 +243,14 @@
     endif
   endif
 
-  assign image_widths = '360, 540, 720, 900, 1200'
+  assign image_widths = '200, 300, 400, 540, 720, 900'
   assign title_id = 'BoEmeCardTitle-' | append: id_suffix | append: '-' | append: card_product.id | append: '-' | append: card_index
   assign add_label = 'bo_card.add_product' | t: title: card_product.title
 -%}
 {%- comment -%} Strings for bo-eme-card.js, emitted once per grid (first card) instead of on every card. {%- endcomment -%}
 {%- if card_index == 1 -%}
   <script type="application/json" data-bo-eme-card-i18n>
-    {"save": {{ 'bo_card.save' | t: title: '[title]' | json }}, "unsave": {{ 'bo_card.unsave' | t: title: '[title]' | json }}, "choose": {{ 'bo_conversion.choose_size' | t | json }}, "view": {{ 'bo_conversion.collection_view_product' | t | json }}, "close": {{ 'actions.close' | t | json }}, "error": {{ 'bo_card.add_error' | t | json }}}
+    {"save": {{ 'bo_card.save' | t: title: '[title]' | json }}, "unsave": {{ 'bo_card.unsave' | t: title: '[title]' | json }}, "choose": {{ 'bo_conversion.choose_size' | t | json }}, "view": {{ 'bo_conversion.collection_view_product' | t | json }}, "close": {{ 'actions.close' | t | json }}, "error": {{ 'bo_card.add_error' | t | json }}, "regular": {{ 'content.price_regular' | t | json }}, "sale": {{ 'content.price_sale' | t | json }}}
   </script>
 {%- endif -%}
 <article
@@ -253,14 +266,14 @@
       {%- if primary_image != blank -%}
         {{
           primary_image
-          | image_url: width: 1200
+          | image_url: width: 900
           | image_tag:
             widths: image_widths,
             sizes: img_sizes,
             loading: img_loading,
             fetchpriority: img_priority,
             decoding: 'async',
-            alt: '',
+            alt: card_product.title,
             class: 'bo-eme-card__img bo-eme-card__img--primary'
         }}
         {%- if alt_image != blank -%}
@@ -399,9 +412,11 @@
           data-bo-card-color="{{ value | escape }}"
           data-variant-url="{{ dot_variant.url | escape }}"
           {% if dot_image != blank %}
-            data-srcset="{{ dot_image | image_url: width: 360 }} 360w, {{ dot_image | image_url: width: 540 }} 540w, {{ dot_image | image_url: width: 720 }} 720w, {{ dot_image | image_url: width: 900 }} 900w, {{ dot_image | image_url: width: 1200 }} 1200w"
-            data-src="{{ dot_image | image_url: width: 720 }}"
+            data-srcset="{{ dot_image | image_url: width: 200 }} 200w, {{ dot_image | image_url: width: 300 }} 300w, {{ dot_image | image_url: width: 400 }} 400w, {{ dot_image | image_url: width: 540 }} 540w, {{ dot_image | image_url: width: 720 }} 720w, {{ dot_image | image_url: width: 900 }} 900w"
+            data-src="{{ dot_image | image_url: width: 540 }}"
           {% endif %}
+          data-price="{% render 'format-price', price: dot_variant.price, type: 'plain' %}"
+          {% if dot_variant.compare_at_price > dot_variant.price %}data-compare="{% render 'format-price', price: dot_variant.compare_at_price, type: 'plain' %}"{% endif %}
           aria-pressed="{% if value == selected_color %}true{% else %}false{% endif %}"
           aria-label="{{ value | escape }}"
           title="{{ value | escape }}"
@@ -413,7 +428,7 @@
       {%- endif -%}
     </div>
   {%- elsif siblings != blank and siblings.size > 1 -%}
-    <div class="bo-eme-card__dots" role="list" aria-label="{{ 'bo_card.colors' | t }}">
+    <ul class="bo-eme-card__dots bo-eme-card__dots--links" aria-label="{{ 'bo_card.colors' | t }}">
       {%- for sibling in siblings limit: 6 -%}
         {%- liquid
           assign sibling_color = ''
@@ -428,17 +443,16 @@
             assign sibling_color = sibling.title
           endif
         -%}
-        <a
-          role="listitem"
+        <li><a
           class="bo-eme-card__dot{% if sibling.id == card_product.id %} bo-eme-card__dot--active{% endif %}"
           href="{{ sibling.url | escape }}"
           {% if sibling.id == card_product.id %}aria-current="true"{% endif %}
           aria-label="{{ sibling.title | escape }}"
           title="{{ sibling.title | escape }}"
           style="--dot: {% render 'bo-eme-color', name: sibling_color %};"
-        ></a>
+        ></a></li>
       {%- endfor -%}
-    </div>
+    </ul>
   {%- endif -%}
 </article>
 
@@ -483,6 +497,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    /* Layout follows the card's own width (any density, any viewport). */
+    container: bo-card / inline-size;
     color: #000;
     font-family: var(--font-body--family);
   }
@@ -522,7 +538,8 @@
     left: 8px;
     right: 48px;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     pointer-events: none;
   }
@@ -608,6 +625,7 @@
     cursor: pointer;
   }
   .bo-eme-card__size[hidden] { display: none; }
+  .bo-eme-card__img[hidden] { display: none !important; }
   .bo-eme-card__size:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
   .bo-eme-card__size:disabled { color: rgba(0, 0, 0, 0.3); text-decoration: line-through; cursor: not-allowed; }
   .bo-eme-card__size--single { flex: 1; text-transform: uppercase; }
@@ -714,6 +732,20 @@
   }
   .bo-eme-card__dot::after { content: ''; position: absolute; inset: -6px -2px; }
   .bo-eme-card__dot--active { box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000; }
+  .bo-eme-card__dots--links { margin-bottom: 0; padding: 0; list-style: none; }
+  .bo-eme-card__dots--links li { display: flex; }
+  .bo-eme-card__dots--links .bo-eme-card__dot { display: block; }
+  /* Narrow cards (tablet 4-up, 6-up, phone 3-up): title on its own line(s), price underneath. */
+  @container bo-card (max-width: 239px) {
+    .bo-eme-card__info { display: block; }
+    .bo-eme-card__price { margin-top: 2px; }
+  }
+  /* Very narrow cards (phone 3-up): a smaller "+" so it doesn't cover the garment (hit area stays 44px). */
+  @container bo-card (max-width: 140px) {
+    .bo-eme-card__plus { bottom: 6px; width: 24px; height: 24px; margin-left: -12px; }
+    .bo-eme-card__plus svg { width: 10px; height: 10px; }
+    .bo-eme-card__plus::after { inset: -10px; }
+  }
   .bo-eme-card__dot-more { font-size: 10px; line-height: 10px; font-weight: 700; color: rgba(0, 0, 0, 0.5); text-decoration: none; }
   .bo-eme-card :is(a, button):focus-visible { outline: 2px solid #000; outline-offset: 2px; }
   .bo-eme-card__wishlist:focus-visible, .bo-eme-card__plus:focus-visible { outline-offset: 1px; }
@@ -768,6 +800,16 @@
     font-family: var(--font-body--family);
   }
   .bo-eme-sheet::backdrop { background: rgba(0, 0, 0, 0.35); }
+  .bo-eme-sheet { overflow-y: auto; overscroll-behavior: contain; }
+  /* Swipe-down handle (phones): dragging the handle or header follows the finger. */
+  .bo-eme-sheet__handle { display: none; }
+  @media (max-width: 749px) {
+    .bo-eme-sheet__handle { display: block; width: 36px; height: 4px; margin: -6px auto 10px; border-radius: 2px; background: rgba(0, 0, 0, 0.2); }
+    .bo-eme-sheet__handle, .bo-eme-sheet__head { touch-action: none; }
+  }
+  .bo-eme-sheet.is-dragging { transition: none; }
+  .bo-eme-sheet.is-settling { transition: transform 0.2s ease; }
+  @media (prefers-reduced-motion: reduce) { .bo-eme-sheet.is-settling { transition: none; } }
   @media (min-width: 750px) {
     .bo-eme-sheet { margin: auto; border-radius: 8px; }
   }

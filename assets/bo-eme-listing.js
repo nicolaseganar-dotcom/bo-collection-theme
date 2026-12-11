@@ -7,6 +7,10 @@ const D_KEY = 'bo-eme-density-d';
 const M_KEY = 'bo-eme-density-m';
 const MODE_KEY = 'bo-eme-image-mode';
 const RESTORE_PREFIX = 'bo-eme-listing:';
+// Size facets (metafield bo_filters.talla or a Talla/Size option). Choosing a size also
+// applies availability, so the results are the products buyable in that size.
+const SIZE_PARAM = /^filter\.v\.(?:m\.[\w-]+\.|option\.)?(?:talla|talle|size)$/i;
+const AVAILABILITY = 'filter.v.availability';
 const mobile = window.matchMedia('(max-width: 749px)');
 
 const store = {
@@ -42,6 +46,8 @@ class Listing {
     this.sectionId = root.dataset.sectionId;
     this.drawer = root.querySelector('[data-bo-drawer]');
     this.controller = null;
+    this.loadController = null;
+    this.generation = 0;
     this.loading = false;
     this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
     this.syncControls();
@@ -73,7 +79,9 @@ class Listing {
       button.setAttribute('aria-pressed', String(button.dataset.boImageMode === root.dataset.imageMode));
     });
     const cols = mobile.matches ? Number(m) || 2 : Number(d) || 4;
-    const sizes = `(min-width: 750px) ${Math.round(100 / (Number(d) || 4))}vw, ${Math.round(100 / (Number(m) || 2))}vw`;
+    // Card width = (viewport - 2 x 16px gutter - 12px gaps) / columns.
+    const width = (n) => `calc((100vw - ${(n - 1) * 12 + 32}px) / ${n})`;
+    const sizes = `(min-width: 750px) ${width(Math.max(1, Number(d) || 4))}, ${width(Math.max(1, Number(m) || 2))}`;
     if (this.cols !== cols) {
       this.cols = cols;
       root.querySelectorAll('.bo-eme-card__img[srcset]').forEach((img) => { img.sizes = sizes; });
@@ -108,7 +116,7 @@ class Listing {
       const mode = target.closest('[data-bo-image-mode]');
       if (mode) return this.setMode(mode.dataset.boImageMode);
       if (target.closest('[data-bo-filter-open]')) return this.openDrawer(target.closest('[data-bo-filter-open]'));
-      if (target.closest('[data-bo-filter-close]')) return this.drawer?.close();
+      if (target.closest('[data-bo-filter-close]')) return this.closeDrawer();
       const more = target.closest('[data-bo-load-more]');
       if (more) {
         event.preventDefault();
@@ -127,14 +135,10 @@ class Listing {
     if (this.drawer) {
       const form = this.drawer.querySelector('[data-bo-filter-form]');
       this.drawer.addEventListener('click', (event) => {
-        if (event.target === this.drawer) this.drawer.close();
+        if (event.target === this.drawer) this.closeDrawer();
       });
-      this.drawer.addEventListener('close', () => {
-        const back = this.drawerReturn?.isConnected
-          ? this.drawerReturn
-          : [...this.root.querySelectorAll('[data-bo-filter-open]')].find((button) => button.offsetParent !== null);
-        back?.focus({ preventScroll: true });
-      });
+      // Escape closes the dialog natively; the 'close' event finishes the job there.
+      this.drawer.addEventListener('close', () => this.afterDrawerClose());
       form?.addEventListener('change', (event) => {
         if (event.target.matches('input[type="number"]')) return;
         this.applyForm(form, false);
@@ -147,16 +151,20 @@ class Listing {
       form?.addEventListener('submit', (event) => {
         event.preventDefault();
         clearTimeout(this.priceTimer);
-        if (this.pendingFetch) this.pendingFetch.finally(() => this.drawer.close());
-        else if (cleanUrl(this.formUrl(form)) === location.pathname + location.search) this.drawer.close();
+        if (this.pendingFetch) this.pendingFetch.finally(() => this.closeDrawer());
+        else if (cleanUrl(this.formUrl(form)) === location.pathname + location.search) this.closeDrawer();
         else this.applyForm(form, true);
       });
     }
 
     mobile.addEventListener('change', () => this.syncControls());
-    window.addEventListener('popstate', () => {
+    window.addEventListener('popstate', async () => {
       if (!document.contains(this.root)) return;
-      this.render(location.href, { push: false });
+      // Restore the saved position only once the matching results are in the page
+      // (assets/scroll-container.js skips entries marked boEme).
+      const y = history.state?.scrollTop;
+      const ok = await this.render(location.href, { push: false });
+      if (ok && Number.isFinite(y)) window.scrollTo({ top: y, behavior: 'instant' });
     });
     window.addEventListener('pagehide', () => this.saveState());
   }
@@ -166,8 +174,29 @@ class Listing {
     this.drawerReturn = trigger;
     // Live changes made while the drawer is open share one history entry.
     this.drawerEntry = false;
+    this.drawerChanged = false;
+    this.drawerClosing = true;
     this.drawer.showModal();
     this.drawer.querySelector('[data-bo-filter-close]')?.focus();
+  }
+
+  closeDrawer() {
+    if (this.drawer?.open) this.drawer.close();
+    this.afterDrawerClose();
+  }
+
+  afterDrawerClose() {
+    if (!this.drawerClosing || !this.drawer || this.drawer.open) return;
+    this.drawerClosing = false;
+    const back = this.drawerReturn?.isConnected
+      ? this.drawerReturn
+      : [...this.root.querySelectorAll('[data-bo-filter-open]')].find((button) => button.offsetParent !== null);
+    back?.focus({ preventScroll: true });
+    // Results changed while the drawer was open: start the shopper at the top of them.
+    if (this.drawerChanged) {
+      this.drawerChanged = false;
+      this.scrollToResults();
+    }
   }
 
   formUrl(form) {
@@ -177,19 +206,48 @@ class Listing {
       if (value === '') continue;
       params.append(key, value);
     }
+    if ([...params.keys()].some((key) => SIZE_PARAM.test(key))) {
+      params.delete(AVAILABILITY);
+      params.append(AVAILABILITY, '1');
+    }
     url.search = params.toString();
     return url.toString();
   }
 
+  // Mirror the server rule in the open drawer: availability is locked "in stock" while a size is checked.
+  lockAvailability(form) {
+    const sized = [...form.querySelectorAll('input[type="checkbox"]:checked')].some((input) => SIZE_PARAM.test(input.name));
+    form.querySelectorAll(`input[name="${AVAILABILITY}"]`).forEach((input) => {
+      if (sized) {
+        if (!input.disabled) input.dataset.boWasChecked = String(input.checked);
+        input.checked = input.value === '1';
+        input.disabled = true;
+      } else if (input.disabled) {
+        input.disabled = false;
+        input.checked = input.dataset.boWasChecked === 'true';
+      }
+    });
+  }
+
   applyForm(form, close) {
+    this.lockAvailability(form);
     this.render(this.formUrl(form), { live: true, closeDrawer: close });
   }
 
   /* ---------- render filtered / sorted results ---------- */
+  scrollToResults() {
+    const top = this.root.getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+  }
+
   async render(url, { push = false, live = false, closeDrawer = false } = {}) {
     this.controller?.abort();
+    // A pending "load more" belongs to the old results: cancel it.
+    this.loadController?.abort();
+    this.generation += 1;
     const controller = new AbortController();
     this.controller = controller;
+    let applied = false;
     const results = this.root.querySelector('[data-bo-results]');
     results?.setAttribute('aria-busy', 'true');
     const submit = this.drawer?.querySelector('[data-bo-filter-submit]');
@@ -201,22 +259,25 @@ class Listing {
         if (!fresh || controller.signal.aborted) return;
         // Keep the drawer inputs (and focus) while the shopper is still choosing.
         this.swap(fresh, { keepDrawerBody: live && !closeDrawer });
+        applied = true;
+        if (this.drawer?.open) this.drawerChanged = true;
         const target = cleanUrl(url);
         if (live && this.drawerEntry) {
-          history.replaceState({ boEme: true }, '', target);
+          history.replaceState({ ...history.state, boEme: true }, '', target);
         } else if (live || push) {
+          // Mark the entry we leave as ours too, so Back re-renders it before restoring scroll.
+          try { history.replaceState({ ...history.state, boEme: true }, ''); } catch (_) { /* size limit */ }
           history.pushState({ boEme: true }, '', target);
           if (live) this.drawerEntry = true;
         }
         this.restoreKey = RESTORE_PREFIX + location.pathname + location.search;
-        if (closeDrawer && this.drawer?.open) this.drawer.close();
         if (closeDrawer) {
-          // Bring the top of the new results into view if the user had scrolled past it.
-          const top = this.root.getBoundingClientRect().top + window.scrollY;
-          if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+          this.drawerChanged = false;
+          this.closeDrawer();
+          this.scrollToResults();
         }
       } catch (error) {
-        if (error.name !== 'AbortError') location.assign(cleanUrl(url));
+        if (error.name !== 'AbortError' && !controller.signal.aborted) location.assign(cleanUrl(url));
       } finally {
         if (this.controller === controller) {
           this.root.querySelector('[data-bo-results]')?.setAttribute('aria-busy', 'false');
@@ -227,6 +288,7 @@ class Listing {
     this.pendingFetch = task;
     await task;
     if (this.pendingFetch === task) this.pendingFetch = null;
+    return applied;
   }
 
   swap(fresh, { keepDrawerBody = false } = {}) {
@@ -248,8 +310,12 @@ class Listing {
     const submit = this.drawer?.querySelector('[data-bo-filter-submit]');
     const freshSubmit = fresh.querySelector('[data-bo-filter-submit]');
     if (submit && freshSubmit) submit.textContent = freshSubmit.textContent;
+    // Keep the drawer's own scroll position (no jump while choosing filters).
+    const bodyTop = this.root.querySelector('[data-bo-drawer-body]')?.scrollTop || 0;
     if (keepDrawerBody) this.syncFacets(fresh);
     else replace('[data-bo-drawer-body]');
+    const body = this.root.querySelector('[data-bo-drawer-body]');
+    if (body && body.scrollTop !== bodyTop) body.scrollTop = bodyTop;
     this.root.dataset.page = fresh.dataset.page || '1';
     this.cols = null;
     this.syncControls();
@@ -296,8 +362,13 @@ class Listing {
     if (!more || this.loading) return false;
     this.loading = true;
     more.setAttribute('aria-busy', 'true');
+    const generation = this.generation;
+    const controller = new AbortController();
+    this.loadController = controller;
     try {
-      const doc = await fetchSection(more.href, this.sectionId);
+      const doc = await fetchSection(more.href, this.sectionId, controller.signal);
+      // The results were re-rendered (filter/sort/back) while this page loaded: drop it.
+      if (controller.signal.aborted || generation !== this.generation) return false;
       const fresh = doc.querySelector('[data-bo-eme-listing]');
       const grid = this.root.querySelector('[data-bo-grid]');
       const items = fresh?.querySelectorAll('[data-bo-grid] > li');
@@ -315,11 +386,14 @@ class Listing {
       grid.dispatchEvent(new CustomEvent('bo:cards:added', { bubbles: true }));
       this.observe();
       return true;
-    } catch (_) {
-      location.assign(more.href);
+    } catch (error) {
+      if (error?.name !== 'AbortError' && !controller.signal.aborted && generation === this.generation) location.assign(more.href);
       return false;
     } finally {
-      this.loading = false;
+      if (this.loadController === controller) {
+        this.loadController = null;
+        this.loading = false;
+      }
       more.removeAttribute('aria-busy');
     }
   }

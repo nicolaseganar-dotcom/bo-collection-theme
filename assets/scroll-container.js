@@ -97,6 +97,8 @@ history.pushState = function (state, title, url) {
 };
 
 window.addEventListener('popstate', () => {
+  // BO listing entries (assets/bo-eme-listing.js) re-render first and restore scroll themselves.
+  if (history.state?.boEme) return;
   const scrollTop = history.state?.scrollTop;
   if (scrollTop == null) return;
 

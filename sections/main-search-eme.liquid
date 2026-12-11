@@ -20,10 +20,22 @@
     assign search_ctx = 'general'
   endif
 -%}
-{%- if search.performed and search.types.size > 1 -%}
+{%- liquid
+  assign product_only = false
+  if search.types.size == 1 and search.types.first == 'product'
+    assign product_only = true
+  endif
+  # Not a product-only search: results_count includes pages/articles, so the listing hides it.
+  assign count_unknown = false
+  if search.performed and product_only == false
+    assign count_unknown = true
+  endif
+-%}
+{%- if search.performed and product_only == false -%}
   {%- comment -%}
     The listing shows products only. A search URL without type=product (old links, the
-    sitelinks search box) would count pages/articles too, so reload it as a product search.
+    sitelinks search box, type=page/article) would count other resources too, so reload it
+    as a product search.
   {%- endcomment -%}
   <script>
     (function () {
@@ -46,7 +58,8 @@
     base_url: routes.search_url,
     context: search_ctx,
     mode: 'search',
-    terms: search_terms
+    terms: search_terms,
+    count_unknown: count_unknown
   -%}
 {%- endpaginate -%}
 
@@ -311,6 +324,12 @@
       "label": "Nombre del orden manual (Destacados)",
       "info": "Reemplaza la traducción de Shopify para el orden manual de la colección.",
       "default": "Destacados"
+    },
+    {
+      "type": "text",
+      "id": "text_products_heading",
+      "label": "Título oculto de la grilla (lectores de pantalla)",
+      "default": "Productos"
     },
     {
       "type": "text",

@@ -91,12 +91,21 @@
   content="{{ og_description | escape }}"
 >
 
-{%- if page_image -%}
+{%- liquid
+  # page_image is the product/collection/article image, else the store's social sharing
+  # image (Online Store > Preferences). Collections without either fall back to their
+  # featured (first product) image. Nothing is invented when all are blank.
+  assign og_image = page_image
+  if og_image == blank and request.page_type == 'collection'
+    assign og_image = collection.featured_image
+  endif
+-%}
+{%- if og_image -%}
   {%- liquid
     # Absolute https URL capped at 1200px: social crawlers reject protocol-relative/http URLs and very large files.
-    assign og_image_url = page_image | image_url: width: 1200 | prepend: 'https:'
-    assign og_image_width = page_image.width | at_most: 1200
-    assign og_image_height = page_image.height | times: og_image_width | divided_by: page_image.width
+    assign og_image_url = og_image | image_url: width: 1200 | prepend: 'https:'
+    assign og_image_width = og_image.width | at_most: 1200
+    assign og_image_height = og_image.height | times: og_image_width | divided_by: og_image.width
   -%}
   <meta
     property="og:image"
@@ -114,10 +123,10 @@
     property="og:image:height"
     content="{{ og_image_height }}"
   >
-  {%- if page_image.alt != blank -%}
+  {%- if og_image.alt != blank -%}
     <meta
       property="og:image:alt"
-      content="{{ page_image.alt | escape }}"
+      content="{{ og_image.alt | escape }}"
     >
   {%- endif -%}
   <meta
@@ -206,6 +215,26 @@
   assign seo_origin = request.origin
   assign seo_home_url = seo_origin | append: routes.root_url
   assign seo_search_target = seo_origin | append: routes.search_url | append: '?q=' | append: '{search_term_string}'
+
+  # sameAs: only social profiles the store actually set (theme social settings, if any,
+  # plus the footer's "redes-sociales" menu). Absolute https URLs only, de-duplicated.
+  assign same_as_list = ''
+  assign same_as_candidates = settings.social_instagram_link | append: '|' | append: settings.social_tiktok_link | append: '|' | append: settings.social_facebook_link | append: '|' | append: settings.social_youtube_link | append: '|' | append: settings.social_twitter_link | append: '|' | append: settings.social_pinterest_link
+  for link in linklists['redes-sociales'].links
+    assign same_as_candidates = same_as_candidates | append: '|' | append: link.url
+  endfor
+  assign same_as_candidates = same_as_candidates | split: '|'
+  for candidate in same_as_candidates
+    assign same_as_url = candidate | strip
+    if same_as_url contains 'https://'
+      assign same_as_url = same_as_url | split: '?' | first
+      assign same_as_key = '|' | append: same_as_url | append: '|'
+      unless same_as_list contains same_as_key
+        assign same_as_list = same_as_list | append: same_as_key
+      endunless
+    endif
+  endfor
+  assign same_as_urls = same_as_list | split: '|' | compact
 -%}
 {%- if request.page_type == 'index' -%}
   <script type="application/ld+json">
@@ -219,7 +248,16 @@
           "url": {{ seo_home_url | json }}
           {%- if settings.logo != blank -%}
             ,"logo": {{ settings.logo | image_url: width: 600 | prepend: 'https:' | json }}
-          {%- endif %}
+          {%- endif -%}
+          {%- assign same_as_printed = 0 -%}
+          {%- for url in same_as_urls -%}
+            {%- if url != blank -%}
+              {%- if same_as_printed == 0 %},"sameAs": [{% else %},{% endif -%}
+              {{- url | json -}}
+              {%- assign same_as_printed = same_as_printed | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if same_as_printed > 0 %}]{% endif %}
         },
         {
           "@type": "WebSite",
@@ -244,6 +282,8 @@
       assign breadcrumb_collection = collection
     elsif collection.url != blank
       assign breadcrumb_collection = collection
+    elsif product.collections.size > 0
+      assign breadcrumb_collection = product.collections.first
     endif
     assign breadcrumb_position = 1
   -%}

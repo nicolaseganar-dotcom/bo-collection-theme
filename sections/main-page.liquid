@@ -32,6 +32,14 @@
   body:has(.eme-header--fixed) main > #shopify-section-{{ section.id }}:first-child {
     padding-block-start: 96px;
   }
+  /* Content scale: h1 22/24, h2 16/20, h3 14/18 (all 700), body 14/20. */
+  #shopify-section-{{ section.id }} h1 { font-size: 22px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  #shopify-section-{{ section.id }} .page-content { font-size: 14px; line-height: 20px; }
+  #shopify-section-{{ section.id }} .page-content :is(p, li, td, th, blockquote) { font-size: 14px; line-height: 20px; }
+  #shopify-section-{{ section.id }} .page-content h1 { margin: 0 0 12px; }
+  #shopify-section-{{ section.id }} .page-content h2 { margin: 32px 0 8px; font-size: 16px; line-height: 20px; font-weight: 700; letter-spacing: 0; }
+  #shopify-section-{{ section.id }} .page-content :is(h3, h4, h5, h6) { margin: 24px 0 8px; font-size: 14px; line-height: 18px; font-weight: 700; letter-spacing: 0; }
+  #shopify-section-{{ section.id }} .page-content > :first-child, #shopify-section-{{ section.id }} .page-content rte-formatter > :first-child { margin-top: 0; }
 {% endstyle %}
 
 {% schema %}

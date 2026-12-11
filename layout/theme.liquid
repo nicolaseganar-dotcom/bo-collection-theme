@@ -180,7 +180,8 @@
     {% render 'cart-drawer', render_wrapper: true %}
     {% render 'theme-drawer' %}
 
-    {% render 'search-modal' %}
+    {%- comment -%} Horizon's search modal only renders in the theme editor: the BO header has its own search overlay and nothing on the storefront opens this dialog (it loaded dialog.js + predictive-search.js on every page). {%- endcomment -%}
+    {% if request.design_mode %}{% render 'search-modal' %}{% endif %}
 
     {% if settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add-modal' %}
